@@ -13,6 +13,18 @@ pip install -r requirements.txt
 
 后续启动命令待补充。
 
+## 数据采集
+
+SteamSpy 当前可能被 Cloudflare 拦截（403），使用公开数据集兜底：
+
+```bash
+python scripts/collect_dataset.py --limit 5000
+python scripts/etl.py
+python scripts/validate.py
+```
+
+输出：`data/steam.db`（不入 Git）。SteamSpy 可用时也可运行 `python scripts/collect_steamspy.py --pages 5`。
+
 ## 目录结构
 
 ```
