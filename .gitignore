@@ -8,5 +8,9 @@ data/processed/
 *.db
 *.sqlite
 node_modules/
+dist/
+.vite/
+*.local
+npm-debug.log*
 .pytest_cache/
 .DS_Store

@@ -2,7 +2,16 @@
 
 基于 Steam 公开数据的游戏市场分析与智能推荐系统，包含数据采集、清洗入库、市场分析、相似推荐、偏好推荐、好评率预测和评论分析。
 
+## 技术栈
+
+- 后端：Python + FastAPI + SQLite/DuckDB
+- 前端：Vue3 + Vite + Vue Router + Element Plus + ECharts + axios（源码在 `src/web/`）
+- 推荐与模型：scikit-learn + LightGBM
+- 评论分析：VADER 情感 + TF-IDF 差评主题
+
 ## 快速开始
+
+后端依赖：
 
 ```bash
 python -m venv .venv
@@ -11,7 +20,15 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-后续启动命令待补充。
+前端（需 Node 18+）：
+
+```bash
+cd src/web
+npm install
+npm run dev
+```
+
+接口尚未就绪，后端启动命令待补充。
 
 ## 目录结构
 

@@ -6,7 +6,6 @@ scikit-learn
 lightgbm
 shap
 requests
-streamlit
 vaderSentiment
 python-dotenv
 tqdm
