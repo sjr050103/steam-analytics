@@ -1,0 +1,475 @@
+"""D3 API 路由自动化测试（TestClient，只读 data/steam.db）。
+
+运行（仓库根）：
+    D:/anaconda3/python.exe -m pytest tests -q
+"""
+from __future__ import annotations
+
+import sqlite3
+import sys
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from src.api.main import app  # noqa: E402
+
+DB_PATH = ROOT / "data" / "steam.db"
+client = TestClient(app)
+
+
+# ---------------------------------------------------------------- 工具
+def _db_query(sql: str, params: tuple = ()) -> list[tuple]:
+    """只读查询真实数据库。"""
+    conn = sqlite3.connect(f"{DB_PATH.resolve().as_uri()}?mode=ro", uri=True)
+    try:
+        return conn.execute(sql, params).fetchall()
+    finally:
+        conn.close()
+
+
+def _assert_envelope(payload: dict, code: int = 0):
+    assert isinstance(payload, dict), payload
+    assert {"code", "message", "data"} <= set(payload.keys()), payload
+    assert payload["code"] == code, payload
+    assert isinstance(payload["message"], str) and payload["message"], payload
+    return payload["data"]
+
+
+def _get_ok(path: str):
+    resp = client.get(path)
+    assert resp.status_code == 200, (path, resp.status_code, resp.text[:300])
+    return _assert_envelope(resp.json(), 0)
+
+
+def _assert_error(resp, http_status: int, code: int):
+    assert resp.status_code == http_status, (resp.status_code, resp.text[:300])
+    body = resp.json()
+    assert body["code"] == code, body
+    assert isinstance(body["message"], str) and body["message"], body
+    assert body["data"] is None, body
+
+
+# ---------------------------------------------------------------- 健康检查
+def test_health():
+    data = _get_ok("/api/health")
+    assert data["status"] == "up"
+    assert data["db_exists"] is True
+
+
+# ---------------------------------------------------------------- 游戏列表 / 详情
+def test_games_list_default():
+    data = _get_ok("/api/games")
+    assert set(data.keys()) == {"total", "page", "page_size", "items"}
+    assert data["total"] == 5000
+    assert data["page"] == 1
+    assert data["page_size"] == 20
+    assert len(data["items"]) == 20
+    first = data["items"][0]
+    assert {
+        "appid", "name", "developer", "publisher", "positive_rate",
+        "price", "release_year", "ccu", "owners_mid", "genres", "reviews_total",
+    } <= set(first.keys())
+    # 默认按 reviews_total 降序
+    totals = [it["reviews_total"] for it in data["items"]]
+    assert totals == sorted(totals, reverse=True)
+
+
+def test_games_list_pagination_and_clamp():
+    data = _get_ok("/api/games?page=0&page_size=500")
+    assert data["page"] == 1
+    assert data["page_size"] == 100
+    assert len(data["items"]) == 100
+    assert data["total"] == 5000
+
+    page2 = _get_ok("/api/games?page=2&page_size=5")
+    assert page2["page"] == 2 and page2["page_size"] == 5
+    assert len(page2["items"]) == 5
+    ids1 = [it["appid"] for it in _get_ok("/api/games?page=1&page_size=5")["items"]]
+    ids2 = [it["appid"] for it in page2["items"]]
+    assert set(ids1).isdisjoint(ids2)
+
+
+def test_games_list_filters():
+    # q 模糊搜索
+    data = _get_ok("/api/games?q=Terraria")
+    assert data["total"] >= 1
+    assert all("terraria" in it["name"].lower() for it in data["items"])
+    assert any(it["appid"] == 105600 for it in data["items"])
+
+    # 通配符转义：% 按字面匹配，不应返回全表
+    escaped = _get_ok("/api/games?q=%25")
+    assert escaped["total"] < 5000
+    assert all("%" in it["name"] for it in escaped["items"])
+
+    # tag 过滤
+    tagged = _get_ok("/api/games?tag=Action&page_size=10")
+    assert tagged["total"] > 0
+    for it in tagged["items"]:
+        n = _db_query(
+            "SELECT COUNT(*) FROM game_tags WHERE appid = ? AND tag = 'Action'",
+            (it["appid"],),
+        )[0][0]
+        assert n == 1
+
+    # 价格区间 + 最低好评率
+    filtered = _get_ok(
+        "/api/games?min_price=0&max_price=0&min_score=0.95&page_size=100"
+    )
+    assert filtered["total"] > 0
+    for it in filtered["items"]:
+        assert it["price"] == 0
+        assert it["positive_rate"] >= 0.95
+
+
+def test_game_detail_ok():
+    data = _get_ok("/api/games/105600")
+    assert data["appid"] == 105600
+    assert data["name"] == "Terraria"
+    for key in (
+        "developer", "publisher", "positive", "negative", "positive_rate",
+        "price", "genres", "release_year", "owners_mid", "ccu", "tags",
+    ):
+        assert key in data, key
+    assert isinstance(data["tags"], list) and len(data["tags"]) > 0
+    assert all(isinstance(t, str) for t in data["tags"])
+    assert data["reviews_total"] == data["positive"] + data["negative"]
+    assert 0 <= data["positive_rate"] <= 1
+
+
+def test_game_detail_not_found_404():
+    _assert_error(client.get("/api/games/99999999"), 404, 404)
+
+
+def test_game_detail_invalid_appid_422():
+    _assert_error(client.get("/api/games/abc"), 422, 422)
+
+
+# ---------------------------------------------------------------- 相似推荐
+def test_similar_ok():
+    data = _get_ok("/api/recommend/similar/105600?top=3")
+    assert set(data.keys()) == {"appid", "name", "items"}
+    assert data["appid"] == 105600
+    assert data["name"] == "Terraria"
+    assert len(data["items"]) == 3
+    for it in data["items"]:
+        assert {
+            "appid", "name", "score", "common_tags", "reason",
+            "positive_rate", "price", "release_year", "genres",
+        } <= set(it.keys())
+        assert it["appid"] != 105600
+        assert 0 <= it["score"] <= 1
+        assert isinstance(it["reason"], str) and it["reason"]
+        assert isinstance(it["common_tags"], list) and len(it["common_tags"]) <= 3
+    scores = [it["score"] for it in data["items"]]
+    assert scores == sorted(scores, reverse=True)
+
+
+def test_similar_top_clamped_to_50():
+    data = _get_ok("/api/recommend/similar/105600?top=999")
+    assert len(data["items"]) == 50
+
+
+def test_similar_not_found_404():
+    _assert_error(client.get("/api/recommend/similar/99999999"), 404, 404)
+
+
+# ---------------------------------------------------------------- 偏好推荐
+def test_preference_ok():
+    payload = {
+        "tags": ["Action", "Indie"],
+        "price_max": 20,
+        "min_positive_rate": 0.85,
+        "free_only": False,
+        "top": 5,
+    }
+    resp = client.post("/api/recommend/preference", json=payload)
+    assert resp.status_code == 200, resp.text[:300]
+    data = _assert_envelope(resp.json(), 0)
+    assert set(data.keys()) == {"total_candidates", "items"}
+    assert isinstance(data["total_candidates"], int) and data["total_candidates"] > 0
+    assert len(data["items"]) == 5
+    for it in data["items"]:
+        assert {
+            "appid", "name", "score", "matched_tags", "reason",
+            "positive_rate", "price", "release_year", "genres", "owners_mid",
+        } <= set(it.keys())
+        assert 0 <= it["score"] <= 1
+        assert it["price"] <= 20
+        assert it["positive_rate"] is not None and it["positive_rate"] >= 0.85
+        assert set(it["matched_tags"]) <= {"Action", "Indie"}
+        assert len(it["matched_tags"]) >= 1
+        assert isinstance(it["reason"], str) and it["reason"]
+    scores = [it["score"] for it in data["items"]]
+    assert scores == sorted(scores, reverse=True)
+
+
+def test_preference_free_only():
+    resp = client.post(
+        "/api/recommend/preference", json={"free_only": True, "top": 10}
+    )
+    assert resp.status_code == 200
+    data = _assert_envelope(resp.json(), 0)
+    assert len(data["items"]) == 10
+    assert all(it["price"] == 0 for it in data["items"])
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"top": 0},
+        {"top": 101},
+        {"top": "abc"},
+        {"min_positive_rate": 1.5},
+        {"min_positive_rate": -0.1},
+        {"price_min": -1},
+        {"price_max": -5},
+    ],
+)
+def test_preference_validation_422(payload):
+    resp = client.post("/api/recommend/preference", json=payload)
+    _assert_error(resp, 422, 422)
+
+
+# ---------------------------------------------------------------- 市场分析
+def test_analytics_overview():
+    data = _get_ok("/api/analytics/overview")
+    assert {
+        "total_games", "total_tags", "avg_positive_rate", "avg_price",
+        "avg_playtime_minutes", "free_games", "paid_games",
+        "year_min", "year_max", "top_genres",
+    } <= set(data.keys())
+    assert data["total_games"] == 5000
+    assert data["total_tags"] > 0
+    assert 0 <= data["avg_positive_rate"] <= 1
+    assert data["avg_price"] >= 0
+    assert data["free_games"] + data["paid_games"] == 5000
+    assert isinstance(data["year_min"], int) and isinstance(data["year_max"], int)
+    assert data["year_min"] <= data["year_max"]
+    assert len(data["top_genres"]) == 10
+    assert all({"genre", "games"} <= set(g.keys()) for g in data["top_genres"])
+    games = [g["games"] for g in data["top_genres"]]
+    assert games == sorted(games, reverse=True)
+
+
+def test_analytics_tags():
+    data = _get_ok("/api/analytics/tags")
+    assert isinstance(data, list) and len(data) == 20
+    for it in data:
+        assert set(it.keys()) == {"tag", "games", "avg_positive_rate"}
+        assert isinstance(it["tag"], str) and it["tag"]
+        assert isinstance(it["games"], int) and it["games"] > 0
+    pairs = [(-it["games"], it["tag"]) for it in data]
+    assert pairs == sorted(pairs)
+
+    top5 = _get_ok("/api/analytics/tags?top=5")
+    assert len(top5) == 5
+
+
+def test_analytics_price():
+    data = _get_ok("/api/analytics/price")
+    expected_bands = [
+        "免费", "$0-4.99", "$5-9.99", "$10-19.99",
+        "$20-39.99", "$40-99.99", "$100+",
+    ]
+    assert [b["band"] for b in data] == expected_bands
+    for b in data:
+        assert set(b.keys()) == {"band", "games", "avg_positive_rate", "avg_owners_mid"}
+        assert isinstance(b["games"], int) and b["games"] >= 0
+        if b["games"] > 0:
+            assert 0 <= b["avg_positive_rate"] <= 1
+            assert b["avg_owners_mid"] >= 0
+    assert sum(b["games"] for b in data) == 5000
+
+
+def test_analytics_year():
+    data = _get_ok("/api/analytics/year")
+    assert isinstance(data, list) and len(data) > 0
+    years = [it["year"] for it in data]
+    assert years == sorted(years)
+    assert len(years) == len(set(years))
+    for it in data:
+        assert set(it.keys()) == {
+            "year", "games", "avg_positive_rate", "avg_price", "total_reviews",
+        }
+        assert it["games"] > 0
+        assert it["total_reviews"] >= 0
+        assert it["avg_price"] >= 0
+        assert it["avg_positive_rate"] is None or 0 <= it["avg_positive_rate"] <= 1
+    assert sum(it["games"] for it in data) == 5000
+
+
+def test_analytics_genre():
+    data = _get_ok("/api/analytics/genre?top=5")
+    assert isinstance(data, list) and len(data) == 5
+    for it in data:
+        assert set(it.keys()) == {
+            "genre", "games", "avg_positive_rate", "avg_price", "avg_playtime_minutes",
+        }
+        assert it["games"] > 0
+        assert it["avg_price"] >= 0
+    pairs = [(-it["games"], it["genre"]) for it in data]
+    assert pairs == sorted(pairs)
+
+    default = _get_ok("/api/analytics/genre")
+    assert len(default) == 10
+
+
+def test_analytics_positive_rate():
+    data = _get_ok("/api/analytics/positive-rate")
+    expected = ["0-20%", "20-40%", "40-60%", "60-80%", "80-100%"]
+    assert [b["bucket"] for b in data] == expected
+    for b in data:
+        assert set(b.keys()) == {"bucket", "games"}
+        assert isinstance(b["games"], int) and b["games"] >= 0
+    assert sum(b["games"] for b in data) == 5000
+
+
+def test_analytics_top_games_all_modes():
+    for by in ("reviews", "positive_rate", "ccu"):
+        data = _get_ok(f"/api/analytics/top-games?top=5&by={by}")
+        assert len(data) == 5
+        for it in data:
+            assert set(it.keys()) == {
+                "appid", "name", "positive_rate", "price", "release_year",
+                "ccu", "reviews_total", "owners_mid",
+            }
+            assert it["price"] >= 0
+            assert it["ccu"] >= 0 and it["reviews_total"] >= 0
+        if by == "reviews":
+            vals = [it["reviews_total"] for it in data]
+            assert vals == sorted(vals, reverse=True)
+        elif by == "positive_rate":
+            vals = [it["positive_rate"] for it in data]
+            assert vals == sorted(vals, reverse=True)
+        else:
+            vals = [it["ccu"] for it in data]
+            assert vals == sorted(vals, reverse=True)
+
+    default = _get_ok("/api/analytics/top-games")
+    assert len(default) == 10
+
+
+def test_analytics_top_games_invalid_by_422():
+    resp = client.get("/api/analytics/top-games?by=bad")
+    _assert_error(resp, 422, 422)
+
+
+def test_analytics_top_games_invalid_top_422():
+    resp = client.get("/api/analytics/top-games?top=abc")
+    _assert_error(resp, 422, 422)
+
+
+# ---------------------------------------------------------------- 评论口碑
+def test_analytics_reviews_ok():
+    appid = 105600
+    data = _get_ok(f"/api/analytics/reviews?appid={appid}")
+    assert set(data.keys()) == {
+        "appid", "name", "sentiment_distribution", "avg_sentiment_score",
+        "trend", "top_keywords", "length_distribution",
+    }
+    assert data["appid"] == appid
+    assert data["name"] == "Terraria"
+
+    db_count = _db_query("SELECT COUNT(*) FROM reviews WHERE appid = ?", (appid,))[0][0]
+    assert db_count > 0
+
+    dist = data["sentiment_distribution"]
+    assert set(dist.keys()) == {"positive", "negative"}
+    assert dist["positive"] + dist["negative"] == db_count
+
+    # 长度分布：固定 4 档且顺序固定，条数之和 = 该游戏 reviews 条数
+    buckets = [b["bucket"] for b in data["length_distribution"]]
+    assert buckets == ["<50字", "50-149字", "150-499字", "500字+"]
+    for b in data["length_distribution"]:
+        assert set(b.keys()) == {"bucket", "reviews", "positive_rate"}
+        assert isinstance(b["reviews"], int) and b["reviews"] >= 0
+        if b["reviews"] > 0:
+            assert 0 <= b["positive_rate"] <= 1
+        else:
+            assert b["positive_rate"] is None
+    assert sum(b["reviews"] for b in data["length_distribution"]) == db_count
+
+    # 无时间戳：趋势恒为空
+    assert data["trend"] == []
+    # D1 已产出 review_summary：差评词与情感分非空
+    assert isinstance(data["top_keywords"], list) and len(data["top_keywords"]) > 0
+    for kw in data["top_keywords"]:
+        assert set(kw.keys()) == {"keyword", "count"}
+        assert isinstance(kw["keyword"], str) and kw["keyword"]
+        assert isinstance(kw["count"], int) and kw["count"] > 0
+    assert data["avg_sentiment_score"] is not None
+    assert -1 <= data["avg_sentiment_score"] <= 1
+
+
+def test_analytics_reviews_not_found_404():
+    _assert_error(client.get("/api/analytics/reviews?appid=99999999"), 404, 404)
+
+
+def test_analytics_reviews_missing_appid_422():
+    _assert_error(client.get("/api/analytics/reviews"), 422, 422)
+
+
+def test_analytics_reviews_invalid_appid_422():
+    _assert_error(client.get("/api/analytics/reviews?appid=abc"), 422, 422)
+
+
+def test_analytics_reviews_games():
+    data = _get_ok("/api/analytics/reviews/games")
+    assert isinstance(data, list) and len(data) == 30
+    for it in data:
+        assert set(it.keys()) == {"appid", "name", "reviews", "positive_rate"}
+        assert isinstance(it["appid"], int)
+        assert isinstance(it["name"], str) and it["name"]
+        assert isinstance(it["reviews"], int) and it["reviews"] > 0
+        assert it["positive_rate"] is not None and 0 <= it["positive_rate"] <= 1
+
+    # 按 reviews 降序、appid 升序
+    keys = [(-it["reviews"], it["appid"]) for it in data]
+    assert keys == sorted(keys)
+
+    # 与 reviews 表口径一致：仅含有评论的游戏，条数一致，合计 = 15000
+    db_rows = _db_query(
+        "SELECT appid, COUNT(*) FROM reviews GROUP BY appid"
+    )
+    db_counts = {int(a): int(n) for a, n in db_rows}
+    assert len(db_counts) == 30
+    assert {it["appid"] for it in data} == set(db_counts.keys())
+    for it in data:
+        assert it["reviews"] == db_counts[it["appid"]]
+    assert sum(it["reviews"] for it in data) == 15000
+
+
+# ---------------------------------------------------------------- 预测
+def test_predict_ok():
+    data = _get_ok("/api/predict/105600")
+    assert {
+        "appid", "name", "probability", "threshold", "label",
+        "predicted_class", "feature_importance",
+    } <= set(data.keys())
+    assert data["appid"] == 105600
+    assert data["name"] == "Terraria"
+    assert isinstance(data["probability"], (int, float))
+    assert 0 <= data["probability"] <= 1
+    assert data["threshold"] == 0.8
+    assert data["predicted_class"] in (0, 1)
+    assert data["predicted_class"] == (1 if data["probability"] >= 0.5 else 0)
+    assert data["label"] == ("高口碑" if data["predicted_class"] == 1 else "一般")
+    assert isinstance(data["feature_importance"], list)
+    assert 0 < len(data["feature_importance"]) <= 10
+    for fi in data["feature_importance"]:
+        assert {"feature", "importance"} <= set(fi.keys())
+        assert isinstance(fi["feature"], str) and fi["feature"]
+        assert 0 <= fi["importance"] <= 1
+
+
+def test_predict_not_found_404():
+    _assert_error(client.get("/api/predict/99999999"), 404, 404)
+
+
+def test_predict_invalid_appid_422():
+    _assert_error(client.get("/api/predict/abc"), 422, 422)

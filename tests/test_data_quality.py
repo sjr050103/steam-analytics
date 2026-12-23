@@ -1,0 +1,227 @@
+"""D3 数据质量自动化测试：只读真实 data/steam.db 做完整性/一致性断言。
+
+运行（仓库根）：
+    D:/anaconda3/python.exe -m pytest tests -q
+"""
+from __future__ import annotations
+
+import json
+import sqlite3
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+DB_PATH = ROOT / "data" / "steam.db"
+
+EXPECTED_GAMES = 5000
+EXPECTED_GAME_TAGS = 95130
+EXPECTED_REVIEWS = 15000
+EXPECTED_REVIEW_SUMMARY = 30
+
+
+def _connect_ro() -> sqlite3.Connection:
+    """以 SQLite URI 只读模式打开数据库（任何写操作都会被拒绝）。"""
+    assert DB_PATH.is_file(), f"数据库不存在: {DB_PATH}"
+    return sqlite3.connect(f"{DB_PATH.resolve().as_uri()}?mode=ro", uri=True)
+
+
+@pytest.fixture(scope="module")
+def conn():
+    c = _connect_ro()
+    try:
+        yield c
+    finally:
+        c.close()
+
+
+def _scalar(conn: sqlite3.Connection, sql: str, params: tuple = ()):
+    return conn.execute(sql, params).fetchone()[0]
+
+
+# ---------------------------------------------------------------- 表行数
+def test_games_count(conn):
+    assert _scalar(conn, "SELECT COUNT(*) FROM games") == EXPECTED_GAMES
+
+
+def test_game_tags_count(conn):
+    assert _scalar(conn, "SELECT COUNT(*) FROM game_tags") == EXPECTED_GAME_TAGS
+
+
+def test_reviews_count(conn):
+    assert _scalar(conn, "SELECT COUNT(*) FROM reviews") == EXPECTED_REVIEWS
+
+
+def test_review_summary_count(conn):
+    assert _scalar(conn, "SELECT COUNT(*) FROM review_summary") == EXPECTED_REVIEW_SUMMARY
+
+
+# ---------------------------------------------------------------- 孤儿数据
+def test_no_orphan_game_tags(conn):
+    orphan = _scalar(
+        conn,
+        """SELECT COUNT(*) FROM game_tags t
+           LEFT JOIN games g ON g.appid = t.appid
+           WHERE g.appid IS NULL""",
+    )
+    assert orphan == 0
+
+
+def test_all_game_tags_appids_in_games(conn):
+    missing = _scalar(
+        conn,
+        """SELECT COUNT(*) FROM game_tags
+           WHERE appid NOT IN (SELECT appid FROM games)""",
+    )
+    assert missing == 0
+    # 逐行核对：每个标签的 appid 都能在 games 中找到
+    unmatched = _scalar(
+        conn,
+        """SELECT COUNT(*) FROM game_tags t
+           WHERE NOT EXISTS (SELECT 1 FROM games g WHERE g.appid = t.appid)""",
+    )
+    assert unmatched == 0
+
+
+def test_no_orphan_reviews(conn):
+    orphan = _scalar(
+        conn,
+        """SELECT COUNT(*) FROM reviews r
+           LEFT JOIN games g ON g.appid = r.appid
+           WHERE g.appid IS NULL""",
+    )
+    assert orphan == 0
+
+
+def test_all_reviews_appids_in_games(conn):
+    missing = _scalar(
+        conn,
+        """SELECT COUNT(*) FROM reviews
+           WHERE appid NOT IN (SELECT appid FROM games)""",
+    )
+    assert missing == 0
+    unmatched = _scalar(
+        conn,
+        """SELECT COUNT(*) FROM reviews r
+           WHERE NOT EXISTS (SELECT 1 FROM games g WHERE g.appid = r.appid)""",
+    )
+    assert unmatched == 0
+
+
+def test_review_summary_appids_valid(conn):
+    orphan = _scalar(
+        conn,
+        """SELECT COUNT(*) FROM review_summary rs
+           LEFT JOIN games g ON g.appid = rs.appid
+           WHERE g.appid IS NULL""",
+    )
+    assert orphan == 0
+
+
+# ---------------------------------------------------------------- 唯一性
+def test_no_duplicate_games(conn):
+    dup = _scalar(
+        conn,
+        """SELECT COUNT(*) FROM (
+               SELECT appid FROM games GROUP BY appid HAVING COUNT(*) > 1
+           )""",
+    )
+    assert dup == 0
+    assert _scalar(conn, "SELECT COUNT(DISTINCT appid) FROM games") == EXPECTED_GAMES
+
+
+def test_no_duplicate_game_tags(conn):
+    dup = _scalar(
+        conn,
+        """SELECT COUNT(*) FROM (
+               SELECT appid, tag FROM game_tags
+               GROUP BY appid, tag HAVING COUNT(*) > 1
+           )""",
+    )
+    assert dup == 0
+
+
+def test_no_duplicate_review_ids(conn):
+    dup = _scalar(
+        conn,
+        """SELECT COUNT(*) FROM (
+               SELECT review_id FROM reviews GROUP BY review_id HAVING COUNT(*) > 1
+           )""",
+    )
+    assert dup == 0
+
+
+# ---------------------------------------------------------------- 数值范围
+def test_positive_rate_in_unit_interval(conn):
+    out_of_range = _scalar(
+        conn,
+        """SELECT COUNT(*) FROM games
+           WHERE positive_rate < 0 OR positive_rate > 1""",
+    )
+    assert out_of_range == 0
+    nulls = _scalar(conn, "SELECT COUNT(*) FROM games WHERE positive_rate IS NULL")
+    assert nulls == 0
+    mn, mx = conn.execute(
+        "SELECT MIN(positive_rate), MAX(positive_rate) FROM games"
+    ).fetchone()
+    assert 0 <= mn <= mx <= 1
+
+
+def test_price_non_negative(conn):
+    negative = _scalar(conn, "SELECT COUNT(*) FROM games WHERE price < 0")
+    assert negative == 0
+    nulls = _scalar(conn, "SELECT COUNT(*) FROM games WHERE price IS NULL")
+    assert nulls == 0
+    assert _scalar(conn, "SELECT MIN(price) FROM games") >= 0
+
+
+def test_voted_up_is_binary(conn):
+    bad = _scalar(conn, "SELECT COUNT(*) FROM reviews WHERE voted_up NOT IN (0, 1)")
+    assert bad == 0
+
+
+# ---------------------------------------------------------------- 口碑汇总一致性
+def test_review_summary_dates_and_coverage(conn):
+    dates = {
+        row[0] for row in conn.execute("SELECT DISTINCT date FROM review_summary")
+    }
+    assert dates == {"all"}
+
+    summary_appids = {
+        int(r[0]) for r in conn.execute("SELECT appid FROM review_summary")
+    }
+    review_appids = {int(r[0]) for r in conn.execute("SELECT DISTINCT appid FROM reviews")}
+    assert len(summary_appids) == EXPECTED_REVIEW_SUMMARY
+    assert summary_appids == review_appids
+
+
+def test_review_summary_matches_reviews(conn):
+    rows = conn.execute(
+        """SELECT rs.appid,
+                  rs.review_count,
+                  (SELECT COUNT(*) FROM reviews r WHERE r.appid = rs.appid),
+                  rs.positive_rate,
+                  (SELECT ROUND(AVG(r.voted_up), 4) FROM reviews r WHERE r.appid = rs.appid),
+                  rs.sentiment_score,
+                  rs.negative_keywords
+           FROM review_summary rs"""
+    ).fetchall()
+    assert len(rows) == EXPECTED_REVIEW_SUMMARY
+    for appid, review_count, actual_count, positive_rate, actual_rate, sentiment, keywords in rows:
+        assert review_count == actual_count, appid
+        assert positive_rate is not None and 0 <= positive_rate <= 1, appid
+        assert positive_rate == pytest.approx(actual_rate, abs=1e-4), appid
+        assert sentiment is not None and -1 <= sentiment <= 1, appid
+        parsed = json.loads(keywords) if keywords else []
+        assert isinstance(parsed, list), appid
+        assert all(isinstance(k, str) and k for k in parsed), appid
+
+
+# ---------------------------------------------------------------- 只读保护
+def test_readonly_connection_rejects_write(conn):
+    with pytest.raises(sqlite3.OperationalError):
+        conn.execute("CREATE TABLE __d3_should_not_exist__ (id INTEGER)")

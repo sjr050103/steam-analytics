@@ -1,0 +1,93 @@
+"""好评率预测推理：单游戏预测与指标读取。"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import joblib
+
+from src.model.features import build_single_features, default_db_path
+
+TOP_PREDICT_IMPORTANCE = 10
+
+
+def default_model_path() -> Path:
+    return Path(__file__).resolve().parents[2] / "data" / "processed" / "model_positive_rate.joblib"
+
+
+def _metrics_path(model_path: Path) -> Path:
+    return model_path.parent / "model_metrics.json"
+
+
+def _load_bundle(model_path: str | Path | None) -> dict:
+    mpath = Path(model_path) if model_path is not None else default_model_path()
+    if not mpath.is_file():
+        raise FileNotFoundError(f"模型文件不存在: {mpath}")
+    return joblib.load(mpath)
+
+
+def predict_positive_rate(appid, db_path=None, model_path=None) -> dict | None:
+    """预测单款游戏为高口碑（好评率 >= 0.8）的概率；appid 不存在返回 None。"""
+    bundle = _load_bundle(model_path)
+    appid = int(appid)
+
+    info = build_single_features(
+        appid,
+        top_genres=bundle["top_genres"],
+        top_tags=bundle["top_tags"],
+        feature_names=bundle["feature_names"],
+        db_path=db_path if db_path is not None else default_db_path(),
+    )
+    if info is None:
+        return None
+
+    model = bundle["model"]
+    proba = float(model.predict_proba(info["features"])[:, 1][0])
+    proba = round(proba, 4)
+    predicted_class = 1 if proba >= 0.5 else 0
+
+    importance = [dict(it) for it in bundle.get("feature_importance", [])[:TOP_PREDICT_IMPORTANCE]]
+    total = sum(it["importance"] for it in importance)
+    if importance and total > 0:
+        for it in importance:
+            it["importance"] = round(it["importance"] / total, 4)
+        diff = round(1.0 - sum(it["importance"] for it in importance), 4)
+        if diff != 0:
+            importance[0]["importance"] = round(importance[0]["importance"] + diff, 4)
+
+    return {
+        "appid": appid,
+        "name": info["name"],
+        "probability": proba,
+        "threshold": float(bundle.get("positive_threshold", 0.8)),
+        "label": "高口碑" if predicted_class == 1 else "一般",
+        "predicted_class": predicted_class,
+        "feature_importance": importance,
+    }
+
+
+def get_model_metrics(model_path=None) -> dict:
+    """读取训练指标 json。"""
+    mpath = Path(model_path) if model_path is not None else default_model_path()
+    metrics_path = _metrics_path(mpath)
+    if not metrics_path.is_file():
+        raise FileNotFoundError(f"指标文件不存在: {metrics_path}")
+    with open(metrics_path, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+if __name__ == "__main__":
+    print("== appid 730 ==")
+    print(json.dumps(predict_positive_rate(730), ensure_ascii=False, indent=2))
+    print("== appid 570 ==")
+    print(json.dumps(predict_positive_rate(570), ensure_ascii=False, indent=2))
+    print("== 不存在的 appid 99999999 ==")
+    print(predict_positive_rate(99999999))
+    print("== 模型缺失时 ==")
+    try:
+        predict_positive_rate(730, model_path="data/processed/__not_exist__.joblib")
+    except FileNotFoundError as e:
+        print("FileNotFoundError:", e)
+    print("== get_model_metrics ==")
+    print(json.dumps(get_model_metrics(), ensure_ascii=False, indent=2))

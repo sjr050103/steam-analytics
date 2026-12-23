@@ -1,0 +1,566 @@
+"""D3 业务模块自动化测试：market / similar / preference / predict。
+
+只读 data/steam.db；不写库、不发网络请求；每个测试独立可跑。
+运行（仓库根）：
+    D:/anaconda3/python.exe -m pytest tests -q
+"""
+from __future__ import annotations
+
+import inspect
+import json
+import math
+import sqlite3
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from src.analysis import market  # noqa: E402
+from src.model import predict as predict_mod  # noqa: E402
+from src.recommend import preference, similar  # noqa: E402
+
+DB_PATH = ROOT / "data" / "steam.db"
+DB_STR = str(DB_PATH)
+
+
+# ---------------------------------------------------------------- 工具
+def _db_query(sql: str, params: tuple = ()) -> list[tuple]:
+    """只读查询真实数据库。"""
+    conn = sqlite3.connect(f"{DB_PATH.resolve().as_uri()}?mode=ro", uri=True)
+    try:
+        return conn.execute(sql, params).fetchall()
+    finally:
+        conn.close()
+
+
+def _db_scalar(sql: str, params: tuple = ()):
+    return _db_query(sql, params)[0][0]
+
+
+def _assert_jsonable(obj):
+    json.dumps(obj, ensure_ascii=False)
+
+
+# ================================================================ market
+def test_market_signatures():
+    expected = {
+        "overview": [("db_path", None)],
+        "by_year": [("db_path", None)],
+        "by_genre": [("db_path", None), ("top", 10)],
+        "price_bands": [("db_path", None)],
+        "positive_rate_distribution": [("db_path", None)],
+        "top_tags": [("db_path", None), ("top", 20)],
+        "top_games": [("db_path", None), ("top", 10), ("by", "reviews")],
+    }
+    for name, params_expected in expected.items():
+        fn = getattr(market, name)
+        assert callable(fn), name
+        params = list(inspect.signature(fn).parameters.values())
+        assert [(p.name, p.default) for p in params] == params_expected, name
+
+
+def test_market_overview():
+    data = market.overview()
+    assert set(data.keys()) == {
+        "total_games", "total_tags", "avg_positive_rate", "avg_price",
+        "avg_playtime_minutes", "free_games", "paid_games",
+        "year_min", "year_max", "top_genres",
+    }
+    assert data["total_games"] == 5000
+    assert data["total_tags"] == _db_scalar("SELECT COUNT(DISTINCT tag) FROM game_tags")
+    assert data["free_games"] + data["paid_games"] == data["total_games"]
+    assert data["free_games"] == _db_scalar("SELECT COUNT(*) FROM games WHERE price = 0")
+    assert 0 <= data["avg_positive_rate"] <= 1
+    assert data["avg_price"] >= 0
+    assert data["avg_playtime_minutes"] >= 0
+    assert isinstance(data["year_min"], int) and isinstance(data["year_max"], int)
+    assert data["year_min"] <= data["year_max"]
+    assert isinstance(data["top_genres"], list) and len(data["top_genres"]) == 10
+    for g in data["top_genres"]:
+        assert set(g.keys()) == {"genre", "games"}
+        assert isinstance(g["genre"], str) and g["genre"]
+        assert isinstance(g["games"], int) and g["games"] > 0
+    pairs = [(-g["games"], g["genre"]) for g in data["top_genres"]]
+    assert pairs == sorted(pairs)
+
+
+def test_market_by_year():
+    data = market.by_year()
+    assert isinstance(data, list) and len(data) > 0
+    years = [it["year"] for it in data]
+    assert years == sorted(years)
+    assert len(years) == len(set(years))
+    for it in data:
+        assert set(it.keys()) == {
+            "year", "games", "avg_positive_rate", "avg_price", "total_reviews",
+        }
+        assert isinstance(it["year"], int)
+        assert isinstance(it["games"], int) and it["games"] > 0
+        assert it["avg_positive_rate"] is None or 0 <= it["avg_positive_rate"] <= 1
+        assert it["avg_price"] >= 0
+        assert isinstance(it["total_reviews"], int) and it["total_reviews"] >= 0
+    # year 为 NULL 的行排除，其余全部计入
+    non_null_years = _db_scalar(
+        "SELECT COUNT(*) FROM games WHERE release_year IS NOT NULL"
+    )
+    assert sum(it["games"] for it in data) == non_null_years == 5000
+
+
+def test_market_by_genre():
+    default = market.by_genre()
+    assert isinstance(default, list) and len(default) == 10
+    top3 = market.by_genre(top=3)
+    assert len(top3) == 3
+    assert top3 == default[:3]
+    for it in default:
+        assert set(it.keys()) == {
+            "genre", "games", "avg_positive_rate", "avg_price", "avg_playtime_minutes",
+        }
+        assert isinstance(it["genre"], str) and it["genre"]
+        assert isinstance(it["games"], int) and it["games"] > 0
+        assert it["avg_positive_rate"] is None or 0 <= it["avg_positive_rate"] <= 1
+        assert it["avg_price"] >= 0
+        assert it["avg_playtime_minutes"] >= 0
+    pairs = [(-it["games"], it["genre"]) for it in default]
+    assert pairs == sorted(pairs)
+    assert market.by_genre(top=0) == []
+    assert market.by_genre(top=-1) == []
+
+
+def test_market_price_bands_fixed_7():
+    data = market.price_bands()
+    expected_bands = [
+        "免费", "$0-4.99", "$5-9.99", "$10-19.99",
+        "$20-39.99", "$40-99.99", "$100+",
+    ]
+    assert [b["band"] for b in data] == expected_bands
+    for b in data:
+        assert set(b.keys()) == {"band", "games", "avg_positive_rate", "avg_owners_mid"}
+        assert isinstance(b["games"], int) and b["games"] >= 0
+        if b["games"] > 0:
+            assert 0 <= b["avg_positive_rate"] <= 1
+            assert b["avg_owners_mid"] >= 0
+        else:
+            assert b["avg_positive_rate"] is None
+            assert b["avg_owners_mid"] is None
+    assert sum(b["games"] for b in data) == 5000
+    assert data[0]["games"] == _db_scalar("SELECT COUNT(*) FROM games WHERE price = 0")
+
+
+def test_market_positive_rate_distribution_fixed_5():
+    data = market.positive_rate_distribution()
+    expected = ["0-20%", "20-40%", "40-60%", "60-80%", "80-100%"]
+    assert [b["bucket"] for b in data] == expected
+    for b in data:
+        assert set(b.keys()) == {"bucket", "games"}
+        assert isinstance(b["games"], int) and b["games"] >= 0
+    # positive_rate 非 NULL 的全部游戏均被计入，合计 5000
+    non_null = _db_scalar(
+        "SELECT COUNT(*) FROM games WHERE positive_rate IS NOT NULL"
+    )
+    assert sum(b["games"] for b in data) == non_null == 5000
+
+
+def test_market_top_tags():
+    default = market.top_tags()
+    assert isinstance(default, list) and len(default) == 20
+    for it in default:
+        assert set(it.keys()) == {"tag", "games", "avg_positive_rate"}
+        assert isinstance(it["tag"], str) and it["tag"]
+        assert isinstance(it["games"], int) and it["games"] > 0
+        assert it["avg_positive_rate"] is None or 0 <= it["avg_positive_rate"] <= 1
+    pairs = [(-it["games"], it["tag"]) for it in default]
+    assert pairs == sorted(pairs)
+    assert len(market.top_tags(top=5)) == 5
+    assert market.top_tags(top=0) == []
+
+
+def test_market_top_games():
+    expected_keys = {
+        "appid", "name", "positive_rate", "price", "release_year",
+        "ccu", "reviews_total", "owners_mid",
+    }
+    default = market.top_games()
+    assert isinstance(default, list) and len(default) == 10
+    for it in default:
+        assert set(it.keys()) == expected_keys
+        assert isinstance(it["appid"], int)
+        assert isinstance(it["name"], str) and it["name"]
+        assert it["price"] >= 0
+        assert it["ccu"] >= 0 and it["reviews_total"] >= 0
+        assert it["positive_rate"] is None or 0 <= it["positive_rate"] <= 1
+
+    # by=reviews
+    by_reviews = market.top_games(top=5, by="reviews")
+    assert len(by_reviews) == 5
+    vals = [it["reviews_total"] for it in by_reviews]
+    assert vals == sorted(vals, reverse=True)
+    assert [(-it["reviews_total"], it["appid"]) for it in by_reviews] == sorted(
+        (-it["reviews_total"], it["appid"]) for it in by_reviews
+    )
+
+    # by=positive_rate：好评率降序，其次 reviews_total 降序
+    by_pr = market.top_games(top=10, by="positive_rate")
+    assert len(by_pr) == 10
+    keys = [(-it["positive_rate"], -it["reviews_total"], it["appid"]) for it in by_pr]
+    assert keys == sorted(keys)
+
+    # by=ccu
+    by_ccu = market.top_games(top=5, by="ccu")
+    assert len(by_ccu) == 5
+    vals = [it["ccu"] for it in by_ccu]
+    assert vals == sorted(vals, reverse=True)
+
+    assert market.top_games(top=0) == []
+    with pytest.raises(ValueError):
+        market.top_games(by="bad")
+
+
+def test_market_results_json_serializable():
+    for name in market.__all__:
+        result = getattr(market, name)()
+        _assert_jsonable(result)
+
+
+def test_market_explicit_db_path_and_missing_db(tmp_path):
+    assert market.overview(db_path=DB_STR) == market.overview()
+    assert market.top_tags(db_path=DB_PATH, top=3) == market.top_tags(top=3)
+    with pytest.raises(FileNotFoundError):
+        market.overview(db_path=str(tmp_path / "not_exists.db"))
+
+
+# ================================================================ similar
+def test_similar_signature():
+    params = list(inspect.signature(similar.similar_games).parameters.values())
+    assert [(p.name, p.default) for p in params] == [
+        ("appid", inspect.Parameter.empty),
+        ("top", 10),
+        ("db_path", None),
+    ]
+
+
+def test_similar_structure():
+    appid = 105600
+    result = similar.similar_games(appid, top=5)
+    assert result is not None
+    assert set(result.keys()) == {"appid", "name", "items"}
+    assert result["appid"] == appid
+    assert result["name"] == "Terraria"
+    assert isinstance(result["items"], list) and len(result["items"]) == 5
+
+    item_keys = {
+        "appid", "name", "score", "common_tags", "reason",
+        "positive_rate", "price", "release_year", "genres",
+    }
+    for it in result["items"]:
+        assert set(it.keys()) == item_keys
+        assert isinstance(it["appid"], int) and it["appid"] != appid
+        assert isinstance(it["name"], str) and it["name"]
+        assert 0 <= it["score"] <= 1
+        assert isinstance(it["common_tags"], list) and len(it["common_tags"]) <= 3
+        assert all(isinstance(t, str) for t in it["common_tags"])
+        assert isinstance(it["reason"], str) and it["reason"].strip()
+        assert it["positive_rate"] is None or 0 <= it["positive_rate"] <= 1
+        assert it["price"] >= 0
+        assert it["release_year"] is None or isinstance(it["release_year"], int)
+        assert it["genres"] is None or isinstance(it["genres"], str)
+
+    scores = [it["score"] for it in result["items"]]
+    assert scores == sorted(scores, reverse=True)
+    _assert_jsonable(result)
+
+
+def test_similar_deterministic():
+    first = similar.similar_games(730, top=10)
+    second = similar.similar_games(730, top=10)
+    assert first is not None and second is not None
+    assert first == second
+
+
+def test_similar_excludes_self():
+    for appid in (730, 570, 105600, 550):
+        result = similar.similar_games(appid, top=20)
+        assert result is not None
+        assert all(it["appid"] != appid for it in result["items"]), appid
+
+
+def test_similar_top_handling():
+    assert len(similar.similar_games(730, top=0)["items"]) == 0
+    assert len(similar.similar_games(730, top=999)["items"]) == 50
+    default = similar.similar_games(730)
+    assert len(default["items"]) == 10
+    assert len(similar.similar_games(730, top=3)["items"]) == 3
+
+
+def test_similar_nonexistent_returns_none():
+    assert similar.similar_games(99999999) is None
+    assert similar.similar_games(99999999, top=10, db_path=DB_STR) is None
+
+
+def test_similar_single_call_under_one_second():
+    # 先预热缓存（首次加载 TF-IDF 矩阵），再测单次调用耗时
+    similar.similar_games(105600, top=10)
+    t0 = time.perf_counter()
+    result = similar.similar_games(105600, top=10)
+    elapsed = time.perf_counter() - t0
+    assert result is not None
+    assert elapsed < 1.0, f"similar_games 单次耗时 {elapsed:.3f}s，超过 1s"
+
+
+# ================================================================ preference
+def test_preference_signature():
+    params = list(
+        inspect.signature(preference.recommend_by_preference).parameters.values()
+    )
+    assert [(p.name, p.default) for p in params] == [
+        ("tags", None),
+        ("price_min", None),
+        ("price_max", None),
+        ("min_positive_rate", None),
+        ("free_only", False),
+        ("top", 20),
+        ("db_path", None),
+    ]
+
+
+def test_preference_structure_and_no_filter():
+    result = preference.recommend_by_preference()
+    assert set(result.keys()) == {"total_candidates", "items"}
+    assert result["total_candidates"] == 5000
+    assert isinstance(result["items"], list) and len(result["items"]) == 20
+
+    item_keys = {
+        "appid", "name", "score", "matched_tags", "reason",
+        "positive_rate", "price", "release_year", "genres", "owners_mid",
+    }
+    for it in result["items"]:
+        assert set(it.keys()) == item_keys
+        assert "_reviews_total" not in it
+        assert isinstance(it["appid"], int)
+        assert isinstance(it["name"], str) and it["name"]
+        assert 0 <= it["score"] <= 1
+        assert it["matched_tags"] == []
+        assert isinstance(it["reason"], str) and it["reason"].strip()
+        assert "匹配标签" not in it["reason"]
+        assert "好评率" in it["reason"]
+        assert "销量" in it["reason"]
+    scores = [it["score"] for it in result["items"]]
+    assert scores == sorted(scores, reverse=True)
+    _assert_jsonable(result)
+
+
+def test_preference_hard_filter_free_only():
+    result = preference.recommend_by_preference(free_only=True, top=100)
+    expected = _db_scalar("SELECT COUNT(*) FROM games WHERE price = 0")
+    assert result["total_candidates"] == expected
+    assert len(result["items"]) == min(expected, 100)
+    assert all(it["price"] == 0 for it in result["items"])
+
+
+def test_preference_hard_filter_price_range_closed():
+    result = preference.recommend_by_preference(price_min=5, price_max=10, top=100)
+    expected = _db_scalar(
+        "SELECT COUNT(*) FROM games WHERE price >= 5 AND price <= 10"
+    )
+    assert result["total_candidates"] == expected
+    assert all(5 <= it["price"] <= 10 for it in result["items"])
+
+    # 闭区间：price_min == price_max 命中该价位（若存在）
+    exact = preference.recommend_by_preference(price_min=10, price_max=10, top=100)
+    expected_exact = _db_scalar(
+        "SELECT COUNT(*) FROM games WHERE price >= 10 AND price <= 10"
+    )
+    assert exact["total_candidates"] == expected_exact
+    assert all(it["price"] == 10 for it in exact["items"])
+
+
+def test_preference_hard_filter_min_positive_rate():
+    result = preference.recommend_by_preference(min_positive_rate=0.9, top=100)
+    expected = _db_scalar(
+        "SELECT COUNT(*) FROM games WHERE positive_rate IS NOT NULL AND positive_rate >= 0.9"
+    )
+    assert result["total_candidates"] == expected
+    assert all(
+        it["positive_rate"] is not None and it["positive_rate"] >= 0.9
+        for it in result["items"]
+    )
+
+
+def test_preference_tags_or_semantics_and_score_formula():
+    tags = ["Action", "Indie"]
+    result = preference.recommend_by_preference(tags=tags, top=100)
+    expected = _db_scalar(
+        "SELECT COUNT(DISTINCT appid) FROM game_tags WHERE tag IN ('Action', 'Indie')"
+    )
+    assert result["total_candidates"] == expected
+    assert len(result["items"]) == 100
+
+    max_owners = _db_scalar("SELECT MAX(owners_mid) FROM games")
+    denom = math.log10(max_owners + 1)
+
+    for it in result["items"]:
+        assert set(it["matched_tags"]) <= set(tags)
+        assert len(it["matched_tags"]) >= 1
+        # matched_tags 无重复
+        assert len(it["matched_tags"]) == len(set(it["matched_tags"]))
+        assert "匹配标签：" in it["reason"]
+
+        # 验证打分公式：0.5*tag_ratio + 0.3*pr + 0.2*owners_norm
+        tag_ratio = len(it["matched_tags"]) / len(tags)
+        pr = it["positive_rate"] if it["positive_rate"] is not None else 0.0
+        owners = it["owners_mid"]
+        owners_norm = (
+            math.log10(owners + 1) / denom
+            if owners is not None and owners > 0 and denom > 0
+            else 0.0
+        )
+        expected_score = round(0.5 * tag_ratio + 0.3 * pr + 0.2 * owners_norm, 4)
+        assert it["score"] == pytest.approx(expected_score, abs=1e-6), it
+
+    # 排序：score 降序
+    scores = [it["score"] for it in result["items"]]
+    assert scores == sorted(scores, reverse=True)
+
+
+def test_preference_matched_tags_sorted_by_tag_count():
+    tags = ["Action", "Indie"]
+    result = preference.recommend_by_preference(tags=tags, top=50)
+    for it in result["items"]:
+        if len(it["matched_tags"]) < 2:
+            continue
+        rows = _db_query(
+            "SELECT tag, tag_count FROM game_tags WHERE appid = ? AND tag IN (?, ?)",
+            (it["appid"], "Action", "Indie"),
+        )
+        counts = {t: c for t, c in rows}
+        ordered = sorted(it["matched_tags"], key=lambda t: (-counts.get(t, 0), t))
+        assert it["matched_tags"] == ordered, it
+
+
+def test_preference_empty_results():
+    no_price = preference.recommend_by_preference(price_min=99999)
+    assert no_price == {"total_candidates": 0, "items": []}
+
+    no_tag = preference.recommend_by_preference(tags=["__不存在的标签__"])
+    assert no_tag == {"total_candidates": 0, "items": []}
+
+    conflict = preference.recommend_by_preference(
+        free_only=True, price_min=1, top=10
+    )
+    assert conflict == {"total_candidates": 0, "items": []}
+
+
+def test_preference_top_truncation():
+    big = preference.recommend_by_preference(top=500)
+    assert big["total_candidates"] == 5000
+    assert len(big["items"]) == 100  # 上限 100
+
+    zero = preference.recommend_by_preference(top=0)
+    assert zero["total_candidates"] == 5000
+    assert zero["items"] == []
+
+
+def test_preference_missing_db_raises(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        preference.recommend_by_preference(db_path=tmp_path / "not_exists.db")
+
+
+# ================================================================ predict
+def test_predict_signatures():
+    params = list(
+        inspect.signature(predict_mod.predict_positive_rate).parameters.values()
+    )
+    assert [(p.name, p.default) for p in params] == [
+        ("appid", inspect.Parameter.empty),
+        ("db_path", None),
+        ("model_path", None),
+    ]
+    params = list(
+        inspect.signature(predict_mod.get_model_metrics).parameters.values()
+    )
+    assert [(p.name, p.default) for p in params] == [("model_path", None)]
+
+
+def test_predict_probability_and_label():
+    for appid in (105600, 730, 570):
+        result = predict_mod.predict_positive_rate(appid)
+        assert result is not None
+        assert set(result.keys()) == {
+            "appid", "name", "probability", "threshold", "label",
+            "predicted_class", "feature_importance",
+        }
+        assert result["appid"] == appid
+        assert isinstance(result["name"], str) and result["name"]
+        assert isinstance(result["probability"], (int, float))
+        assert 0 <= result["probability"] <= 1
+        assert result["threshold"] == 0.8
+        assert result["predicted_class"] in (0, 1)
+        expected_class = 1 if result["probability"] >= 0.5 else 0
+        assert result["predicted_class"] == expected_class
+        expected_label = "高口碑" if expected_class == 1 else "一般"
+        assert result["label"] == expected_label
+        assert isinstance(result["feature_importance"], list)
+        assert 0 < len(result["feature_importance"]) <= 10
+        for fi in result["feature_importance"]:
+            assert set(fi.keys()) == {"feature", "importance"}
+            assert isinstance(fi["feature"], str) and fi["feature"]
+            assert 0 <= fi["importance"] <= 1
+        _assert_jsonable(result)
+
+
+def test_predict_nonexistent_returns_none():
+    assert predict_mod.predict_positive_rate(99999999) is None
+
+
+def test_predict_missing_model_raises(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        predict_mod.predict_positive_rate(
+            730, model_path=tmp_path / "not_trained.joblib"
+        )
+
+
+def test_get_model_metrics_fields():
+    metrics = predict_mod.get_model_metrics()
+    assert {
+        "model", "n_samples", "n_features", "positive_ratio",
+        "cv", "holdout", "feature_importance",
+    } <= set(metrics.keys())
+    assert metrics["n_samples"] == 5000
+    assert isinstance(metrics["n_features"], int) and metrics["n_features"] >= 70
+    assert 0 < metrics["positive_ratio"] < 1
+
+    cv = metrics["cv"]
+    assert {"folds", "auc_mean", "auc_std", "f1_mean", "f1_std", "accuracy_mean"} <= set(
+        cv.keys()
+    )
+    assert cv["folds"] == 5
+    for key in ("auc_mean", "f1_mean", "accuracy_mean"):
+        assert 0 <= cv[key] <= 1, key
+    assert cv["auc_std"] >= 0 and cv["f1_std"] >= 0
+
+    holdout = metrics["holdout"]
+    assert {"auc", "f1", "accuracy"} <= set(holdout.keys())
+    for key in ("auc", "f1", "accuracy"):
+        assert 0 <= holdout[key] <= 1, key
+
+    fi = metrics["feature_importance"]
+    assert isinstance(fi, list) and 0 < len(fi) <= 15
+    for it in fi:
+        assert set(it.keys()) == {"feature", "importance"}
+        assert isinstance(it["feature"], str) and it["feature"]
+        assert it["importance"] >= 0
+    # importance 归一化到和为 1，降序
+    assert sum(it["importance"] for it in fi) == pytest.approx(1.0, abs=0.01)
+    values = [it["importance"] for it in fi]
+    assert values == sorted(values, reverse=True)
+    _assert_jsonable(metrics)
+
+
+def test_get_model_metrics_missing_raises(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        predict_mod.get_model_metrics(model_path=tmp_path / "not_trained.joblib")
