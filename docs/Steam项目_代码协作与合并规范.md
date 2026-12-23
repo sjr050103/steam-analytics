@@ -1,0 +1,283 @@
+# Steam 项目 — 代码协作与合并规范
+
+> 版本：v1.0 ｜ 日期：2026-12-23 ｜ 适用：A（数据/算法/接口）、B（页面/部署/测试）
+> 配套文档：`Steam项目_总计划.md`
+> 原则：**统一仓库、各自分支、每晚 PR 合并、文件所有权分开；不互相传 zip 覆盖。**
+
+## 1. 第一次准备
+
+### 1.1 建仓库并加协作者
+
+1. A 在 GitHub 建仓库 `steam-analytics`。
+2. Settings → Collaborators → 添加 B 的 GitHub 账号。
+3. A 先把目录骨架推到 `main`，B 再 clone，避免两人各建一套目录。
+
+```bash
+git clone https://github.com/<你的账号>/steam-analytics.git
+cd steam-analytics
+git config user.name "A"
+git config user.email "a@example.com"
+```
+
+### 1.2 目录骨架
+
+```
+steam-analytics/
+├─ data/ raw/ processed/ steam.db
+├─ scripts/ collect_steamspy.py collect_reviews.py etl.py validate.py
+├─ src/
+│  ├─ analysis/  市场指标、reviews.py
+│  ├─ recommend/ 相似推荐、偏好推荐
+│  ├─ model/     特征、训练、评测
+│  ├─ api/       FastAPI 路由
+│  └─ web/       看板页面
+├─ tests/ test_api.py test_data_quality.py e2e/
+├─ docs/
+├─ deploy/
+├─ requirements.txt README.md
+```
+
+### 1.3 `.gitignore`
+
+数据文件、数据库、密钥、虚拟环境都不进 Git：
+
+```gitignore
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+data/raw/
+data/processed/
+*.db
+*.sqlite
+node_modules/
+```
+
+### 1.4 `.gitattributes`
+
+避免 Windows 换行符导致整文件冲突：
+
+```
+* text=auto
+*.py text eol=lf
+```
+
+### 1.5 约定
+
+- `main` 只放能跑的版本，**任何人都不直接 push main**，一律走分支 + PR。
+- 仓库是 public 时可在 Settings → Branches 给 `main` 加保护；private 就靠两人约定。
+- 不提交 `.env`，需要配置时提供 `.env.example`。
+
+## 2. 分支命名与文件所有权
+
+### 2.1 分支命名
+
+| 成员 | 分支示例 | 用途 |
+|---|---|---|
+| A | `a/collect`、`a/etl`、`a/recommend`、`a/model`、`a/api` | 数据、推荐、模型、接口 |
+| B | `b/pages`、`b/reviews`、`b/deploy`、`b/tests` | 页面、评论分析、部署、测试 |
+
+一个分支只做一件事，合并后删除分支。
+
+### 2.2 文件所有权
+
+| 目录/文件 | 负责人 | 说明 |
+|---|---|---|
+| `scripts/` | A | 采集、清洗、校验脚本 |
+| `src/api/` | A | 全部 FastAPI 路由、schema、入口 |
+| `src/recommend/`、`src/model/` | A | 推荐与模型 |
+| `src/analysis/`（市场指标） | A | 市场分析 SQL/函数 |
+| `src/analysis/reviews.py` | B | 评论情感与差评主题 |
+| `src/web/` | B | 4 页看板、API 封装 |
+| `tests/` | B | 接口测试、UI 自动化、数据质量测试 |
+| `deploy/` | B | docker-compose、README 部署部分 |
+| `docs/` | B 主，A 补技术章节 | 各自新建文件，不互相改 |
+| `src/api/main.py`、`schemas.py` | A | 公共入口，B 需要改先提需求 |
+| `requirements.txt`、`README.md` | B | B 统一合并依赖与说明，A 提新增依赖 |
+
+## 3. 每天开发流程
+
+### 3.1 早上先同步
+
+```bash
+git checkout main
+git pull origin main
+```
+
+### 3.2 开自己的分支
+
+```bash
+# A 示例
+git checkout -b a/collect
+
+# B 示例
+git checkout -b b/pages
+```
+
+### 3.3 小步提交
+
+每完成一个小功能就提交，不要攒一天：
+
+```bash
+git add scripts/collect_steamspy.py
+git commit -m "feat: 采集 SteamSpy 500 条"
+git push -u origin a/collect
+```
+
+提交信息前缀约定：
+
+- `feat:` 新功能
+- `fix:` 修 bug
+- `docs:` 文档
+- `test:` 测试
+- `refactor:` 重构
+- `merge:` 解决冲突
+
+### 3.4 提交前自检
+
+```bash
+git status          # 确认没有 data/、steam.db、.env
+git diff --cached   # 确认只改了自己的文件
+```
+
+## 4. 晚上 20:30 合并
+
+### 4.1 开 PR
+
+在 GitHub 上开 Pull Request：`a/collect → main`、`b/pages → main`。
+
+PR 描述模板：
+
+```
+## 改了什么
+- 采集脚本 + 字段解析
+
+## 怎么验证
+- python scripts/collect_steamspy.py --pages 1
+
+## 影响谁
+- 无，仅新增 scripts/
+```
+
+### 4.2 互相 review
+
+对方看一遍 diff，至少确认：
+
+- 只改了自己负责的目录
+- 没有提交数据文件、密钥、缓存
+- 本地能启动或测试通过
+- 接口字段和契约一致
+
+### 4.3 合并顺序
+
+1. 先合小改动，再合大改动。
+2. 先合后端接口，再合前端页面；前端如果先用 mock 数据，也要在合并后接真实接口。
+3. 合并后两人都执行：
+
+```bash
+git checkout main
+git pull origin main
+```
+
+### 4.4 合并后 smoke test
+
+```bash
+# 后端
+uvicorn src.api.main:app --reload
+# 看板
+streamlit run src/web/app.py
+```
+
+至少能打开首页、能查一条游戏、能出推荐，才算合并完成。
+
+## 5. 冲突处理
+
+谁后合并，谁解决。以 B 的分支落后为例：
+
+```bash
+git checkout b/pages
+git merge main
+# 打开冲突文件，解决后：
+git add .
+git commit -m "merge: 解决与 main 的冲突"
+git push
+```
+
+VS Code 打开冲突文件，点 `Accept Current` / `Accept Incoming` / `Accept Both`，改完删掉 `<<<<<<<`、`=======`、`>>>>>>>` 标记，跑一遍再提交。
+
+**规则**：不要直接删对方代码；不确定先问一句；冲突解决后必须再跑一次启动检查。
+
+## 6. 防止冲突的 5 条规则
+
+1. **文件所有权**：按第 2.2 节执行，不跨目录改。
+2. **公共文件指定人改**：`main.py`、`schemas.py` 归 A；`requirements.txt`、`README.md` 归 B。
+3. **不要让 AI 各自生成整套项目**：先从 `main` 拉同一骨架，AI 只生成自己负责的单个模块，粘贴到对应目录；不要让 AI 重建整个目录结构。
+4. **数据不入 Git**：`steam.db`、`data/raw` 放共享网盘；A 每天 20:30 更新一次，B 下载到 `data/`，或 B 运行 A 的 `etl.py` 重新生成。
+5. **小步提交、先 pull 再 push**：每次提交只做一件事，不要攒到周日一次合并。
+
+## 7. 数据与配置同步
+
+| 内容 | 是否入 Git | 同步方式 |
+|---|---|---|
+| 代码、文档、测试 | 是 | Git + PR |
+| `data/raw/`、`data/processed/` | 否 | 共享网盘 / 微信群文件 |
+| `steam.db` | 否 | A 每天 20:30 更新到共享盘，B 下载 |
+| `.env`、API Key | 否 | 各自本地配置，提供 `.env.example` |
+| `requirements.txt` | 是 | B 统一合并，A 提新增依赖 |
+
+## 8. 合并检查清单
+
+- [ ] 只改了自己负责的目录
+- [ ] 没有提交 `data/`、`steam.db`、`.env`、`__pycache__`
+- [ ] 合并前已经 pull 过 `main`
+- [ ] 本地能启动或测试通过
+- [ ] PR 写清改了什么、怎么验证
+- [ ] 对方看过 diff 再合并
+- [ ] 合并后 `main` 能跑 smoke test
+
+## 9. 常见问题
+
+**push 被拒（non-fast-forward）**
+先同步再推：
+
+```bash
+git pull origin main
+git push
+```
+
+**误提交了 `steam.db` 或 `.env`**
+
+```bash
+git rm --cached data/steam.db
+# 确认 .gitignore 已包含该文件
+git commit -m "chore: 移除误提交的数据文件"
+git push
+```
+
+如果已经推到远程且含密钥，立刻删除仓库里的文件并更换密钥。
+
+**合并错了想回退**
+优先用 `git revert`，不要对 `main` 用 `git reset --hard`：
+
+```bash
+git revert <commit-id>
+```
+
+**GitHub 访问慢**
+备选 Gitee 或 GitCode 私有仓库，流程一样；也可用 GitHub Desktop 图形界面，不必记命令。
+
+**不要用微信传 zip 合并**
+实在只能这样时，也只覆盖自己负责的目录，并且先 `git pull`，否则会覆盖对方代码。
+
+## 10. 一天示例
+
+| 时间 | 动作 |
+|---|---|
+| 10:00 | 站会 10 分钟；两人 `git checkout main && git pull` |
+| 10:10 | A 开 `a/collect`，B 开 `b/pages` |
+| 13:00 | 各自小步 commit + push |
+| 20:00 | 完成当天功能，准备 PR |
+| 20:30 | 开 PR、互相 review、合并；合并后 pull + smoke test |
+| 21:00 | A 更新共享盘 `steam.db`；B 更新文档/看板 |
+| 22:00 | 记录当天完成项和阻塞项 |

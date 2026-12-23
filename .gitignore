@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+data/raw/
+data/processed/
+*.db
+*.sqlite
+node_modules/
+.pytest_cache/
+.DS_Store

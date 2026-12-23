@@ -1,0 +1,154 @@
+# Steam 游戏市场分析与智能推荐系统 — 项目总计划
+
+> 版本：v1.0 ｜ 日期：2026-12-23 ｜ 成员：A（数据/算法/接口）、B（页面/部署/测试）
+> 用途：内部工作底稿，用于对齐流程、分工与时间；不是最终报告。最终先交代码和 PPT，报告周日后再补。
+
+## 1. 项目基本信息
+
+| 项目 | 内容 |
+|---|---|
+| 题目 | 基于 Steam 公开数据的游戏市场分析与智能推荐系统 |
+| 目标 | 课程与简历兼顾；课程五步流程完整，保留推荐、模型、部署亮点 |
+| 交付 | 代码 + PPT，周日 18:00 前提交；报告可推迟几天 |
+| 时间 | 周三晚起步，周四至周日每人每天 4–6 小时 |
+| 数据 | SteamSpy 5,000 款游戏 + 20–30 款游戏评论（约 1.5–3 万条，英文） |
+| 功能 | 市场看板、相似推荐、偏好推荐、好评率预测、评论口碑与差评主题 |
+| 技术 | Python + SQLite/DuckDB + FastAPI + Docker；前端待 B 确认，暂按 Streamlit 原型 |
+| 演示 | 本地启动 |
+| 不做 | 登录权限、实时链路、协同过滤主链路、本地大模型、多模型对比 |
+
+## 2. 工作流程框架
+
+`Step 0 立项对齐 → Step 1 需求分析 → Gate 1 需求冻结 → Step 2 数据 Spike → Gate 2 数据 Go/No-Go → Step 3 数据管道 → Step 4 推荐与模型 → Step 5 接口与页面 → Gate 3 联调验收 → Step 6 测试部署 → Step 7 交付`
+
+**原则**：需求不冻结不写代码；数据没验证不铺量；联调不通过不写文档。
+
+| 步骤 | 时间 | 关键动作 | 产出 | 负责人 | 出口标准 |
+|---|---|---|---|---|---|
+| Step 0 立项 | 周三晚 | 确认目标、范围、分工、截止 | 本计划文档 | A+B | 两人确认 |
+| Step 1 需求分析 | 周三晚–周四早 | 业务问题、功能清单、页面字段、接口契约、验收标准 | 需求底稿 v1 | B 主、A 审 | Gate 1：无“待定” |
+| Step 2 数据 Spike | 周三晚–周四中午 | 先采 500 条，记录字段完整率、耗时、限流 | Spike 记录、Go/No-Go 结论 | A | Gate 2：字段满足且能扩 5k |
+| Step 3 数据管道 | 周四 | 采集 5k、清洗、入库、建评论表 | `steam.db`、数据字典、质量报告 | A | 5k 入库、脚本可重跑 |
+| Step 4 推荐与模型 | 周五 | 相似推荐、偏好推荐、LightGBM、评测 | 推荐 v1、模型、指标 | A | Top10 可解释、AUC/F1 有数 |
+| Step 5 接口与页面 | 周五–周六 | FastAPI 接口、4 页看板、联调 | 可运行系统 | A 接口、B 页面 | Gate 3：3 条核心流程走通 |
+| Step 6 测试部署 | 周六–周日 | 功能/接口/UI 测试、Docker、PPT | 测试报告、部署包、PPT | B 主、A 补 | 本地一键启动、用例通过 |
+| Step 7 交付 | 周日 18:00 前 | 修 bug、代码冻结、PPT 定稿、演练 | 代码 + PPT | A+B | 按时提交 |
+
+### 三个 Gate 检查清单
+
+- **Gate 1 需求冻结**：3 个业务问题、4 个页面、页面-字段-接口映射、接口契约、验收标准、待定清零。
+- **Gate 2 数据 Go**：500 条样本、字段完整率、限流与耗时、5k 可行性、兜底方案。
+- **Gate 3 联调验收**：3 条核心流程、接口字段一致、页面无空数据、错误处理正常。
+
+## 3. 最终分工（v2）
+
+**原则**：A 负责“采集→清洗→推荐/模型→接口”主链路；B 负责“评论分析→页面→测试→部署→PPT”独立支线。接口不拆，全部由 A 写；PPT 由 AI 生成、两人审。
+
+| 模块 | A（数据/算法/接口） | B（页面/部署/测试） |
+|---|---|---|
+| 数据采集 | SteamSpy 5k + 评论 20–30 款 | — |
+| 清洗入库 | ETL、数据字典、建 `reviews` 表 | 确认评论表字段 |
+| 市场指标 | 标签、价格、口碑、游玩时长 SQL | — |
+| 评论分析 | 提供评论表与 baseline 脚本 | 情感 + TF-IDF 差评主题 + `review_summary` 表 |
+| 推荐 | 相似推荐 + 偏好推荐 + 推荐理由 | — |
+| 模型 | LightGBM 好评率预测 + 评测 | — |
+| 接口 | FastAPI 全部接口 + 契约 | 前端 API 封装 + 接口测试 |
+| 页面 | 接口联调支持 | 4 页看板 |
+| 部署 | 后端 Dockerfile | docker-compose、README |
+| 测试 | 数据质量脚本、接口自测 | 功能用例、UI 自动化 |
+| PPT/演示 | 审内容 | 生成后审核、演示准备 |
+
+**工时估算**：A 约 18h，B 约 17h（Streamlit）。若 B 选 Vue3，B 增加约 3h，A 接部署和 README。
+
+### 文件所有权
+
+- **A**：`scripts/`、`src/api/`、`src/analysis/`（市场指标）、`src/recommend/`、`src/model/`
+- **B**：`src/web/`、`src/analysis/reviews.py`、`tests/`、`deploy/`、`docs/`、PPT
+- **公共文件**：`requirements.txt`、`README.md` 由 B 统一改，A 提需求。
+
+## 4. 推进时间安排
+
+| 日期 | A（你） | B（队友） | 当晚 20:30 验收 |
+|---|---|---|---|
+| 周三 12/23 晚 | 建仓库/目录；SteamSpy 500 条 Spike，记录字段完整率、耗时、限流 | 读确认单与需求底稿；确认页面字段；周四 12:00 前给前端技术结论；今天不写页面 | 500 条 JSON 落盘；字段清单确认 |
+| 周四 12/24 | 扩到 5k；清洗入库；建 `games`/`game_tags`/`reviews` 表；数据字典 v1；采 20–30 款评论 | 4 页静态原型；评论分析 baseline（VADER + TF-IDF），等 `reviews` 表 | 5k 入库、SQL 能查 3 张图；`reviews` 表有数据 |
+| 周五 12/25 | 市场指标 SQL；相似推荐 v1；偏好推荐 v1；LightGBM 初版 | `review_summary` 结果表；总览页、详情页、偏好页、评论页 | 输入游戏出 Top10；模型有 AUC/F1；4 页能打开 |
+| 周六 12/26 | FastAPI 全部接口 + 契约；接口自测；数据质量脚本 | 前端接接口；联调；Docker 部署；功能用例 + UI 自动化 | 3 条核心流程走通；本地一键启动 |
+| 周日 12/27 | 修 bug；接口/数据问题；技术章节 | 测试报告；PPT 审核；演示演练 | 12:00 代码冻结；14:00 PPT 定稿；16:00 演练；18:00 提交 |
+
+**每日固定节奏**
+
+- 10:00 站会 10 分钟（周四–周日）：昨天完成、今天计划、阻塞项
+- 20:30 合并验收 10 分钟：按当天出口清单逐条过，不通过不合并
+- 22:00 更新文档与任务看板
+
+## 5. 交接边界与接口契约
+
+### 5.1 数据表
+
+| 表 | 主要字段 | 产出方 |
+|---|---|---|
+| `games` | appid PK, name, developer, publisher, positive, negative, positive_rate, owners_min, owners_max, owners_mid, price, initialprice, discount, average_forever, median_forever, ccu, genres, release_year | A |
+| `game_tags` | appid, tag | A |
+| `reviews` | review_id PK, appid, steamid, voted_up, timestamp, playtime_forever, review_text | A |
+| `review_summary` | appid, date, review_count, positive_rate, sentiment_score, negative_keywords | B |
+
+**口径**：好评率 = positive/(positive+negative)，无评论记空；owners 取区间中值；price 为美分除以 100；评论按 `review_id` 去重，timestamp 转日期；预测特征不含 positive/negative。
+
+### 5.2 接口清单（统一返回 `{code, message, data}`）
+
+- `GET /api/games?q=&tag=&min_price=&max_price=&min_score=&page=1`
+- `GET /api/games/{appid}`
+- `GET /api/recommend/similar/{appid}?top=10`
+- `POST /api/recommend/preference`
+- `GET /api/analytics/overview`
+- `GET /api/analytics/tags`
+- `GET /api/analytics/price`
+- `GET /api/analytics/reviews?appid=`
+- `GET /api/predict/{appid}`
+
+### 5.3 交接点
+
+1. A → B：`reviews` 表、接口文档、评论分析 baseline 脚本。
+2. B → A：`review_summary` 表结构、页面字段确认。
+3. 接口契约 Gate 1 冻结后不改；确需变更走变更记录。
+
+## 6. 验收标准
+
+- 5,000 条游戏入库，采集/清洗脚本可重跑。
+- 输入 appid，1 秒内返回 10 条相似游戏，每条带 3 个共同标签。
+- 偏好推荐按条件返回 Top20；4 页本地可打开，3 条核心流程走通。
+- 模型有 5 折 AUC/F1；评论页能显示情感分布和差评关键词。
+- 周日 18:00 前提交代码和 PPT。
+
+## 7. 风险与降级
+
+| 风险 | 触发 | 应对 |
+|---|---|---|
+| SteamSpy 限流/超时 | 请求失败、返回空 | 请求间隔 1.5s、本地缓存 JSON、重试 3 次；兜底 Kaggle Steam Games Dataset |
+| 评论接口 429/403 | 连续报错 | 降频、只取 20 款；再降到 10 款；仍不行砍评论分析，保留评论数 |
+| 前端技术未定 | 周四 12:00 未定 | 默认 Streamlit；选 Vue3 则 A 接部署/README |
+| 时间不足 | 周六仍未联调 | 降级顺序：性能测试 → UI 自动化 → 评论分析 → 模型解释；保基础四件套 + 4 页 + PPT |
+| 合并冲突 | 同文件两人改 | 文件所有权 + 功能分支 + 每晚 20:30 合并 |
+| 口径不一致 | 字段/指标对不上 | 数据字典先定，变更走变更记录 |
+
+## 8. 待确认项
+
+1. 前端技术栈：B 周四 12:00 前给结论；未定默认 Streamlit。
+2. 每晚合并时间：20:30（可调）。
+3. 队友 B 是否确认本计划。
+
+## 9. 变更记录
+
+| 版本 | 日期 | 变更 |
+|---|---|---|
+| v1.0 | 2026-12-23 | 初版：确定流程、分工、排期、交接边界 |
+| v1.1 | 2026-12-23 | 评论分析归 B；接口全归 A；PPT 两人审；工时 A≈18h、B≈17h |
+
+## 10. 下一步
+
+本计划确认后，按顺序生成：
+
+1. SteamSpy 采集脚本 + 评论采集脚本
+2. 建表 SQL + 数据字典
+3. 需求底稿文件（功能清单、页面-字段-接口映射、验收清单）

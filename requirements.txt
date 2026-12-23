@@ -1,0 +1,14 @@
+fastapi
+uvicorn[standard]
+pandas
+numpy
+scikit-learn
+lightgbm
+shap
+requests
+streamlit
+vaderSentiment
+python-dotenv
+tqdm
+pytest
+httpx
