@@ -1,15 +1,13 @@
+# 后端与脚本运行依赖（Python 3.10+）
 fastapi
 uvicorn[standard]
 pandas
-pyarrow
 numpy
 scikit-learn
 lightgbm
-shap
-requests
-streamlit
+joblib
+pyarrow
 vaderSentiment
-python-dotenv
-tqdm
+requests
 pytest
 httpx

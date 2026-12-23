@@ -183,10 +183,10 @@ git pull origin main
 ### 4.4 合并后 smoke test
 
 ```bash
-# 后端
-uvicorn src.api.main:app --reload
-# 看板
-streamlit run src/web/app.py
+# 后端（仓库根目录执行）
+D:/anaconda3/python.exe -m uvicorn src.api.main:app --port 8000
+# 看板（Vue3，B 负责；目录与命令以 frontend/package.json 为准，通常为 npm run dev）
+cd frontend && npm run dev
 ```
 
 至少能打开首页、能查一条游戏、能出推荐，才算合并完成。
