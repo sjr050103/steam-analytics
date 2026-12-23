@@ -24,7 +24,7 @@ git config user.email "a@example.com"
 ```
 steam-analytics/
 ├─ data/ raw/ processed/ steam.db
-├─ scripts/ collect_steamspy.py collect_reviews.py etl.py validate.py
+├─ scripts/ collect_dataset.py collect_reviews_dataset.py etl.py validate.py
 ├─ src/
 │  ├─ analysis/  市场指标、reviews.py
 │  ├─ recommend/ 相似推荐、偏好推荐
@@ -120,8 +120,8 @@ git checkout -b b/pages
 每完成一个小功能就提交，不要攒一天：
 
 ```bash
-git add scripts/collect_steamspy.py
-git commit -m "feat: 采集 SteamSpy 500 条"
+git add scripts/collect_dataset.py
+git commit -m "feat: 采集 5000 款游戏数据"
 git push -u origin a/collect
 ```
 
@@ -154,7 +154,7 @@ PR 描述模板：
 - 采集脚本 + 字段解析
 
 ## 怎么验证
-- python scripts/collect_steamspy.py --pages 1
+- python scripts/collect_dataset.py --limit 5000
 
 ## 影响谁
 - 无，仅新增 scripts/

@@ -63,8 +63,7 @@ analyze_reviews_baseline.py ──► review_summary 表（30 行，date='all'�
 | 4. 质量校验 | `scripts/validate.py` | `data/steam.db` | 控制台 PASS/WARN 报告，验收要求 `warnings=0` |
 | 5. 评论分析 | `scripts/analyze_reviews_baseline.py` | `reviews` 表（VADER 情感 + TF-IDF 差评关键词 + 长度分桶） | `review_summary` 表（30 行）、`data/processed/review_analysis_summary.json` |
 
-> 说明：`scripts/collect_steamspy.py`、`scripts/collect_tags.py`、`scripts/collect_reviews.py` 为早期方案（SteamSpy / Steam 官方接口直采）的脚本，保留仅作参考，在本机网络下会被 Cloudflare 拦截或超时，**不作为数据来源**。
-> `review_summary` 只由 `analyze_reviews_baseline.py` 写入（`INSERT OR REPLACE`），`etl.py` 不会清空它；`--rebuild` 重建库后需重新运行该脚本。
+> 说明：数据文件（`data/`）不入库，需本地运行脚本生成或向 A 索取数据包；`review_summary` 只由 `analyze_reviews_baseline.py` 写入（`INSERT OR REPLACE`），`etl.py` 不会清空它；`--rebuild` 重建库后需重新运行该脚本。
 
 ## 常用命令
 
@@ -127,9 +126,7 @@ steam-analytics/
 │  ├─ validate.py                     数据质量校验
 │  ├─ schema.sql                      数据库表结构
 │  ├─ analyze_reviews_baseline.py     评论分析 baseline（VADER + TF-IDF + 长度分桶）→ review_summary
-│  ├─ collect_reviews.py              早期方案：Steam 官方评论接口直采（本机不可用，仅参考）
-│  ├─ collect_steamspy.py             早期方案：SteamSpy 列表直采（本机不可用，仅参考）
-│  └─ collect_tags.py                 早期方案：SteamSpy appdetails 直采（本机不可用，仅参考）
+│  └─ compare_live_vs_snapshot.py     实时抓取 vs 官方快照一致性对比（D4）
 ├─ src/
 │  ├─ analysis/market.py              市场指标（7 个函数：overview / by_year / by_genre / price_bands /
 │  │                                  positive_rate_distribution / top_tags / top_games）
@@ -141,7 +138,7 @@ steam-analytics/
 │  ├─ api/main.py                     FastAPI 入口（15 条路由，统一返回包）
 │  └─ web/                            看板页面（Vue3 + ECharts，B 负责）
 ├─ tests/                             接口、模块、数据质量自动化测试（pytest；tests/e2e 为 UI 自动化测试）
-├─ docs/                              文档（API文档、需求底稿、接口契约等；另有模型评估、评论数据质量、B 交接、实时性对比等专项文档）
+├─ docs/                              文档（索引见 `docs/README.md`：需求底稿、接口契约、API 文档、模型评估、评论数据质量、实时性对比、B 交接与任务书等）
 ├─ deploy/                            部署配置（Docker 等）
 ├─ requirements.txt
 └─ README.md

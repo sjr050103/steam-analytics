@@ -115,7 +115,7 @@ CREATE TABLE review_summary (
 - `sentiment_score`：每条评论 VADER `compound`（[-1,1]）的均值，`round(x, 4)`。
 - `negative_keywords`：JSON 数组字符串，`json.dumps(list[str], ensure_ascii=False)`；无差评写 `"[]"`。
 - **只允许写 `review_summary` 表**，不得改表结构、不得写其他表；其余表只读（`sqlite3.connect('file:data/steam.db?mode=ro', uri=True)`；写 `review_summary` 时单独用可写连接）。
-- 脚本产出另写 `data/processed/review_analysis_summary.json`（给前端/报告用），结构见 `docs/下一批任务边界与接口.md` §1：`{"generated_at", "apps": [{"appid", "name", "review_count", "positive_rate", "sentiment_score", "sentiment_distribution": {"positive", "neutral", "negative"}, "length_distribution": [{"bucket", "reviews", "positive_rate"}], "negative_keywords": [...]}]}`。
+- 脚本产出另写 `data/processed/review_analysis_summary.json`（给前端/报告用）：`{"generated_at", "apps": [{"appid", "name", "review_count", "positive_rate", "sentiment_score", "sentiment_distribution": {"positive", "neutral", "negative"}, "length_distribution": [{"bucket", "reviews", "positive_rate"}], "negative_keywords": [...]}]}`（实际结构以脚本产出的 json 为准）。
 
 ### 3.3 分析口径（baseline 已按此实现，B 可改进但保持字段语义）
 

@@ -6,7 +6,7 @@
 **没有时间戳、游玩时长、steamid**，因此 timestamp/playtime 置空，review_id 由 appid+文本哈希生成。
 
 流程：过滤（score∈{1,-1}、长度≥15、剔除 Steam 模板 "Early Access Review"、非 ASCII 占比<5%）
-→ 去重（同游戏同文本）→ 取评论量前 N 款游戏 → 每款随机抽 K 条 → 写成与 collect_reviews.py 同结构的
+→ 去重（同游戏同文本）→ 取评论量前 N 款游戏 → 每款随机抽 K 条 → 写成与 ETL 期望的 reviews 原始 JSON 同结构的
 data/raw/reviews/{appid}/page_*.json，etl.py 无需改动即可入库。
 
 用法：

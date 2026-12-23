@@ -10,3 +10,5 @@ data/processed/
 node_modules/
 .pytest_cache/
 .DS_Store
+.tmp*/
+docs/internal/
