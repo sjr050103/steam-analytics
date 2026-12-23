@@ -42,7 +42,24 @@ def to_price(value):
         return None
 
 
-def load_games(raw_dir: Path):
+def load_detail(details_dir: Path, appid: int) -> dict:
+    path = details_dir / f"{appid}.json"
+    if not path.exists() or path.stat().st_size == 0:
+        return {}
+    try:
+        detail = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return {}
+    if not isinstance(detail, dict):
+        return {}
+    if "appid" not in detail:
+        for value in detail.values():
+            if isinstance(value, dict) and "appid" in value:
+                return value
+    return detail
+
+
+def load_games(raw_dir: Path, details_dir: Path):
     games = {}
     tag_rows = []
     for path in sorted(raw_dir.glob("page_*.json")):
@@ -55,6 +72,7 @@ def load_games(raw_dir: Path):
             appid = to_int(item.get("appid", key), 0)
             if not appid:
                 continue
+            detail = load_detail(details_dir, appid)
             positive = to_int(item.get("positive"))
             negative = to_int(item.get("negative"))
             total = positive + negative
@@ -76,10 +94,10 @@ def load_games(raw_dir: Path):
                 to_int(item.get("average_forever")),
                 to_int(item.get("median_forever")),
                 to_int(item.get("ccu")),
-                item.get("genre"),
+                detail.get("genre") or item.get("genre"),
                 to_int(item.get("release_year"), None),
             )
-            tags = item.get("tags") or {}
+            tags = detail.get("tags") or item.get("tags") or {}
             if isinstance(tags, dict):
                 for tag, count in tags.items():
                     tag_rows.append((appid, str(tag), to_int(count)))
@@ -118,6 +136,7 @@ def load_reviews(reviews_dir: Path):
 def main() -> None:
     parser = argparse.ArgumentParser(description="清洗 Steam 原始数据并写入 SQLite")
     parser.add_argument("--raw", default=str(ROOT / "data/raw/steamspy"))
+    parser.add_argument("--details", default=str(ROOT / "data/raw/steamspy/details"))
     parser.add_argument("--reviews-raw", default=str(ROOT / "data/raw/reviews"))
     parser.add_argument("--db", default=str(ROOT / "data/steam.db"))
     parser.add_argument("--schema", default=str(ROOT / "scripts/schema.sql"))
@@ -132,7 +151,7 @@ def main() -> None:
     conn = sqlite3.connect(db_path)
     conn.executescript(Path(args.schema).read_text(encoding="utf-8"))
 
-    games, tag_rows = load_games(Path(args.raw))
+    games, tag_rows = load_games(Path(args.raw), Path(args.details))
     conn.executemany(
         """INSERT OR REPLACE INTO games (
             appid, name, developer, publisher, positive, negative, positive_rate,

@@ -15,15 +15,30 @@ pip install -r requirements.txt
 
 ## 数据采集
 
-SteamSpy 当前可能被 Cloudflare 拦截（403），使用公开数据集兜底：
+主数据源为 **FronkonGames/steam-games-dataset**（官方维护，MIT，约 15.6 万款游戏，持续更新）。
+SteamSpy 对脚本请求启用了 Cloudflare JS 挑战（requests / curl / curl_cffi 均 403），故不直接抓取；
+该数据集正是其爬虫从 Steam API + SteamSpy 抓取的结果，`tags`、`owners`、`peak_ccu` 等字段齐全。
 
 ```bash
+# 1. 下载 parquet（约 183 MB，首次自动下载，之后跳过）并生成 5k 样本到 data/raw/steamspy/
 python scripts/collect_dataset.py --limit 5000
+# 2. 清洗入库
 python scripts/etl.py
+# 3. 数据质量校验
 python scripts/validate.py
 ```
 
-输出：`data/steam.db`（不入 Git）。SteamSpy 可用时也可运行 `python scripts/collect_steamspy.py --pages 5`。
+数据快照时间（2026-12-20）与采集时间会写入 `data/raw/steamspy/manifest.json`。
+
+评论数据（英文评论，用于口碑分析与差评主题）：
+
+```bash
+python scripts/collect_reviews.py
+python scripts/etl.py
+```
+
+> 备注：`scripts/collect_steamspy.py` 与 `scripts/collect_tags.py` 为早期 A 方案（SteamSpy 直采）的脚本，保留仅作参考，
+> 在本机网络下会被 Cloudflare 拦截，不作为数据来源。
 
 ## 目录结构
 
