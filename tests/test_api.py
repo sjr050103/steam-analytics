@@ -152,7 +152,8 @@ def test_game_detail_invalid_appid_422():
 # ---------------------------------------------------------------- 相似推荐
 def test_similar_ok():
     data = _get_ok("/api/recommend/similar/105600?top=3")
-    assert set(data.keys()) == {"appid", "name", "items"}
+    assert set(data.keys()) == {"appid", "name", "items", "diversify", "lambda"}
+    assert data["diversify"] is False and data["lambda"] is None
     assert data["appid"] == 105600
     assert data["name"] == "Terraria"
     assert len(data["items"]) == 3
@@ -726,3 +727,154 @@ def test_analytics_ai():
     cov = data["detail_coverage"]
     assert cov["about_non_empty"] == 4973 and cov["website_non_empty"] == 3956
     assert cov["ai_disclosure_non_empty"] == 109
+
+
+# ---------------------------------------------------------------- v3.1 新增：games 扩展筛选
+def test_games_filter_uses_ai():
+    disclosed = _get_ok("/api/games?uses_ai=true&page_size=100")
+    assert disclosed["total"] == 109
+    assert len(disclosed["items"]) == 100
+    db_total = _db_query("SELECT COUNT(*) FROM games WHERE uses_ai = 1")[0][0]
+    assert disclosed["total"] == db_total
+    for it in disclosed["items"]:
+        assert _db_query(
+            "SELECT uses_ai FROM games WHERE appid = ?", (it["appid"],)
+        )[0][0] == 1
+
+    not_disclosed = _get_ok("/api/games?uses_ai=false&page_size=1")
+    assert not_disclosed["total"] == 4891
+    assert len(not_disclosed["items"]) == 1
+    assert disclosed["total"] + not_disclosed["total"] == 5000
+
+
+def test_games_filter_has_dlc():
+    with_dlc = _get_ok("/api/games?has_dlc=true&page_size=100")
+    assert with_dlc["total"] == 2907
+    for it in with_dlc["items"]:
+        assert _db_query(
+            "SELECT dlc_count FROM games WHERE appid = ?", (it["appid"],)
+        )[0][0] > 0
+
+    without_dlc = _get_ok("/api/games?has_dlc=false&page_size=100")
+    assert without_dlc["total"] == 2093
+    for it in without_dlc["items"]:
+        assert _db_query(
+            "SELECT COALESCE(dlc_count, 0) FROM games WHERE appid = ?", (it["appid"],)
+        )[0][0] == 0
+    assert with_dlc["total"] + without_dlc["total"] == 5000
+
+
+def test_games_filter_publisher():
+    data = _get_ok("/api/games?publisher=Valve&page_size=100")
+    assert data["total"] > 0
+    assert all("valve" in (it["publisher"] or "").lower() for it in data["items"])
+    # 大小写不敏感，且与数据库计数一致
+    lower = _get_ok("/api/games?publisher=valve&page_size=1")
+    assert lower["total"] == data["total"]
+    db_total = _db_query(
+        "SELECT COUNT(*) FROM games WHERE publisher LIKE '%Valve%'"
+    )[0][0]
+    assert data["total"] == db_total
+    # 空字符串按不筛选处理
+    empty = _get_ok("/api/games?publisher=&page_size=1")
+    assert empty["total"] == 5000
+
+
+def test_games_filter_publisher_escape():
+    # % 作为字面量匹配，不应返回全表
+    data = _get_ok("/api/games?publisher=%25&page_size=100")
+    assert data["total"] < 5000
+    assert all("%" in (it["publisher"] or "") for it in data["items"])
+
+
+def test_games_filter_min_metacritic():
+    data = _get_ok("/api/games?min_metacritic=85&page_size=100")
+    assert data["total"] > 0
+    assert data["total"] == _db_query(
+        "SELECT COUNT(*) FROM games WHERE metacritic >= 85"
+    )[0][0]
+    assert len(data["items"]) == 100
+    for it in data["items"]:
+        score = _db_query(
+            "SELECT metacritic FROM games WHERE appid = ?", (it["appid"],)
+        )[0][0]
+        assert score is not None and score >= 85
+
+    # 边界值合法
+    assert _get_ok("/api/games?min_metacritic=0&page_size=1")["total"] >= data["total"]
+    assert _get_ok("/api/games?min_metacritic=100&page_size=1")["total"] <= data["total"]
+
+
+@pytest.mark.parametrize("value", [101, -1])
+def test_games_min_metacritic_out_of_range_422(value):
+    resp = client.get(f"/api/games?min_metacritic={value}")
+    _assert_error(resp, 422, 422)
+
+
+def test_games_filter_combined_with_sort():
+    data = _get_ok("/api/games?uses_ai=1&sort=positive_rate&page_size=30")
+    assert data["total"] == 109
+    assert len(data["items"]) == 30
+    rates = [it["positive_rate"] for it in data["items"]]
+    assert rates == sorted(rates, reverse=True)
+    for it in data["items"]:
+        assert _db_query(
+            "SELECT uses_ai FROM games WHERE appid = ?", (it["appid"],)
+        )[0][0] == 1
+
+    # 多条件 AND：AI 披露 + 有 DLC + 发行商模糊
+    combo = _get_ok("/api/games?uses_ai=true&has_dlc=true&publisher=Valve&page_size=100")
+    expected = _db_query(
+        "SELECT COUNT(*) FROM games WHERE uses_ai = 1 AND dlc_count > 0 "
+        "AND publisher LIKE '%Valve%'"
+    )[0][0]
+    assert combo["total"] == expected
+    assert len(combo["items"]) == min(expected, 100)
+
+
+def test_openapi_metadata():
+    resp = client.get("/openapi.json")
+    assert resp.status_code == 200
+    spec = resp.json()
+    info = spec["info"]
+    assert isinstance(info.get("title"), str) and info["title"]
+    assert info["version"] == "0.3.0"
+    assert isinstance(info.get("description"), str) and info["description"]
+    paths = spec["paths"]
+    assert len(paths) == 19
+    for path, methods in paths.items():
+        for method, operation in methods.items():
+            assert isinstance(operation.get("summary"), str) and operation["summary"], (
+                method,
+                path,
+            )
+            tags = operation.get("tags")
+            assert isinstance(tags, list) and tags and all(
+                isinstance(t, str) and t for t in tags
+            ), (method, path)
+
+
+
+# ---------------------------------------------------------------- 相似推荐：多样性重排（v3.2）
+def test_similar_diversify_ok():
+    data = _get_ok("/api/recommend/similar/105600?top=5&diversify=true")
+    assert data["diversify"] is True and data["lambda"] == 0.7
+    assert data["appid"] == 105600 and len(data["items"]) == 5
+    assert len({it["appid"] for it in data["items"]}) == 5
+    assert all(it["appid"] != 105600 for it in data["items"])
+    assert all(it["reason"] for it in data["items"])
+
+
+def test_similar_diversify_false_same_as_default():
+    default = _get_ok("/api/recommend/similar/730?top=10")
+    explicit = _get_ok("/api/recommend/similar/730?top=10&diversify=false")
+    assert default == explicit
+    assert default["diversify"] is False and default["lambda"] is None
+
+
+def test_similar_diversify_invalid_bool_422():
+    _assert_error(client.get("/api/recommend/similar/730?diversify=abc"), 422, 422)
+
+
+def test_similar_diversify_not_found_404():
+    _assert_error(client.get("/api/recommend/similar/99999999?diversify=true"), 404, 404)

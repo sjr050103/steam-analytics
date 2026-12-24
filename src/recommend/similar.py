@@ -3,6 +3,10 @@
 以 game_tags 的 tag 为词、每个游戏为文档构建 TF-IDF 向量（TF=词频，IDF=ln((1+N)/(1+df))+1，
 L2 归一化），以余弦相似度作为 score 推荐相似游戏。
 
+可选多样性重排（diversify=True）：候选池扩大后用 MMR（`src/recommend/diversity.py`）重排，
+冗余度为标签集合 Jaccard，默认 λ=0.7（离线评估：Top10 列表内类型两两 Jaccard 相对降 11.5%，
+hit@10 不降；见 docs/推荐评估.md §9）。默认关闭，关闭时行为与历史完全一致。
+
 TF-IDF 矩阵与游戏元数据在模块级缓存，按 db 文件 mtime 失效。
 """
 
@@ -19,6 +23,15 @@ _DEFAULT_DB_PATH = Path(__file__).resolve().parents[2] / "data" / "steam.db"
 _MAX_TOP = 50
 _COMMON_TAG_LIMIT = 3
 _SHARED_TAG_LIMIT = 5
+# 多样性重排（可选）：默认关闭；开启时 λ=0.7（离线评估达标值，见 docs/推荐评估.md §9）
+_MMR_LAMBDA = 0.7
+_MMR_CANDIDATE_MULTIPLIER = 5
+_MMR_MIN_CANDIDATES = 50
+
+try:  # 包内导入（src.recommend.similar）；直接运行本文件自测时退化为同级导入
+    from .diversity import mmr_rerank
+except ImportError:  # pragma: no cover - 仅 __main__ 自测路径
+    from diversity import mmr_rerank
 
 _cache_lock = threading.Lock()
 _cache: dict = {"key": None, "data": None}
@@ -156,8 +169,20 @@ def _build_item(
     }
 
 
-def similar_games(appid: int, top: int = 10, db_path=None) -> dict | None:
-    """返回与给定 appid 最相似的 top 个游戏；appid 不存在时返回 None。"""
+def similar_games(
+    appid: int,
+    top: int = 10,
+    db_path=None,
+    diversify: bool = False,
+    lambda_: float = _MMR_LAMBDA,
+) -> dict | None:
+    """返回与给定 appid 最相似的 top 个游戏；appid 不存在时返回 None。
+
+    diversify=False（默认）：按余弦相似度取 top（同分按评论数降序、appid 升序）。
+    diversify=True：先取更大的候选池（min(50, max(top*5, 50)) 款），再用 MMR 做多样性重排
+    （冗余度 = 标签集合 Jaccard，λ 默认 0.7），从候选中贪心选 top 款；λ=1.0 等价于不重排。
+    返回结构额外含 `diversify`（bool）与 `lambda`（未开启时为 None）。
+    """
     path = _resolve_db_path(db_path)
     if not path.exists():
         return None
@@ -177,6 +202,28 @@ def similar_games(appid: int, top: int = 10, db_path=None) -> dict | None:
         top_n = 10
     top_n = max(0, min(top_n, _MAX_TOP))
 
+    use_mmr = bool(diversify)
+    try:
+        lam = float(lambda_)
+    except (TypeError, ValueError):
+        lam = _MMR_LAMBDA
+    lam = min(max(lam, 0.0), 1.0)
+
+    if top_n == 0:
+        return {
+            "appid": appid_int,
+            "name": model["names"][src_idx],
+            "items": [],
+            "diversify": use_mmr,
+            "lambda": round(lam, 2) if use_mmr else None,
+        }
+
+    # 开启 MMR 时扩大候选池，再重排截取 top_n；关闭时与历史行为完全一致
+    if use_mmr:
+        candidate_n = min(_MAX_TOP, max(top_n * _MMR_CANDIDATE_MULTIPLIER, _MMR_MIN_CANDIDATES))
+    else:
+        candidate_n = top_n
+
     n_docs = len(model["names"])
     matrix = model["matrix"]
     scores = matrix @ matrix[src_idx]  # 行向量已 L2 归一化，点积即余弦相似度
@@ -191,16 +238,17 @@ def similar_games(appid: int, top: int = 10, db_path=None) -> dict | None:
     src_tags = set(model["tags_per_game"][src_idx])
 
     items: list[dict] = []
+    cand_tags: dict[int, set[str]] = {}
     for idx in order:
-        if len(items) >= top_n:
+        if len(items) >= candidate_n:
             break
         idx = int(idx)
         if idx == src_idx:
             continue
-        cand_tags = model["tags_per_game"][idx]
+        cand_tags_i = model["tags_per_game"][idx]
         if src_tags:
             cand_counts = model["tag_count_per_game"][idx]
-            common = [t for t in cand_tags if t in src_tags]
+            common = [t for t in cand_tags_i if t in src_tags]
             # shared_tags：全部共同标签按标签名升序，取最多 5 个（确定性）
             shared_tags = sorted(common)[:_SHARED_TAG_LIMIT]
             # 按候选游戏 tag_count 降序，tag 升序保证确定性；取最多 3 个
@@ -209,12 +257,23 @@ def similar_games(appid: int, top: int = 10, db_path=None) -> dict | None:
         else:
             common = []
             shared_tags = []
-        items.append(_build_item(idx, float(scores[idx]), common, shared_tags, model))
+        item = _build_item(idx, float(scores[idx]), common, shared_tags, model)
+        items.append(item)
+        if use_mmr:
+            cand_tags[item["appid"]] = set(cand_tags_i)
+
+    if use_mmr and items:
+        relevance = [(it["appid"], it["score"]) for it in items]
+        reranked = mmr_rerank(relevance, cand_tags, top_n, lam)
+        by_id = {it["appid"]: it for it in items}
+        items = [by_id[aid] for aid, _ in reranked]
 
     return {
         "appid": appid_int,
         "name": model["names"][src_idx],
         "items": items,
+        "diversify": use_mmr,
+        "lambda": round(lam, 2) if use_mmr else None,
     }
 
 
@@ -240,6 +299,18 @@ if __name__ == "__main__":
 
     missing = similar_games(999999999, top=10)
     print(f"\n[999999999] -> {missing}")
+
+    # 可选多样性重排自测（λ=0.7）
+    plain = similar_games(730, top=10)
+    diverse = similar_games(730, top=10, diversify=True)
+    print(f"\n[diversify] flag={diverse['diversify']} lambda={diverse['lambda']}")
+    for it in diverse["items"][:3]:
+        print(f"  {it['appid']} {it['name']} | score={it['score']} | shared_tags={it['shared_tags']}")
+    assert len(plain["items"]) == len(diverse["items"]) == 10
+    assert [it["appid"] for it in similar_games(730, top=10, diversify=True, lambda_=1.0)["items"]] == [
+        it["appid"] for it in plain["items"]
+    ]
+    print("[diversify] lambda=1.0 与默认 Top10 一致：OK")
 
     # JSON 可序列化检查
     sample = similar_games(730, top=10)

@@ -1,4 +1,4 @@
-# API 文档（v3.0）
+# API 文档（v3.2）
 
 > 适用代码：`src/api/main.py`（FastAPI，19 条路由，服务 version `0.3.0`）｜ 更新日期：2026-12-24
 > 数据：`data/steam.db`（games 5,000 / game_tags 95,130 / reviews 50,000 / review_summary 100）
@@ -11,7 +11,7 @@
 |---|---|
 | 服务地址 | `http://127.0.0.1:8000`（本地） |
 | 启动命令 | `D:/anaconda3/python.exe -m uvicorn src.api.main:app --port 8000`（仓库根目录执行） |
-| 交互文档 | Swagger UI `http://127.0.0.1:8000/docs`；OpenAPI JSON `/openapi.json` |
+| 交互文档 | Swagger UI `http://127.0.0.1:8000/docs`；OpenAPI JSON `/openapi.json`（v3.1 起每个接口均带中文 `tags` 与 `summary`，`info.version` 为 `0.3.0`，可在 `/docs` 按分组直接浏览调试） |
 | 数据格式 | 请求/响应均为 `application/json; charset=utf-8`（中文不转义） |
 | CORS | 允许任意来源 `*`、任意方法/请求头（`allow_credentials=False`），前端可直连 |
 | 数据库 | SQLite `data/steam.db`，接口只读；每次请求新建连接、用完关闭 |
@@ -57,7 +57,7 @@
 | `404` | 游戏不存在 | `appid` 不在 `games` 表（详情、相似推荐、评论口碑、评论样本、预测） | `游戏 999999999 不存在` |
 | `404` | 接口不存在 | 访问未匹配的路由（全局 `StarletteHTTPException` 处理器兜底） | `接口不存在：GET /api/nope` |
 | `405` | 方法不允许 | 路由存在但 HTTP 方法不对（如 `PUT /api/health`、`POST /api/games`） | `方法不允许：PUT /api/health` |
-| `422` | 参数错误 | 路径/查询参数类型不对（如 `appid=abc`、`top=abc`）；请求体字段校验失败（`top` 不在 1–100、`min_positive_rate` 不在 0–1、`price_min/price_max < 0`、`price_min > price_max`、缺少请求体）；`top-games` 的 `by` 非法；`games` 的 `sort`/`order` 非法、`min_price/max_price < 0`、`min_price > max_price`、`min_score` 不在 0–1 | `参数错误：appid: Input should be a valid integer, unable to parse string as an integer`；`by 只能是 reviews / positive_rate / ccu`；`sort 只能是 reviews / positive_rate / price / release_year / ccu`；`min_score 取值范围为 0–1（好评率下限）` |
+| `422` | 参数错误 | 路径/查询参数类型不对（如 `appid=abc`、`top=abc`、`diversify=abc`）；请求体字段校验失败（`top` 不在 1–100、`min_positive_rate` 不在 0–1、`price_min/price_max < 0`、`price_min > price_max`、缺少请求体）；`top-games` 的 `by` 非法；`games` 的 `sort`/`order` 非法、`min_price/max_price < 0`、`min_price > max_price`、`min_score` 不在 0–1、`min_metacritic` 不在 0–100 | `参数错误：appid: Input should be a valid integer, unable to parse string as an integer`；`by 只能是 reviews / positive_rate / ccu`；`sort 只能是 reviews / positive_rate / price / release_year / ccu`；`min_score 取值范围为 0–1（好评率下限）`；`min_metacritic 取值范围为 0–100（媒体评分下限）` |
 | `500` | 模块未就绪 | 动态 import `src.recommend` / `src.analysis` / `src.model` 失败 | `推荐模块未就绪：<异常>`、`分析模块未就绪：<异常>`、`模型模块未就绪：<异常>` |
 | `500` | 模型未训练 | `data/processed/model_positive_rate.joblib` 不存在（`FileNotFoundError`） | `模型未训练：<异常>` |
 | `500` | 服务内部错误（兜底） | 任意未捕获异常（全局 `Exception` 处理器兜底，仅返回异常类名，服务端记日志） | `服务内部错误：RuntimeError` |
@@ -114,9 +114,9 @@
 | # | 方法 | 路径 | 用途 | 主要参数 |
 |---|---|---|---|---|
 | 1 | GET | `/api/health` | 健康检查 | — |
-| 2 | GET | `/api/games` | 游戏列表（搜索/筛选/排序/分页） | `q, tag, developer, min_price, max_price, min_score, sort, order, page, page_size` |
+| 2 | GET | `/api/games` | 游戏列表（搜索/筛选/排序/分页） | `q, tag, developer, publisher, uses_ai, has_dlc, min_metacritic, min_price, max_price, min_score, sort, order, page, page_size` |
 | 3 | GET | `/api/games/{appid}` | 游戏详情 + 标签 + 分类数组 | 路径 `appid` |
-| 4 | GET | `/api/recommend/similar/{appid}` | 相似推荐 | 路径 `appid`，`top=10` |
+| 4 | GET | `/api/recommend/similar/{appid}` | 相似推荐（可选多样性重排） | 路径 `appid`，`top=10`，`diversify=false` |
 | 5 | POST | `/api/recommend/preference` | 偏好推荐 | JSON 请求体 |
 | 6 | GET | `/api/analytics/overview` | 市场总览 | — |
 | 7 | GET | `/api/analytics/tags` | 热门标签 | `top=20` |
@@ -176,6 +176,10 @@
 | `q` | query | str | — | 按游戏名模糊搜索（`LIKE %q%`，不区分大小写；`%`、`_`、`\` 已转义为字面量） |
 | `tag` | query | str | — | 精确匹配 `game_tags.tag`（**区分大小写**，须用库中真实标签，如 `Rogue-like`、`Action Roguelike`；库中没有精确的 `Roguelike`，传了会返回 0 条） |
 | `developer` | query | str | — | **v3.0 新增**：按开发商模糊匹配（`LIKE %developer%`，不区分大小写；`%`、`_`、`\` 已转义为字面量） |
+| `publisher` | query | str | — | **v3.1 新增**：按发行商模糊匹配（`LIKE %publisher%`，不区分大小写；`%`、`_`、`\` 已转义为字面量；空字符串按不筛选处理） |
+| `uses_ai` | query | bool | — | **v3.1 新增**：是否披露使用 AI，`true` → `uses_ai=1`（当前 109 款），`false` → `uses_ai=0`（当前 4891 款） |
+| `has_dlc` | query | bool | — | **v3.1 新增**：是否有 DLC，`true` → `dlc_count>0`（当前 2907 款），`false` → `COALESCE(dlc_count,0)=0`（当前 2093 款） |
+| `min_metacritic` | query | int | — | **v3.1 新增**：Metacritic 媒体评分下限（含），0–100 整数，如 `85`（当前 376 款）；越界 → 422 |
 | `min_price` | query | float | — | 价格下限（含），美元；`<0` → 422 |
 | `max_price` | query | float | — | 价格上限（含），美元；`<0` → 422 |
 | `min_score` | query | float | — | 好评率下限（含），0–1 小数，如 `0.9`；超出 0–1 → 422 |
@@ -184,7 +188,7 @@
 | `page` | query | int | `1` | 页码，`<1` 按 1 处理 |
 | `page_size` | query | int | `20` | 每页条数，截断到 1–100 |
 
-排序：按 `sort` 指定列（`reviews` 对应 `reviews_total`）按 `order` 排序，同值按 `appid` 升序；默认 `sort=reviews&order=desc`。`q/tag/developer/价格/好评率` 之间为 AND 关系。参数校验（422）：`sort`/`order` 非法、`min_price<0`、`max_price<0`、`min_price>max_price`、`min_score` 不在 0–1；`page/page_size` 仍静默收敛。
+排序：按 `sort` 指定列（`reviews` 对应 `reviews_total`）按 `order` 排序，同值按 `appid` 升序；默认 `sort=reviews&order=desc`。`q/tag/developer/publisher/uses_ai/has_dlc/价格/好评率/媒体评分` 之间为 AND 关系（全部走参数化查询）。参数校验（422）：`sort`/`order` 非法、`min_price<0`、`max_price<0`、`min_price>max_price`、`min_score` 不在 0–1、`min_metacritic` 不在 0–100；`page/page_size` 仍静默收敛。
 
 请求：`GET /api/games?page_size=2`
 
@@ -243,6 +247,56 @@
 }
 ```
 
+**v3.1 新增参数示例**——按发行商筛选 `GET /api/games?publisher=Valve&page_size=2`（当前共 35 款）：
+
+```json
+{
+  "code": 0, "message": "ok",
+  "data": {"total": 35, "page": 1, "page_size": 2, "items": [
+    {"appid": 730, "name": "Counter-Strike 2", "developer": "Valve", "publisher": "Valve",
+     "positive_rate": 0.8669, "price": 0.0, "release_year": 2012, "ccu": 1013936,
+     "owners_mid": 150000000, "genres": "Action,Free To Play", "reviews_total": 8815087},
+    {"appid": 570, "name": "Dota 2", "developer": "Valve", "publisher": "Valve",
+     "positive_rate": 0.8033, "price": 0.0, "release_year": 2013, "ccu": 1088741,
+     "owners_mid": 350000000, "genres": "Action,Strategy,Free To Play", "reviews_total": 2844911}
+  ]}
+}
+```
+
+组合筛选 `GET /api/games?uses_ai=true&sort=positive_rate&page_size=2`（AI 披露共 109 款，按好评率降序）：
+
+```json
+{
+  "code": 0, "message": "ok",
+  "data": {"total": 109, "page": 1, "page_size": 2, "items": [
+    {"appid": 667970, "name": "VTOL VR", "developer": "Boundless Dynamics, LLC", "publisher": "Boundless Dynamics, LLC",
+     "positive_rate": 0.9809, "price": 19.49, "release_year": 2017, "ccu": 222,
+     "owners_mid": 750000, "genres": "Action,Indie,Simulation", "reviews_total": 19368},
+    {"appid": 1040200, "name": "Crime Scene Cleaner", "developer": "President Studio", "publisher": "President Studio,PlayWay S.A.",
+     "positive_rate": 0.9795, "price": 19.99, "release_year": 2024, "ccu": 596,
+     "owners_mid": 750000, "genres": "Action,Simulation", "reviews_total": 22018}
+  ]}
+}
+```
+
+媒体评分筛选 `GET /api/games?min_metacritic=85&sort=positive_rate&page_size=2`（当前共 376 款）：
+
+```json
+{
+  "code": 0, "message": "ok",
+  "data": {"total": 376, "page": 1, "page_size": 2, "items": [
+    {"appid": 620, "name": "Portal 2", "developer": "Valve", "publisher": "Valve",
+     "positive_rate": 0.9869, "price": 1.99, "release_year": 2011, "ccu": 1959,
+     "owners_mid": 7500000, "genres": "Action,Adventure", "reviews_total": 433510},
+    {"appid": 659, "name": "Portal 2", "developer": "Valve", "publisher": "Valve",
+     "positive_rate": 0.9868, "price": 1.99, "release_year": 2011, "ccu": 0,
+     "owners_mid": 10000, "genres": "Action,Adventure", "reviews_total": 155440}
+  ]}
+}
+```
+
+其余新筛选计数（实测）：`uses_ai=false` 共 4891 款、`has_dlc=true` 共 2907 款、`has_dlc=false` 共 2093 款；`publisher=%` 已转义为字面量 `%`（返回 0 条，不会退化为全表）；`publisher=` 空字符串按不筛选处理（total=5000）。
+
 按价格升序 `GET /api/games?sort=price&order=asc&page_size=2`（同价按 `appid` 升序）：
 
 ```json
@@ -283,6 +337,7 @@
 {"code": 422, "message": "max_price 不能为负", "data": null}
 {"code": 422, "message": "min_price 不能大于 max_price", "data": null}
 {"code": 422, "message": "min_score 取值范围为 0–1（好评率下限）", "data": null}
+{"code": 422, "message": "min_metacritic 取值范围为 0–100（媒体评分下限）", "data": null}
 ```
 
 ### 4.2 `GET /api/games/{appid}` 游戏详情
@@ -375,8 +430,11 @@
 |---|---|---|---|---|
 | `appid` | path | int | — | 目标游戏，不存在 → 404 |
 | `top` | query | int | `10` | 返回条数，截断到 1–50；非整数 → 422 |
+| `diversify` | query | bool | `false` | **v3.2 新增**：`true` 时启用 MMR 多样性重排（先取候选池 `min(50, max(top*5, 50))` 款，再按 `0.7*相关性 − 0.3*最大标签 Jaccard` 贪心选 `top` 款）；非法布尔值 → 422 |
 
-算法：`game_tags` 的标签做 TF-IDF，游戏间余弦相似度为 `score`；排除自身；按 `score` 降序、`reviews_total` 降序、`appid` 升序。单次调用 < 1 秒（矩阵模块级缓存）。
+算法：`game_tags` 的标签做 TF-IDF，游戏间余弦相似度为 `score`；排除自身；按 `score` 降序、`reviews_total` 降序、`appid` 升序。单次调用 < 1 秒（矩阵模块级缓存；`diversify=true` 实测额外约 4ms）。
+
+**多样性重排（v3.2，可选）**：`diversify=true` 时用 MMR（`src/recommend/diversity.py`）对候选池重排，冗余度 = 候选间标签集合 Jaccard，λ=0.7（离线评估达标值，见 `docs/推荐评估.md` §9）。全量 5000 款离线评估：Top10 列表内类型两两 Jaccard 均值 0.5124 → 0.4534（−11.51%），平均覆盖类型数 6.2052 → 6.8942，hit@10 0.9856 → 0.9910，genre_jaccard 0.5483 → 0.5223（相关性有小幅真实代价）；**逐游戏效果不保证**（例如 Terraria 105600 的 Top10 类型两两 Jaccard 0.6165 → 0.6469 反而略升，因其邻居本就集中在同一类型；标签数 ≤8 的冷启动游戏 genre_jaccard 降 0.0385，建议该场景不用）。默认关闭，关闭时结果与历史版本完全一致。
 
 请求：`GET /api/recommend/similar/730?top=2`
 
@@ -385,6 +443,7 @@
   "code": 0, "message": "ok",
   "data": {
     "appid": 730, "name": "Counter-Strike 2",
+    "diversify": false, "lambda": null,
     "items": [
       {"appid": 240, "name": "Counter-Strike: Source", "score": 0.777,
        "common_tags": ["Action", "Competitive", "Difficult"],
@@ -401,9 +460,12 @@
 }
 ```
 
+`diversify=true` 时返回 `"diversify": true, "lambda": 0.7`；items 顺序为 MMR 选择顺序（`score` 不再保证降序），`score` 仍为原始余弦相似度。例：`GET /api/recommend/similar/730?top=10&diversify=true` 与默认 Top10 前 5 个相同，后 5 个由 `677620/107410/33930/291480/636480` 换为 `677620/107410/801550/915320/2479810/753650` 中的多样性组合（实测列表：240、359550、222880、677620、107410、801550、671610、915320、2479810、753650）。
+
 | 字段 | 类型 | 说明 |
 |---|---|---|
 | `appid` / `name` | int / str | 目标游戏 |
+| `diversify` / `lambda` | bool / float\|null | **v3.2 新增**：是否启用多样性重排；未启用时 `lambda` 为 `null`，启用时为 `0.7` |
 | `items[].appid` / `name` | int / str | 候选游戏 |
 | `items[].score` | float | 余弦相似度（0–1，round 4），降序 |
 | `items[].common_tags` | list[str] | 共同标签，最多 3 个（按候选游戏 `tag_count` 降序、`tag` 升序，**v2.0 起保留**） |
@@ -411,7 +473,7 @@
 | `items[].reason` | str | **v2.0 变更**：有共同标签时为 `共同标签：A、B、C`（取 `shared_tags`，顿号分隔）；无共同标签时为 `标签相似度较低` |
 | `items[].positive_rate` / `price` / `release_year` / `genres` | float\|null / float / int\|null / str | 候选游戏摘要 |
 
-错误：不存在 → 404 `游戏 999999999 不存在`；`top=abc` → 422；模块 import 失败 → 500 `推荐模块未就绪：…`。
+错误：不存在 → 404 `游戏 999999999 不存在`；`top=abc`、`diversify=abc` → 422；模块 import 失败 → 500 `推荐模块未就绪：…`。
 
 ### 5.2 `POST /api/recommend/preference` 偏好推荐
 
@@ -1125,9 +1187,14 @@
 # 健康检查
 curl http://127.0.0.1:8000/api/health
 
-# 搜索 + 筛选 + 分页（v3.0 支持 developer / sort / order）
+# 搜索 + 筛选 + 分页（v3.0 支持 developer / sort / order；v3.1 支持 publisher / uses_ai / has_dlc / min_metacritic）
 curl "http://127.0.0.1:8000/api/games?q=hades&min_score=0.9&page_size=5"
 curl "http://127.0.0.1:8000/api/games?developer=Valve&sort=price&order=asc&page_size=2"
+curl "http://127.0.0.1:8000/api/games?uses_ai=true&sort=positive_rate&page_size=2"
+curl "http://127.0.0.1:8000/api/games?publisher=Valve&has_dlc=true&min_metacritic=85&page_size=2"
+
+# OpenAPI / Swagger
+curl "http://127.0.0.1:8000/openapi.json"
 
 # 相似推荐
 curl "http://127.0.0.1:8000/api/recommend/similar/730?top=10"
@@ -1172,3 +1239,5 @@ print(body["data"]["total_games"], body["data"]["avg_positive_rate"])
 | 2026-12-23 | v1.1 | ① `/api/analytics/reviews` 新增 `length_distribution`（4 档），`trend` 恒为 `[]`（`date='all'` 不作趋势返回）；② 新增 `/api/analytics/reviews/games`（有评论的 30 款）；③ 422 统一为 `{code, message, data}` 返回包（全局 `RequestValidationError` 处理器）；共 15 条路由 |
 | 2026-12-24 | v2.0 | ① 新增 `GET /api/analytics/metacritic`（媒体评分 vs 好评率）与 `GET /api/analytics/publishers`（发行商集中度），共 17 条路由；② `games` 新增 8 列（metacritic/achievements/windows/mac/linux/categories/languages_count/required_age），详情自动返回；③ `/api/analytics/reviews` 新增 `positive_keywords`、`topics`（K=10）、`vader_agreement`；④ `/api/analytics/reviews/games` 扩至 100 款并新增 `limit`（1–100）；⑤ `/api/predict/{appid}` 新增 `pre_release` 发售前模型预测；⑥ 相似推荐新增 `shared_tags`、`reason` 文案改为顿号且无共同标签为“标签相似度较低”；⑦ 偏好推荐新增 `score_breakdown`；数据规模 reviews 50,000 条 / 100 款 |
 | 2026-12-24 | v3.0 | ① 服务版本 `0.3.0`，共 **19 条路由**（原 17 + 新增 2 条）：新增 `GET /api/analytics/ai`（AI 使用披露洞察 / DLC 结构 / 详情覆盖度）与 `GET /api/analytics/reviews/samples`（代表性好评/差评样本，`n` 收敛 1–10）；② 统一错误包增强：未匹配路由 404 `接口不存在：GET /api/nope`、方法不允许 405 `方法不允许：PUT /api/health`、未捕获异常 500 `服务内部错误：RuntimeError`（不暴露堆栈，服务端记日志），原有 `fail(404/422/500)` 与 `RequestValidationError` 422 保持不变；③ `GET /api/health` 返回 `status/version/db_exists/model_exists/pre_release_model_exists/reviews`，db 或全特征模型缺失时 `status="degraded"`；④ `GET /api/games` 新增 `developer`（模糊匹配、LIKE 转义）、`sort`（reviews/positive_rate/price/release_year/ccu）、`order`（asc/desc）及参数校验 422（`sort`/`order` 非法、价格/好评率越界）；⑤ `GET /api/games/{appid}` 新增 `categories_list` 数组与 v3 新列 `about_the_game`、`website`、`dlc_count`、`uses_ai`、`ai_disclosure`（共 31 列）；⑥ 偏好推荐 `reason` 文案修正为“玩家拥有”（拥有量非销量，无拥有量时“拥有量未知”），新增 `price_min > price_max` 的 422；⑦ `owners_mid` 口径说明统一为“拥有量区间中值（SteamSpy 估算拥有者数）”；⑧ 性能与缓存：分析结果按 db mtime 进程内缓存（热命中 <1ms，`top_tags` 冷启动约 87ms）、预测模型/开发商上下文缓存（约 20ms）、reviews 的 topics/vader JSON 缓存，文件更新自动失效 |
+| 2026-12-24 | v3.1 | ① `GET /api/games` 新增 `publisher`（模糊匹配、LIKE 转义、空串不筛选）、`uses_ai`（bool，109/4891）、`has_dlc`（bool，2907/2093）、`min_metacritic`（0–100，越界 422，85 分以上 376 款）四个筛选，均参数化查询、可与现有条件 AND 组合；② OpenAPI 元数据：`info.description` 补充数据来源/统一返回包/错误包/版本说明，全部 19 条路由补充中文 `tags`（系统/游戏/推荐/市场分析/评论/预测）与 `summary`/`description`，`/docs` 与 `/openapi.json` 可直接展示调试；响应结构、状态码、错误文案、路由路径均未改动；③ `tests/test_api.py` 新增 9 个测试函数（10 个用例）覆盖新筛选、转义、组合排序、422 与 OpenAPI 元数据 |
+| 2026-12-24 | v3.2 | ① `GET /api/recommend/similar/{appid}` 新增可选 `diversify`（bool，默认 `false`）：为 `true` 时先取候选池 `min(50, max(top*5, 50))` 款，再用 MMR（冗余度=标签集合 Jaccard，λ=0.7，`src/recommend/diversity.py`）贪心重排后截取 `top`；响应新增 `diversify` 与 `lambda` 两个字段（关闭时 `lambda=null`），关闭时结果与 v3.1 完全一致；② 离线评估（全量 5000 款）：Top10 类型两两 Jaccard 0.5124 → 0.4534（−11.51%）、平均覆盖类型数 6.2052 → 6.8942、hit@10 0.9856 → 0.9910、genre_jaccard 0.5483 → 0.5223，详见 `docs/推荐评估.md` §9；③ `tests/test_api.py` 新增 4 个用例、`tests/test_modules.py` 新增 4 个用例 |

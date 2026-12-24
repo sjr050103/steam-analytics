@@ -5,7 +5,7 @@
 - 数据规模：**5,000 款游戏**（含 95,130 条游戏-标签关系、462 个标签；v3 补齐简介/官网/DLC 数/AI 披露）+ **50,000 条英文评论**（100 款游戏 × 500 条）
 - 模型：LightGBM 双模型——全特征模型（5 折 CV AUC 0.8137 / 留出 0.8247 / ECE 0.0373，解释现状）+ **发售前模型**（CV AUC 0.8048 / 时间外 0.7882 / ECE 0.0400，只用发售前可得信息）
 - 接口：FastAPI **19 条**路由，统一返回 `{code, message, data}`（含 404/405/500 兜底），详见 [`docs/API文档.md`](docs/API文档.md)
-- 测试：`pytest tests -q` → **138 passed**（含真实 uvicorn e2e）；`scripts/validate.py` 30 项全 PASS
+- 测试：`pytest tests -q` → **164 passed**（含真实 uvicorn e2e）；`scripts/validate.py` 30 项全 PASS
 
 ## 环境
 
@@ -47,6 +47,9 @@ D:/anaconda3/python.exe scripts/eval_model_calibration.py            # 概率校
 D:/anaconda3/python.exe scripts/eval_recommend_quality.py            # 推荐分桶/多样性/偏好评估 → recommend_eval_v3.json
 D:/anaconda3/python.exe scripts/eval_recommend.py                    # 相似推荐 hit@10 / Jaccard → recommend_eval.json
 D:/anaconda3/python.exe scripts/bench_market.py                      # 市场函数冷/热耗时基准
+
+# 6) 环境自检（解压数据包后 / 演示前跑一遍：依赖、库行数、13 个产物、模型维度、19 条路由）
+D:/anaconda3/python.exe scripts/verify_env.py                        # 全部 PASS 退出码 0；--strict 时 WARN 也算失败
 ```
 
 ## 数据流程
@@ -102,7 +105,7 @@ D:/anaconda3/python.exe -m src.api.main
 - 健康检查：`GET http://127.0.0.1:8000/api/health` → `{"code":0,"message":"ok","data":{"status":"up","version":"0.3.0","db_exists":true,"model_exists":true,"pre_release_model_exists":true,"reviews":50000}}`（db 或全特征模型缺失时 `status="degraded"`）
 - 错误包：业务错误、未匹配路由（404 `接口不存在：...`）、方法不允许（405）、未捕获异常（500，不暴露堆栈）统一返回 `{"code": <http_status>, "message": "...", "data": null}`。
 - 性能：分析类接口按 db 文件 mtime 做进程内缓存（命中 <1ms）；`top_tags` 冷启动 87ms（优化前 410ms）；`/api/predict/{appid}` 约 20ms（模型与开发商历史上下文缓存）。
-- 全部路由（19 条）、参数、响应示例与错误码见 [`docs/API文档.md`](docs/API文档.md)。
+- 全部路由（19 条）、参数、响应示例与错误码见 [`docs/API文档.md`](docs/API文档.md)（v3.2）；`GET /api/recommend/similar/{appid}?diversify=true` 可选启用 MMR 多样性重排（默认关闭，λ=0.7）。
 
 ### 训练模型（双模型）
 
@@ -123,7 +126,7 @@ D:/anaconda3/python.exe -m src.model.train
 D:/anaconda3/python.exe -m pytest tests -q
 ```
 
-- 当前 **138 passed**；`tests/` 按职责分为四类：接口（TestClient 覆盖 19 条路由、`{code,message,data}` 结构、404/422/405/500 分支）、模块（`market` / `similar` / `preference` / `predict` 的签名、字段、确定性、缓存与性能）、数据质量（用真实 `data/steam.db` 断言行数、无孤儿/重复、取值范围、v2/v3 字段与产物）、校验脚本（`test_validate.py`）与端到端（`tests/e2e/test_e2e.py`：真实起 uvicorn 进程跑完 19 条路由 + 错误包 + 8 并发）。
+- 当前 **164 passed**；`tests/` 按职责分为六类：接口（TestClient 覆盖 19 条路由、`{code,message,data}` 结构、404/422/405/500 分支、games 新筛选、OpenAPI 元数据）、模块（`market` / `similar`（含 `diversify` 重排）/ `diversity` / `preference` / `predict` 的签名、字段、确定性、缓存与性能）、数据质量（用真实 `data/steam.db` 断言行数、无孤儿/重复、取值范围、v2/v3 字段与产物）、校验脚本（`test_validate.py`）、环境自检（`test_verify_env.py`）与端到端（`tests/e2e/test_e2e.py`：真实起 uvicorn 进程跑完 19 条路由 + 错误包 + 8 并发）。
 - 测试只读数据库，不写库；前端 UI 自动化由 B 另行组织。
 
 ### 重新生成评论汇总与主题
@@ -148,7 +151,8 @@ steam-analytics/
 │  ├─ processed/                      model_positive_rate.joblib、model_pre_release.joblib、model_metrics.json、
 │  │                                  model_calibration.json、review_analysis_summary.json、review_topics.json、
 │  │                                  vader_validation.json、review_quality.json、live_vs_snapshot.json、
-│  │                                  recommend_eval.json、recommend_eval_v3.json、market_extra.json、market_v3.json
+│  │                                  recommend_eval.json、recommend_eval_v3.json、market_extra.json、market_v3.json、
+│  │                                  exp_model_improve.json、exp_model_text_robust.json、exp_recommend_mmr.json
 │  └─ steam.db                        SQLite：games（v3 共 31 列）/ game_tags / reviews / review_summary
 ├─ scripts/
 │  ├─ collect_dataset.py              游戏数据：FronkonGames 官方数据集 → 前 5000 款（含 v2 8 列 + v3 5 列）
@@ -163,6 +167,10 @@ steam-analytics/
 │  ├─ compare_live_vs_snapshot.py     实时抓取 vs 官方快照一致性对比（D4）
 │  ├─ analyze_market_v3.py            v3 市场洞察（AI 披露 / DLC 结构 / 详情覆盖）→ market_v3.json
 │  ├─ bench_market.py                 市场模块冷/热耗时基准
+│  ├─ verify_env.py                   环境与数据包自检（依赖 / 库行数 / 产物 / 模型维度 / 路由数）
+│  ├─ exp_model_improve.py            模型改进对照实验（平滑 / 别名归一 / 简介文本特征）→ exp_model_improve.json
+│  ├─ exp_model_text_robust.py        文本特征稳健性复验（5 个 split 种子）→ exp_model_text_robust.json
+│  ├─ exp_recommend_mmr.py            MMR 多样性重排全量评估（λ 对照）→ exp_recommend_mmr.json
 │  ├─ eval_recommend.py               相似推荐类型一致性评估（hit@10 / Jaccard / 稀有类型）
 │  ├─ eval_recommend_quality.py       推荐质量扩展评估（分桶 / 多样性 / 冷启动 / 偏好）→ recommend_eval_v3.json
 │  └─ eval_model_calibration.py       模型概率校准与开发商历史分组评估 → model_calibration.json
@@ -171,17 +179,18 @@ steam-analytics/
 │  │                                  positive_rate_distribution / top_tags / top_games /
 │  │                                  metacritic_vs_positive_rate / publisher_concentration /
 │  │                                  ai_disclosure / dlc_structure / detail_coverage；按 db mtime 缓存）
-│  ├─ recommend/similar.py            相似推荐（标签 TF-IDF + 余弦相似度，单次 < 1s；含 shared_tags / reason）
+│  ├─ recommend/similar.py            相似推荐（标签 TF-IDF + 余弦相似度，单次 < 1s；含 shared_tags / reason；可选 diversify MMR 重排）
+│  ├─ recommend/diversity.py          MMR 多样性重排纯函数 mmr_rerank（标签 Jaccard 冗余度，λ 可调；默认 0.7）
 │  ├─ recommend/preference.py         偏好推荐（硬过滤 + 打分：标签 0.5 / 好评率 0.3 / 拥有量 0.2；含 score_breakdown）
 │  ├─ model/features.py               特征构造（全特征 76 维 + 发售前 90 维；开发商历史上下文缓存）
 │  ├─ model/train.py                  训练（全特征 + 发售前双模型、时间外/滚动验证、三模型对比）
 │  ├─ model/predict.py                预测（predict_positive_rate / predict_pre_release / get_model_metrics；模型缓存）
 │  ├─ api/main.py                     FastAPI 入口（19 条路由，统一返回包 + 全局异常处理）
-│  └─ web/                            看板页面（Vue3 + ECharts，B 负责）
+│  └─ web/                            看板页面（Vue3 + ECharts，B 负责；当前尚未合入本仓库）
 ├─ tests/                             接口、模块、数据质量、校验脚本自动化测试（pytest）
 │  └─ e2e/                            真实 uvicorn 端到端测试（19 路由 + 错误包 + 并发）
 ├─ docs/                              文档（索引见 `docs/README.md`：需求底稿、接口契约、API 文档、模型评估、推荐评估、评论数据质量、实时性对比、B 交接/任务书/联动清单等）
-├─ deploy/                            部署配置（Docker 等）
+├─ deploy/                            部署配置（Docker 等；B 负责，当前仅 `.gitkeep`）
 ├─ requirements.txt
 └─ README.md
 ```
@@ -211,6 +220,8 @@ steam-analytics/
 9. **市场分析局限**：Metacritic 仅 38.6%（1,930 款）游戏有分，结论只代表有媒体评分的游戏；发行商按原始字符串分组（多发行商未拆分）。
 10. **AI 披露口径**：`uses_ai=1` 指开发商在 Steam 商店页**披露**使用 AI（109/5000 = 2.18%），未披露不等于未使用；披露组平均好评率 0.8066 低于未披露组 0.8437，但**相关不等于因果**（披露组含 PUBG 等大型在线游戏，且 2024 年后披露要求才生效）；按年份 2023 2.84% / 2024 6.22% / 2025 8.25%（n=194）/ 2026 14.29%（n=14，样本少）。
 11. **DLC 与详情字段**：DLC 数量 5 档好评率 0.8381 / 0.8633 / 0.8329 / 0.8167 / 0.8155（0 / 1-2 / 3-5 / 6-20 / 21+），差异有限、仅作描述不作因果；`about_the_game` 覆盖 99.46%（4,973 款）、`website` 79.12%（3,956 款）。
+12. **推荐多样性重排（可选）**：`diversify=true` 的离线收益是全量均值（Top10 类型两两 Jaccard 0.5124 → 0.4534，−11.51%），**逐游戏不保证**（如 Terraria 105600 该值 0.6165 → 0.6469 略升）；相关性有真实代价（genre_jaccard 0.5483 → 0.5223）；标签数 ≤8 的冷启动组 genre_jaccard 降 0.0385，建议该场景不开启。默认关闭。
+13. **模型改进实验未集成**：贝叶斯平滑（m=5 ΔAUC +0.0010）、开发商别名归一（ΔAUC −0.0065~−0.0098）、简介文本 TF-IDF（单次 split +0.0078，5 个种子均值 −0.0022）均未达“AUC +0.005 且 Brier 不升”门槛，生产特征保持 76/90 维不变（详见 `docs/模型评估.md` §11–§12）。
 
 ## 协作
 

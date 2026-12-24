@@ -241,6 +241,8 @@ def test_similar_signature():
         ("appid", inspect.Parameter.empty),
         ("top", 10),
         ("db_path", None),
+        ("diversify", False),
+        ("lambda_", 0.7),
     ]
 
 
@@ -248,7 +250,8 @@ def test_similar_structure():
     appid = 105600
     result = similar.similar_games(appid, top=5)
     assert result is not None
-    assert set(result.keys()) == {"appid", "name", "items"}
+    assert set(result.keys()) == {"appid", "name", "items", "diversify", "lambda"}
+    assert result["diversify"] is False and result["lambda"] is None
     assert result["appid"] == appid
     assert result["name"] == "Terraria"
     assert isinstance(result["items"], list) and len(result["items"]) == 5
@@ -316,6 +319,59 @@ def test_similar_single_call_under_one_second():
     elapsed = time.perf_counter() - t0
     assert result is not None
     assert elapsed < 1.0, f"similar_games 单次耗时 {elapsed:.3f}s，超过 1s"
+
+
+def _pairwise_genre_jaccard(items):
+    """Top10 列表内部两两类型 Jaccard 的均值（越低越多样）。"""
+    sets = [
+        {g.strip() for g in (it["genres"] or "").split(",") if g.strip()}
+        for it in items
+    ]
+    vals = []
+    for i in range(len(sets)):
+        for j in range(i + 1, len(sets)):
+            union = sets[i] | sets[j]
+            vals.append(len(sets[i] & sets[j]) / len(union) if union else 0.0)
+    return sum(vals) / len(vals) if vals else 0.0
+
+
+def test_similar_diversify_structure_and_determinism():
+    div = similar.similar_games(105600, top=10, diversify=True)
+    assert div is not None
+    assert div["diversify"] is True and div["lambda"] == 0.7
+    assert len(div["items"]) == 10
+    assert len({it["appid"] for it in div["items"]}) == 10
+    assert all(it["appid"] != 105600 for it in div["items"])
+    assert div == similar.similar_games(105600, top=10, diversify=True)
+    _assert_jsonable(div)
+
+
+def test_similar_diversify_lambda_one_equals_plain():
+    for appid in (730, 105600, 1145360):
+        plain = similar.similar_games(appid, top=10)
+        same = similar.similar_games(appid, top=10, diversify=True, lambda_=1.0)
+        assert [it["appid"] for it in same["items"]] == [it["appid"] for it in plain["items"]]
+        assert [it["score"] for it in same["items"]] == [it["score"] for it in plain["items"]]
+
+
+def test_similar_diversify_lowers_genre_overlap():
+    # 取 20 款游戏分别作为源，比较默认 Top10 与 diversify=True 的列表内类型两两 Jaccard 均值
+    appids = [it["appid"] for it in similar.similar_games(730, top=20)["items"]]
+    base, div = [], []
+    for aid in appids:
+        base.append(_pairwise_genre_jaccard(similar.similar_games(aid, top=10)["items"]))
+        div.append(_pairwise_genre_jaccard(similar.similar_games(aid, top=10, diversify=True)["items"]))
+    assert sum(div) / len(div) < sum(base) / len(base)
+
+
+def test_similar_diversify_edge_cases():
+    assert similar.similar_games(730, top=0, diversify=True)["items"] == []
+    assert len(similar.similar_games(730, top=3, diversify=True)["items"]) == 3
+    assert len(similar.similar_games(730, top=999, diversify=True)["items"]) == 50
+    # 越界 lambda 收敛到 [0, 1]
+    assert similar.similar_games(730, top=5, diversify=True, lambda_=5)["lambda"] == 1.0
+    assert similar.similar_games(730, top=5, diversify=True, lambda_=-1)["lambda"] == 0.0
+    assert similar.similar_games(99999999, diversify=True) is None
 
 
 # ================================================================ preference

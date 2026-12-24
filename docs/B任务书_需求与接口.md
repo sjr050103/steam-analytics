@@ -16,7 +16,7 @@
 | 评论分析（VADER + TF-IDF 正/负词 + 长度分桶 + K=10 主题聚类 + VADER 一致率校验） | `scripts/analyze_reviews_baseline.py`、`scripts/review_quality_report.py` | 已跑，`review_summary` 100 行（`date='all'`）；VADER 严格一致率 0.7401 / 宽松 0.7521 |
 | 全部业务模块（市场指标 + 媒体评分/发行商集中度 / AI 披露与 DLC 结构 / 可解释相似推荐 / 可解释偏好推荐 / LightGBM 全特征 + 发售前双模型） | `src/analysis/`、`src/recommend/`、`src/model/` | 可用；分析接口服务端有缓存（warm <1ms） |
 | **19 条** FastAPI 路由（新增 `/api/analytics/ai`、`/api/analytics/reviews/samples`） | `src/api/main.py`（`version=0.3.0`） | 已冻结，`uvicorn src.api.main:app --port 8000` 可起；未匹配路由 404 / 方法不允许 405 / 未捕获异常 500 也走统一返回包 `{code,message,data}` |
-| 自动化测试 **138 条** | `tests/` | `python -m pytest tests -q` → **138 passed**（含真实 uvicorn e2e，约 25–30 秒） |
+| 自动化测试 **164 条** | `tests/` | `python -m pytest tests -q` → **164 passed**（含真实 uvicorn e2e，约 25–30 秒） |
 | 模型与指标 | `data/processed/model_positive_rate.joblib`、`model_pre_release.joblib`、`model_metrics.json`、`model_calibration.json` | 全特征 76 维：CV AUC 0.8137 / 留出 AUC 0.8247；发售前 90 维：CV AUC 0.8048 / 时间外 AUC 0.7882；概率校准（Brier/ECE/可靠性分箱）见 `model_calibration.json` 与 `docs/模型评估.md` §7 |
 | 市场/推荐评估产物 | `data/processed/market_v3.json`、`recommend_eval_v3.json`、`market_extra.json`、`recommend_eval.json` | `processed` 下共 13 个产物；`market_v3.json` 为 `/api/analytics/ai` 的静态同源数据 |
 | 数据包 | 工作区根目录 `B数据包_steam数据与模型_v3.zip` | **以 `_v3` 为准**；`_v2.zip` 与无后缀旧包已过时，不要再用；解压到仓库根覆盖 `data/` |
@@ -57,9 +57,9 @@
 | # | 方法 | 路径 | 用途 | 主要参数 |
 |---|---|---|---|---|
 | 1 | GET | `/api/health` | 健康检查（含 `version`、模型/库存在、评论数） | — |
-| 2 | GET | `/api/games` | 列表（搜索/筛选/排序/分页） | `q, tag, developer, min_price, max_price, min_score, sort=reviews\|positive_rate\|price\|release_year\|ccu, order=asc\|desc, page, page_size` |
+| 2 | GET | `/api/games` | 列表（搜索/筛选/排序/分页） | `q, tag, developer, publisher, uses_ai, has_dlc, min_metacritic, min_price, max_price, min_score, sort=reviews\|positive_rate\|price\|release_year\|ccu, order=asc\|desc, page, page_size`（**v3.1 新增 `publisher`/`uses_ai`/`has_dlc`/`min_metacritic`**） |
 | 3 | GET | `/api/games/{appid}` | 游戏详情 + 标签 + v3 简介/官网/DLC/AI 字段 | 路径 `appid` |
-| 4 | GET | `/api/recommend/similar/{appid}` | 相似推荐 | 路径 `appid`，`top=10`（≤50） |
+| 4 | GET | `/api/recommend/similar/{appid}` | 相似推荐（**v3.2 可选多样性重排**） | 路径 `appid`，`top=10`（≤50），`diversify=false`（true 时 MMR 重排，λ=0.7） |
 | 5 | POST | `/api/recommend/preference` | 偏好推荐（`reason` 文案为“玩家拥有”） | JSON 体：`tags[], price_min, price_max, min_positive_rate, free_only, top` |
 | 6 | GET | `/api/analytics/overview` | 市场总览 | — |
 | 7 | GET | `/api/analytics/tags` | 热门标签 | `top=20` |
@@ -76,7 +76,9 @@
 | 18 | GET | **`/api/analytics/ai`**（v3 新增） | AI 使用披露 + DLC 结构 + 详情字段覆盖度 | — |
 | 19 | GET | **`/api/analytics/reviews/samples`**（v3 新增） | 单款游戏好评/差评代表性评论样本 | `appid`（必填），`n=3`（1–10） |
 
-> 校验要点：`/api/games` 的 `sort`/`order` 非法值、`min_price<0`/`max_price<0`/`min_price>max_price`/`min_score∉[0,1]` 均返回 422；`POST /api/recommend/preference` 的 `price_min > price_max` 也返回 422（原 200 空结果）。
+> 校验要点：`/api/games` 的 `sort`/`order` 非法值、`min_price<0`/`max_price<0`/`min_price>max_price`/`min_score∉[0,1]`/`min_metacritic∉[0,100]` 均返回 422；`POST /api/recommend/preference` 的 `price_min > price_max` 也返回 422（原 200 空结果）；`/api/recommend/similar` 的 `diversify=abc` 返回 422。
+>
+> **v3.1/v3.2 可选增强（不强制，现有页面不改也能跑）**：① `/api/games` 新增 `publisher`（模糊）、`uses_ai`、`has_dlc`、`min_metacritic` 四个筛选，可用于“AI 披露游戏列表”“高媒评分游戏”“DLC 游戏”等筛选；② `/api/recommend/similar/{appid}?diversify=true` 返回 MMR 多样性重排后的推荐（响应多 `diversify: true, lambda: 0.7`，items 的 `score` 不再降序）；③ `/docs`（Swagger UI）已补齐中文 tags/summary/description，可直接演示接口。
 
 ### 2.1 关键响应样例（真实返回，截取）
 
@@ -292,7 +294,7 @@ D:/anaconda3/python.exe scripts/analyze_reviews_baseline.py
 D:/anaconda3/python.exe scripts/validate.py
 D:/anaconda3/python.exe scripts/validate.py --strict
 
-# 自动化测试（应 138 passed）
+# 自动化测试（应 164 passed）
 D:/anaconda3/python.exe -m pytest tests -q
 ```
 

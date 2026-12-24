@@ -36,7 +36,20 @@ VADER_VALIDATION_PATH = ROOT / "data" / "processed" / "vader_validation.json"
 
 logger = logging.getLogger("steam.api")
 
-app = FastAPI(title="Steam 游戏市场分析与智能推荐系统 API", version=APP_VERSION)
+app = FastAPI(
+    title="Steam 游戏市场分析与智能推荐系统 API",
+    description=(
+        "基于 Steam 游戏市场快照数据（`data/steam.db`，games 5000 款 / reviews 50000 条抽样评论）"
+        "提供的市场分析、相似/偏好推荐与好评率预测服务。\n\n"
+        "- **统一返回包**：所有接口（含错误）均返回 `{code, message, data}`，`code=0` 表示成功；"
+        "错误时 HTTP 状态码与 `code` 一致（404 / 405 / 422 / 500），`data` 为 `null`。\n"
+        "- **错误包**：`{code: 404, message: \"...\", data: null}`，`message` 为中文说明；"
+        "参数校验失败统一为 `参数错误：<字段>: <原因>`。\n"
+        "- **版本**：`0.3.0`。\n"
+        "- 交互文档见 `/docs`，OpenAPI 描述见 `/openapi.json`。"
+    ),
+    version=APP_VERSION,
+)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -149,7 +162,12 @@ def _parse_categories(raw: Any) -> list[str]:
 
 
 # ---------------------------------------------------------------- 健康检查
-@app.get("/api/health")
+@app.get(
+    "/api/health",
+    tags=["系统"],
+    summary="健康检查",
+    description="部署探活：返回服务状态、版本号、数据库与模型文件是否就绪、评论总数。",
+)
 def health():
     """部署探活：数据库、评论数、两个模型文件是否就绪。"""
     db_ok = DB_PATH.exists()
@@ -188,11 +206,24 @@ _GAMES_SORT_COLUMNS = {
 }
 
 
-@app.get("/api/games")
+@app.get(
+    "/api/games",
+    tags=["游戏"],
+    summary="游戏列表（搜索 / 筛选 / 排序 / 分页）",
+    description=(
+        "按游戏名搜索、按标签/开发商/发行商/价格/好评率/AI 披露/DLC/媒体评分筛选，"
+        "支持排序与分页。返回 `total` 为满足筛选条件的总数，`items` 为当前页数据；"
+        "`page`/`page_size` 静默收敛到合法范围，其余非法参数返回 422。"
+    ),
+)
 def list_games(
     q: Optional[str] = None,
     tag: Optional[str] = None,
     developer: Optional[str] = None,
+    publisher: Optional[str] = None,
+    uses_ai: Optional[bool] = None,
+    has_dlc: Optional[bool] = None,
+    min_metacritic: Optional[int] = None,
     min_price: Optional[float] = None,
     max_price: Optional[float] = None,
     min_score: Optional[float] = None,
@@ -201,9 +232,10 @@ def list_games(
     page: int = 1,
     page_size: int = 20,
 ):
-    """游戏列表：搜索(q 名称) / 筛选(tag、developer、价格、最低好评率) / 排序 / 分页。
+    """游戏列表：搜索(q 名称) / 筛选(tag、developer、publisher、uses_ai、has_dlc、价格、最低好评率、最低媒体评分) / 排序 / 分页。
 
-    - min_score 为 0–1 小数（好评率下限）；min_price/max_price 单位美元；
+    - min_score 为 0–1 小数（好评率下限）；min_metacritic 为 0–100 整数（媒体评分下限）；
+    - min_price/max_price 单位美元；uses_ai / has_dlc 为布尔筛选；
     - sort ∈ reviews / positive_rate / price / release_year / ccu；order ∈ asc / desc；
     - page/page_size 自动收敛到合法范围（page≥1，page_size 1–100）。
     """
@@ -220,6 +252,8 @@ def list_games(
         return fail(422, "min_price 不能大于 max_price")
     if min_score is not None and not (0 <= min_score <= 1):
         return fail(422, "min_score 取值范围为 0–1（好评率下限）")
+    if min_metacritic is not None and not (0 <= min_metacritic <= 100):
+        return fail(422, "min_metacritic 取值范围为 0–100（媒体评分下限）")
 
     page = max(page, 1)
     page_size = min(max(page_size, 1), 100)
@@ -238,6 +272,21 @@ def list_games(
         where.append("g.developer LIKE ? ESCAPE '\\'")
         kw = developer.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         params.append(f"%{kw}%")
+    if publisher:
+        where.append("g.publisher LIKE ? ESCAPE '\\'")
+        kw = publisher.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        params.append(f"%{kw}%")
+    if uses_ai is not None:
+        where.append("g.uses_ai = ?")
+        params.append(1 if uses_ai else 0)
+    if has_dlc is not None:
+        if has_dlc:
+            where.append("g.dlc_count > 0")
+        else:
+            where.append("COALESCE(g.dlc_count, 0) = 0")
+    if min_metacritic is not None:
+        where.append("g.metacritic >= ?")
+        params.append(min_metacritic)
     if min_price is not None:
         where.append("g.price >= ?")
         params.append(min_price)
@@ -277,7 +326,12 @@ def list_games(
     )
 
 
-@app.get("/api/games/{appid}")
+@app.get(
+    "/api/games/{appid}",
+    tags=["游戏"],
+    summary="游戏详情",
+    description="返回指定游戏的整行字段（含 v3 新增字段）、标签列表、解析后的分类数组与评论总数；不存在返回 404。",
+)
 def game_detail(appid: int):
     conn = get_conn()
     try:
@@ -298,20 +352,34 @@ def game_detail(appid: int):
 
 
 # ---------------------------------------------------------------- 推荐
-@app.get("/api/recommend/similar/{appid}")
-def recommend_similar(appid: int, top: int = 10):
+@app.get(
+    "/api/recommend/similar/{appid}",
+    tags=["推荐"],
+    summary="相似游戏推荐",
+    description=(
+        "基于标签 TF-IDF 相似度推荐与指定游戏最相近的若干款游戏，`top` 静默收敛到 1–50。"
+        "`diversify=true` 时先取更大候选池再做 MMR 多样性重排（冗余度=标签 Jaccard，λ=0.7），"
+        "降低推荐列表内部题材重叠；默认关闭，关闭时与历史结果完全一致。"
+    ),
+)
+def recommend_similar(appid: int, top: int = 10, diversify: bool = False):
     top = min(max(top, 1), 50)
     try:
         from src.recommend import similar
     except Exception as exc:  # noqa: BLE001
         return fail(500, f"推荐模块未就绪：{exc}")
-    result = similar.similar_games(appid, top=top)
+    result = similar.similar_games(appid, top=top, diversify=diversify)
     if result is None:
         return fail(404, f"游戏 {appid} 不存在")
     return ok(result)
 
 
-@app.post("/api/recommend/preference")
+@app.post(
+    "/api/recommend/preference",
+    tags=["推荐"],
+    summary="偏好推荐",
+    description="按标签、价格区间、最低好评率、是否免费等偏好条件推荐游戏，返回带可解释分数拆解的候选列表。",
+)
 def recommend_preference(req: PreferenceRequest):
     try:
         from src.recommend import preference
@@ -329,7 +397,12 @@ def recommend_preference(req: PreferenceRequest):
 
 
 # ---------------------------------------------------------------- 市场分析
-@app.get("/api/analytics/overview")
+@app.get(
+    "/api/analytics/overview",
+    tags=["市场分析"],
+    summary="市场总览",
+    description="全库游戏数、标签数、平均好评率/价格/时长、免费与付费数量、年份范围及 Top 品类。",
+)
 def analytics_overview():
     try:
         from src.analysis import market
@@ -338,7 +411,12 @@ def analytics_overview():
     return ok(market.overview())
 
 
-@app.get("/api/analytics/tags")
+@app.get(
+    "/api/analytics/tags",
+    tags=["市场分析"],
+    summary="热门标签",
+    description="按游戏数降序返回热门标签及对应平均好评率，`top` 静默收敛到 1–100。",
+)
 def analytics_tags(top: int = 20):
     try:
         from src.analysis import market
@@ -347,7 +425,12 @@ def analytics_tags(top: int = 20):
     return ok(market.top_tags(top=min(max(top, 1), 100)))
 
 
-@app.get("/api/analytics/price")
+@app.get(
+    "/api/analytics/price",
+    tags=["市场分析"],
+    summary="价格带分布",
+    description="按固定 7 个价格带统计游戏数量、平均好评率与平均拥有量。",
+)
 def analytics_price():
     try:
         from src.analysis import market
@@ -356,7 +439,12 @@ def analytics_price():
     return ok(market.price_bands())
 
 
-@app.get("/api/analytics/year")
+@app.get(
+    "/api/analytics/year",
+    tags=["市场分析"],
+    summary="按发行年份统计",
+    description="按发行年份统计游戏数、平均好评率、平均价格与评论总数。",
+)
 def analytics_year():
     try:
         from src.analysis import market
@@ -365,7 +453,12 @@ def analytics_year():
     return ok(market.by_year())
 
 
-@app.get("/api/analytics/genre")
+@app.get(
+    "/api/analytics/genre",
+    tags=["市场分析"],
+    summary="按品类统计",
+    description="按品类统计游戏数、平均好评率、平均价格与平均游戏时长，`top` 静默收敛到 1–50。",
+)
 def analytics_genre(top: int = 10):
     try:
         from src.analysis import market
@@ -374,7 +467,12 @@ def analytics_genre(top: int = 10):
     return ok(market.by_genre(top=min(max(top, 1), 50)))
 
 
-@app.get("/api/analytics/positive-rate")
+@app.get(
+    "/api/analytics/positive-rate",
+    tags=["市场分析"],
+    summary="好评率分布",
+    description="按 5 个固定好评率区间统计游戏数量。",
+)
 def analytics_positive_rate():
     try:
         from src.analysis import market
@@ -383,7 +481,12 @@ def analytics_positive_rate():
     return ok(market.positive_rate_distribution())
 
 
-@app.get("/api/analytics/top-games")
+@app.get(
+    "/api/analytics/top-games",
+    tags=["市场分析"],
+    summary="游戏榜单",
+    description="按评论总数 / 好评率 / 在线人数返回 Top N 游戏，`by` 非法返回 422，`top` 静默收敛到 1–50。",
+)
 def analytics_top_games(top: int = 10, by: str = "reviews"):
     if by not in ("reviews", "positive_rate", "ccu"):
         return fail(422, "by 只能是 reviews / positive_rate / ccu")
@@ -394,7 +497,12 @@ def analytics_top_games(top: int = 10, by: str = "reviews"):
     return ok(market.top_games(top=min(max(top, 1), 50), by=by))
 
 
-@app.get("/api/analytics/metacritic")
+@app.get(
+    "/api/analytics/metacritic",
+    tags=["市场分析"],
+    summary="媒体评分 vs 玩家好评率",
+    description="Metacritic 专业评分与 Steam 好评率的相关性分析，仅统计有媒体评分的游戏。",
+)
 def analytics_metacritic():
     """Metacritic 专业评分 vs Steam 玩家好评率（仅统计有媒体评分的游戏）。"""
     try:
@@ -404,7 +512,12 @@ def analytics_metacritic():
     return ok(market.metacritic_vs_positive_rate())
 
 
-@app.get("/api/analytics/publishers")
+@app.get(
+    "/api/analytics/publishers",
+    tags=["市场分析"],
+    summary="发行商集中度",
+    description="按评论量份额统计发行商集中度：Top20 份额、CR5/CR10/CR20 与 HHI。",
+)
 def analytics_publishers():
     """发行商集中度（按评论量份额，Top20 + CR5/CR10/CR20 + HHI）。"""
     try:
@@ -414,7 +527,12 @@ def analytics_publishers():
     return ok(market.publisher_concentration())
 
 
-@app.get("/api/analytics/ai")
+@app.get(
+    "/api/analytics/ai",
+    tags=["市场分析"],
+    summary="AI 使用披露 / DLC 结构 / 详情覆盖度",
+    description="返回三个子对象：AI 披露占比与分组好评率（ai_disclosure）、DLC 数量结构（dlc）、详情字段覆盖度（detail_coverage）。",
+)
 def analytics_ai():
     """AI 使用披露洞察（uses_ai=1 的占比、按年份/品类、披露组与未披露组好评率对比）。
 
@@ -557,7 +675,12 @@ def _length_distribution(conn: sqlite3.Connection, appid: int) -> list[dict]:
     return result
 
 
-@app.get("/api/analytics/reviews")
+@app.get(
+    "/api/analytics/reviews",
+    tags=["评论"],
+    summary="单款游戏评论口碑",
+    description="返回指定游戏的评论正负分布、好评关键词、差评主题、VADER 一致率与评论长度分布；游戏不存在返回 404。",
+)
 def analytics_reviews(appid: int):
     conn = get_conn()
     try:
@@ -637,7 +760,12 @@ def analytics_reviews(appid: int):
     )
 
 
-@app.get("/api/analytics/reviews/games")
+@app.get(
+    "/api/analytics/reviews/games",
+    tags=["评论"],
+    summary="有评论的游戏列表",
+    description="按抽样评论数降序返回有评论的游戏，`limit` 静默收敛到 1–100。",
+)
 def analytics_reviews_games(limit: int = 100):
     conn = get_conn()
     try:
@@ -668,7 +796,12 @@ def analytics_reviews_games(limit: int = 100):
     )
 
 
-@app.get("/api/analytics/reviews/samples")
+@app.get(
+    "/api/analytics/reviews/samples",
+    tags=["评论"],
+    summary="代表性评论样本",
+    description="返回指定游戏的好评/差评各最多 n 条代表性文本样本（优先 80–400 字符），`n` 静默收敛到 1–10。",
+)
 def analytics_reviews_samples(appid: int, n: int = 3):
     """代表性评论样本：好评/差评各最多 n 条（优先 80–400 字符的短评，便于页面展示）。
 
@@ -729,7 +862,12 @@ def analytics_reviews_samples(appid: int, n: int = 3):
 
 
 # ---------------------------------------------------------------- 好评率预测
-@app.get("/api/predict/{appid}")
+@app.get(
+    "/api/predict/{appid}",
+    tags=["预测"],
+    summary="好评率档位预测",
+    description="返回全特征模型预测的好评率档位（probability/label/feature_importance）及发售前模型预测 pre_release。",
+)
 def predict(appid: int):
     try:
         from src.model import predict as predict_mod
