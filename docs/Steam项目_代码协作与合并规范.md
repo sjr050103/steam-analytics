@@ -98,7 +98,7 @@ docs/internal/
 | `src/analysis/`（市场指标） | A | 市场分析 SQL/函数（当前仅 `market.py`） |
 | 评论分析脚本 | B 口径、A 落地 | v3 实际位于 `scripts/analyze_reviews_baseline.py`、`review_topics.py`、`merge_review_topics.py`、`review_quality_report.py`（`src/analysis/reviews.py` 为规划名，当前不存在） |
 | `src/web/` | B | 4 页看板、API 封装（v3 仓库尚未合入） |
-| `tests/` | B | 接口测试、UI 自动化、数据质量测试（v3 现状：pytest 后端自动化 164 passed，无 UI 自动化） |
+| `tests/` | B | 接口测试、UI 自动化、数据质量测试（v3 现状：pytest 后端自动化 171 passed，无 UI 自动化） |
 | `deploy/` | B | docker-compose、README 部署部分 |
 | `docs/` | B 主，A 补技术章节 | 各自新建文件，不互相改 |
 | `src/api/main.py`、`schemas.py` | A | 公共入口，B 需要改先提需求 |
@@ -193,7 +193,7 @@ git pull origin main
 ```bash
 # 后端（仓库根目录执行）
 D:/anaconda3/python.exe -m uvicorn src.api.main:app --port 8000
-# 自动化测试（当前 164 passed，含真实 uvicorn e2e）
+# 自动化测试（当前 171 passed，含真实 uvicorn e2e）
 D:/anaconda3/python.exe -m pytest tests -q
 # 数据质量校验（30 项，应输出 warnings=0）
 D:/anaconda3/python.exe scripts/validate.py
@@ -299,4 +299,4 @@ git revert <commit-id>
 | 版本 | 日期 | 变更 |
 |---|---|---|
 | v1.0 | 2026-12-23 | 初版：分支、PR、冲突处理、文件所有权、数据不入库 |
-| v1.1 | 2026-12-24 | 按 v3 仓库现状核对：目录骨架与脚本/测试清单、`pytest tests -q`（164 passed）与 `validate.py`（30 项）命令、数据包 `B数据包_steam数据与模型_v3.zip`、`src/web/` 与 `frontend/` 当前不存在、`.gitignore` 补齐 |
+| v1.1 | 2026-12-24 | 按 v3 仓库现状核对：目录骨架与脚本/测试清单、`pytest tests -q`（171 passed）与 `validate.py`（30 项）命令、数据包 `B数据包_steam数据与模型_v3.zip`、`src/web/` 与 `frontend/` 当前不存在、`.gitignore` 补齐 |

@@ -878,3 +878,26 @@ def test_similar_diversify_invalid_bool_422():
 
 def test_similar_diversify_not_found_404():
     _assert_error(client.get("/api/recommend/similar/99999999?diversify=true"), 404, 404)
+
+
+# ---------------------------------------------------------------- 超大 appid（超出 SQLite INTEGER 范围）
+@pytest.mark.parametrize(
+    "url",
+    [
+        "/api/games/99999999999999999999",
+        "/api/games/9223372036854775808",
+        "/api/recommend/similar/99999999999999999999",
+        "/api/analytics/reviews?appid=99999999999999999999",
+        "/api/analytics/reviews/samples?appid=99999999999999999999",
+        "/api/predict/99999999999999999999",
+    ],
+)
+def test_out_of_range_appid_returns_404(url):
+    _assert_error(client.get(url), 404, 404)
+
+
+# ---------------------------------------------------------------- 响应头编码声明
+def test_content_type_charset_utf8():
+    for url in ("/api/health", "/api/nope", "/api/games/99999999999999999999"):
+        resp = client.get(url)
+        assert resp.headers.get("content-type") == "application/json; charset=utf-8", url

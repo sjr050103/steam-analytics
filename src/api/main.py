@@ -36,6 +36,13 @@ VADER_VALIDATION_PATH = ROOT / "data" / "processed" / "vader_validation.json"
 
 logger = logging.getLogger("steam.api")
 
+
+class UTF8JSONResponse(JSONResponse):
+    """统一 JSON 响应类：Content-Type 带 charset=utf-8（JSON 本身按 UTF-8 编码，中文不转义）。"""
+
+    media_type = "application/json; charset=utf-8"
+
+
 app = FastAPI(
     title="Steam 游戏市场分析与智能推荐系统 API",
     description=(
@@ -49,6 +56,7 @@ app = FastAPI(
         "- 交互文档见 `/docs`，OpenAPI 描述见 `/openapi.json`。"
     ),
     version=APP_VERSION,
+    default_response_class=UTF8JSONResponse,
 )
 app.add_middleware(
     CORSMiddleware,
@@ -66,7 +74,7 @@ async def validation_exception_handler(request, exc: RequestValidationError):
     for err in exc.errors():
         loc = ".".join(str(x) for x in err.get("loc", []) if x not in ("query", "path", "body"))
         parts.append(f"{loc}: {err.get('msg', 'invalid')}" if loc else str(err.get("msg", "invalid")))
-    return JSONResponse(
+    return UTF8JSONResponse(
         status_code=422,
         content={"code": 422, "message": "参数错误：" + "; ".join(parts), "data": None},
     )
@@ -82,7 +90,7 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
         message = f"方法不允许：{request.method} {request.url.path}"
     else:
         message = str(exc.detail) if exc.detail else "请求错误"
-    return JSONResponse(
+    return UTF8JSONResponse(
         status_code=code,
         content={"code": code, "message": message, "data": None},
     )
@@ -92,7 +100,7 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
 async def unhandled_exception_handler(request: Request, exc: Exception):
     """兜底：未捕获异常返回统一 500 返回包，并记录日志，不把堆栈暴露给调用方。"""
     logger.exception("未处理异常 %s %s", request.method, request.url.path)
-    return JSONResponse(
+    return UTF8JSONResponse(
         status_code=500,
         content={
             "code": 500,
@@ -108,7 +116,7 @@ def ok(data: Any = None, message: str = "ok") -> dict:
 
 
 def fail(code: int, message: str) -> JSONResponse:
-    return JSONResponse(status_code=code, content={"code": code, "message": message, "data": None})
+    return UTF8JSONResponse(status_code=code, content={"code": code, "message": message, "data": None})
 
 
 def get_conn() -> sqlite3.Connection:
@@ -143,6 +151,15 @@ class PreferenceRequest(BaseModel):
         ):
             raise ValueError("price_min 不能大于 price_max")
         return self
+
+
+_SQLITE_INT_MIN = -(2**63)
+_SQLITE_INT_MAX = 2**63 - 1
+
+
+def _appid_out_of_range(appid: int) -> bool:
+    """appid 超出 SQLite INTEGER 范围时直接视为不存在，避免绑定参数抛 OverflowError。"""
+    return appid < _SQLITE_INT_MIN or appid > _SQLITE_INT_MAX
 
 
 def _parse_categories(raw: Any) -> list[str]:
@@ -333,6 +350,8 @@ def list_games(
     description="返回指定游戏的整行字段（含 v3 新增字段）、标签列表、解析后的分类数组与评论总数；不存在返回 404。",
 )
 def game_detail(appid: int):
+    if _appid_out_of_range(appid):
+        return fail(404, f"游戏 {appid} 不存在")
     conn = get_conn()
     try:
         row = conn.execute("SELECT * FROM games WHERE appid = ?", (appid,)).fetchone()
@@ -682,6 +701,8 @@ def _length_distribution(conn: sqlite3.Connection, appid: int) -> list[dict]:
     description="返回指定游戏的评论正负分布、好评关键词、差评主题、VADER 一致率与评论长度分布；游戏不存在返回 404。",
 )
 def analytics_reviews(appid: int):
+    if _appid_out_of_range(appid):
+        return fail(404, f"游戏 {appid} 不存在")
     conn = get_conn()
     try:
         game = conn.execute(
@@ -810,6 +831,8 @@ def analytics_reviews_samples(appid: int, n: int = 3):
     - 优先取长度 80–400 的评论；不足 n 条时按长度升序补齐（最多截断到 500 字符）。
     """
     n = min(max(n, 1), 10)
+    if _appid_out_of_range(appid):
+        return fail(404, f"游戏 {appid} 不存在")
     conn = get_conn()
     try:
         game = conn.execute(
@@ -869,6 +892,8 @@ def analytics_reviews_samples(appid: int, n: int = 3):
     description="返回全特征模型预测的好评率档位（probability/label/feature_importance）及发售前模型预测 pre_release。",
 )
 def predict(appid: int):
+    if _appid_out_of_range(appid):
+        return fail(404, f"游戏 {appid} 不存在")
     try:
         from src.model import predict as predict_mod
     except Exception as exc:  # noqa: BLE001
