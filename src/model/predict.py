@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import threading
 from pathlib import Path
 
 import joblib
@@ -14,6 +15,11 @@ from src.model.features import (
 )
 
 TOP_PREDICT_IMPORTANCE = 10
+
+# 模型文件缓存：key=(绝对路径, mtime_ns, size)，文件更新自动失效；避免每次请求重复 joblib.load
+_BUNDLE_CACHE: dict[tuple[str, int, int], dict] = {}
+_BUNDLE_LOCK = threading.Lock()
+_BUNDLE_CACHE_MAX = 16
 
 
 def default_model_path() -> Path:
@@ -33,9 +39,23 @@ def _load_bundle(model_path: str | Path | None, default_path: Path | None = None
         mpath = Path(model_path)
     else:
         mpath = default_path if default_path is not None else default_model_path()
+    try:
+        st = mpath.stat()
+    except OSError:
+        raise FileNotFoundError(f"模型文件不存在: {mpath}") from None
     if not mpath.is_file():
         raise FileNotFoundError(f"模型文件不存在: {mpath}")
-    return joblib.load(mpath)
+    key = (str(mpath.resolve()), st.st_mtime_ns, st.st_size)
+    with _BUNDLE_LOCK:
+        cached = _BUNDLE_CACHE.get(key)
+    if cached is not None:
+        return cached
+    bundle = joblib.load(mpath)
+    with _BUNDLE_LOCK:
+        if len(_BUNDLE_CACHE) >= _BUNDLE_CACHE_MAX:
+            _BUNDLE_CACHE.clear()
+        _BUNDLE_CACHE[key] = bundle
+    return bundle
 
 
 def predict_positive_rate(appid, db_path=None, model_path=None) -> dict | None:

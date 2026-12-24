@@ -552,3 +552,102 @@ def test_preference_explainability_fields():
         sb = it["score_breakdown"]
         assert set(sb.keys()) == {"tag_match", "positive_rate", "owners"}
         assert abs(sum(sb.values()) - it["score"]) <= 0.0002
+
+
+# ---------------------------------------------------------------- v2.1 服务健壮性
+def test_unknown_route_404_envelope():
+    resp = client.get("/api/not-exist")
+    assert resp.status_code == 404
+    body = resp.json()
+    assert body["code"] == 404 and body["data"] is None
+    assert "接口不存在" in body["message"]
+
+
+def test_method_not_allowed_405_envelope():
+    resp = client.put("/api/health")
+    assert resp.status_code == 405
+    body = resp.json()
+    assert body["code"] == 405 and body["data"] is None
+    assert "方法不允许" in body["message"]
+
+
+def test_health_fields():
+    data = _get_ok("/api/health")
+    assert data["status"] == "up"
+    assert data["db_exists"] is True
+    assert data["model_exists"] is True
+    assert data["pre_release_model_exists"] is True
+    assert data["reviews"] == 50000
+    assert isinstance(data["version"], str) and data["version"]
+
+
+@pytest.mark.parametrize(
+    "query,field",
+    [
+        ("sort=price&order=asc", "price"),
+        ("sort=price&order=desc", "price"),
+        ("sort=positive_rate&order=desc", "positive_rate"),
+        ("sort=release_year&order=asc", "release_year"),
+        ("sort=ccu&order=desc", "ccu"),
+    ],
+)
+def test_games_sort_and_order(query, field):
+    data = _get_ok(f"/api/games?{query}&page_size=30")
+    assert len(data["items"]) == 30
+    values = [it[field] for it in data["items"]]
+    reverse = "order=desc" in query
+    assert values == sorted(values, reverse=reverse), (query, values[:5])
+
+
+def test_games_developer_filter():
+    data = _get_ok("/api/games?developer=Valve&page_size=100")
+    assert data["total"] > 0
+    assert all("valve" in (it["developer"] or "").lower() for it in data["items"])
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "min_score=2",
+        "min_score=-0.1",
+        "min_price=-1",
+        "max_price=-5",
+        "min_price=10&max_price=5",
+        "sort=unknown",
+        "order=up",
+    ],
+)
+def test_games_validation_422(query):
+    resp = client.get(f"/api/games?{query}")
+    _assert_error(resp, 422, 422)
+
+
+def test_game_detail_categories_list():
+    data = _get_ok("/api/games/730")
+    assert isinstance(data["categories_list"], list)
+    assert len(data["categories_list"]) > 0
+    assert all(isinstance(c, str) and c for c in data["categories_list"])
+    # 原始字符串字段保留（向后兼容）
+    assert isinstance(data["categories"], str)
+
+
+def test_preference_price_range_422():
+    resp = client.post(
+        "/api/recommend/preference", json={"price_min": 10, "price_max": 5}
+    )
+    _assert_error(resp, 422, 422)
+
+
+def test_unhandled_exception_500_envelope(monkeypatch):
+    from src.analysis import market as market_mod
+
+    def _boom(*args, **kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(market_mod, "overview", _boom)
+    safe_client = TestClient(app, raise_server_exceptions=False)
+    resp = safe_client.get("/api/analytics/overview")
+    assert resp.status_code == 500
+    body = resp.json()
+    assert body["code"] == 500 and body["data"] is None
+    assert "boom" not in body["message"]  # 不把内部异常信息暴露给调用方

@@ -2,26 +2,41 @@
 
 启动（在仓库根 steam-analytics/ 下）：
     D:/anaconda3/python.exe -m uvicorn src.api.main:app --reload --port 8000
+
+约定（v2.1）：
+- 成功：HTTP 200，{"code": 0, "message": "ok", "data": ...}
+- 业务错误：HTTP 404/422/500，{"code": 404|422|500, "message": "...", "data": null}
+- 未匹配路由 / 方法不允许 / 未捕获异常也走同一返回包（由全局异常处理器兜底）
 """
 from __future__ import annotations
 
+import ast
 import json
+import logging
+import math
 import sqlite3
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Optional
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
+APP_VERSION = "0.3.0"
 ROOT = Path(__file__).resolve().parents[2]
 DB_PATH = ROOT / "data" / "steam.db"
+MODEL_PATH = ROOT / "data" / "processed" / "model_positive_rate.joblib"
+PRE_RELEASE_MODEL_PATH = ROOT / "data" / "processed" / "model_pre_release.joblib"
 REVIEW_TOPICS_PATH = ROOT / "data" / "processed" / "review_topics.json"
 VADER_VALIDATION_PATH = ROOT / "data" / "processed" / "vader_validation.json"
 
-app = FastAPI(title="Steam 游戏市场分析与智能推荐系统 API", version="0.1.0")
+logger = logging.getLogger("steam.api")
+
+app = FastAPI(title="Steam 游戏市场分析与智能推荐系统 API", version=APP_VERSION)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -41,6 +56,36 @@ async def validation_exception_handler(request, exc: RequestValidationError):
     return JSONResponse(
         status_code=422,
         content={"code": 422, "message": "参数错误：" + "; ".join(parts), "data": None},
+    )
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    """未匹配路由(404) / 方法不允许(405) 等也统一成 {code, message, data} 返回包。"""
+    code = int(exc.status_code)
+    if code == 404:
+        message = f"接口不存在：{request.method} {request.url.path}"
+    elif code == 405:
+        message = f"方法不允许：{request.method} {request.url.path}"
+    else:
+        message = str(exc.detail) if exc.detail else "请求错误"
+    return JSONResponse(
+        status_code=code,
+        content={"code": code, "message": message, "data": None},
+    )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    """兜底：未捕获异常返回统一 500 返回包，并记录日志，不把堆栈暴露给调用方。"""
+    logger.exception("未处理异常 %s %s", request.method, request.url.path)
+    return JSONResponse(
+        status_code=500,
+        content={
+            "code": 500,
+            "message": f"服务内部错误：{type(exc).__name__}",
+            "data": None,
+        },
     )
 
 
@@ -76,24 +121,106 @@ class PreferenceRequest(BaseModel):
     free_only: bool = False
     top: int = Field(default=20, ge=1, le=100)
 
+    @model_validator(mode="after")
+    def _check_price_range(self):
+        if (
+            self.price_min is not None
+            and self.price_max is not None
+            and self.price_min > self.price_max
+        ):
+            raise ValueError("price_min 不能大于 price_max")
+        return self
+
+
+def _parse_categories(raw: Any) -> list[str]:
+    """把 categories 原始字符串（如 "['Multi-player', 'Co-op']"）解析成字符串列表。"""
+    if not raw:
+        return []
+    text = str(raw).strip()
+    if not text:
+        return []
+    try:
+        parsed = ast.literal_eval(text)
+        if isinstance(parsed, (list, tuple)):
+            return [str(x).strip() for x in parsed if str(x).strip()]
+    except (ValueError, SyntaxError):
+        pass
+    return [x.strip() for x in text.split(",") if x.strip()]
+
 
 # ---------------------------------------------------------------- 健康检查
 @app.get("/api/health")
 def health():
-    return ok({"status": "up", "db_exists": DB_PATH.exists()})
+    """部署探活：数据库、评论数、两个模型文件是否就绪。"""
+    db_ok = DB_PATH.exists()
+    reviews = 0
+    if db_ok:
+        try:
+            conn = get_conn()
+            try:
+                reviews = int(conn.execute("SELECT COUNT(*) FROM reviews").fetchone()[0])
+            finally:
+                conn.close()
+        except sqlite3.Error:
+            db_ok = False
+            reviews = 0
+    model_ok = MODEL_PATH.is_file()
+    pre_ok = PRE_RELEASE_MODEL_PATH.is_file()
+    return ok(
+        {
+            "status": "up" if (db_ok and model_ok) else "degraded",
+            "version": APP_VERSION,
+            "db_exists": db_ok,
+            "model_exists": model_ok,
+            "pre_release_model_exists": pre_ok,
+            "reviews": reviews,
+        }
+    )
 
 
 # ---------------------------------------------------------------- 游戏列表 / 详情
+_GAMES_SORT_COLUMNS = {
+    "reviews": "reviews_total",
+    "positive_rate": "positive_rate",
+    "price": "price",
+    "release_year": "release_year",
+    "ccu": "ccu",
+}
+
+
 @app.get("/api/games")
 def list_games(
     q: Optional[str] = None,
     tag: Optional[str] = None,
+    developer: Optional[str] = None,
     min_price: Optional[float] = None,
     max_price: Optional[float] = None,
     min_score: Optional[float] = None,
+    sort: str = "reviews",
+    order: str = "desc",
     page: int = 1,
     page_size: int = 20,
 ):
+    """游戏列表：搜索(q 名称) / 筛选(tag、developer、价格、最低好评率) / 排序 / 分页。
+
+    - min_score 为 0–1 小数（好评率下限）；min_price/max_price 单位美元；
+    - sort ∈ reviews / positive_rate / price / release_year / ccu；order ∈ asc / desc；
+    - page/page_size 自动收敛到合法范围（page≥1，page_size 1–100）。
+    """
+    if sort not in _GAMES_SORT_COLUMNS:
+        return fail(422, "sort 只能是 " + " / ".join(_GAMES_SORT_COLUMNS))
+    order = (order or "").lower()
+    if order not in ("asc", "desc"):
+        return fail(422, "order 只能是 asc / desc")
+    if min_price is not None and (math.isnan(min_price) or min_price < 0):
+        return fail(422, "min_price 不能为负")
+    if max_price is not None and (math.isnan(max_price) or max_price < 0):
+        return fail(422, "max_price 不能为负")
+    if min_price is not None and max_price is not None and min_price > max_price:
+        return fail(422, "min_price 不能大于 max_price")
+    if min_score is not None and not (0 <= min_score <= 1):
+        return fail(422, "min_score 取值范围为 0–1（好评率下限）")
+
     page = max(page, 1)
     page_size = min(max(page_size, 1), 100)
     where = ["1=1"]
@@ -107,6 +234,10 @@ def list_games(
             "EXISTS (SELECT 1 FROM game_tags t WHERE t.appid = g.appid AND t.tag = ?)"
         )
         params.append(tag)
+    if developer:
+        where.append("g.developer LIKE ? ESCAPE '\\'")
+        kw = developer.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        params.append(f"%{kw}%")
     if min_price is not None:
         where.append("g.price >= ?")
         params.append(min_price)
@@ -117,6 +248,7 @@ def list_games(
         where.append("g.positive_rate >= ?")
         params.append(min_score)
     where_sql = " AND ".join(where)
+    order_sql = f"{_GAMES_SORT_COLUMNS[sort]} {order.upper()}, g.appid ASC"
 
     conn = get_conn()
     try:
@@ -129,7 +261,7 @@ def list_games(
                        (g.positive + g.negative) AS reviews_total
                 FROM games g
                 WHERE {where_sql}
-                ORDER BY reviews_total DESC, g.appid ASC
+                ORDER BY {order_sql}
                 LIMIT ? OFFSET ?""",
             params + [page_size, (page - 1) * page_size],
         ).fetchall()
@@ -160,6 +292,7 @@ def game_detail(appid: int):
         conn.close()
     data = dict(row)
     data["tags"] = [t["tag"] for t in tags]
+    data["categories_list"] = _parse_categories(data.get("categories"))
     data["reviews_total"] = (data.get("positive") or 0) + (data.get("negative") or 0)
     return ok(data)
 
@@ -302,13 +435,28 @@ def _parse_keywords(value: Any) -> list[str]:
 _LENGTH_BUCKETS = ("<50字", "50-149字", "150-499字", "500字+")
 
 
+@lru_cache(maxsize=8)
+def _load_json_cached(path_str: str, mtime_ns: int, size: int) -> Any:
+    """按 (路径, mtime, 大小) 缓存 JSON 文件内容；文件更新自动失效。"""
+    return json.loads(Path(path_str).read_text(encoding="utf-8"))
+
+
+def _load_json_file(path: Path) -> Any | None:
+    """读取 JSON 文件（带缓存）；文件不存在或解析失败返回 None。"""
+    try:
+        st = path.stat()
+    except OSError:
+        return None
+    try:
+        return _load_json_cached(str(path), st.st_mtime_ns, st.st_size)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _load_topics_meta() -> dict[int, dict]:
     """读取 review_topics.json 的全局主题元信息（名称、代表词、全局占比）。"""
-    if not REVIEW_TOPICS_PATH.is_file():
-        return {}
-    try:
-        payload = json.loads(REVIEW_TOPICS_PATH.read_text(encoding="utf-8"))
-    except Exception:  # noqa: BLE001
+    payload = _load_json_file(REVIEW_TOPICS_PATH)
+    if not isinstance(payload, dict):
         return {}
     return {
         int(t.get("topic_id", i)): {
@@ -349,11 +497,8 @@ def _parse_topics(value: Any, meta: dict[int, dict]) -> list[dict]:
 
 def _vader_agreement() -> dict | None:
     """全局 VADER 与玩家点赞一致率（来自 data/processed/vader_validation.json）。"""
-    if not VADER_VALIDATION_PATH.is_file():
-        return None
-    try:
-        payload = json.loads(VADER_VALIDATION_PATH.read_text(encoding="utf-8"))
-    except Exception:  # noqa: BLE001
+    payload = _load_json_file(VADER_VALIDATION_PATH)
+    if not isinstance(payload, dict):
         return None
     return {
         "n": payload.get("n"),

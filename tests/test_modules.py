@@ -354,7 +354,7 @@ def test_preference_structure_and_no_filter():
         assert isinstance(it["reason"], str) and it["reason"].strip()
         assert "匹配标签" not in it["reason"]
         assert "好评率" in it["reason"]
-        assert "销量" in it["reason"]
+        assert "玩家拥有" in it["reason"]
         # score_breakdown 三项加权贡献之和 ≈ score
         sb = it["score_breakdown"]
         assert set(sb.keys()) == {"tag_match", "positive_rate", "owners"}

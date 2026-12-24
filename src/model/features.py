@@ -12,6 +12,7 @@ from __future__ import annotations
 import bisect
 import re
 import sqlite3
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -177,7 +178,7 @@ def compute_top_lists(db_path: str | Path | None = None) -> tuple[list[str], lis
 def build_features(db_path: str | Path | None = None) -> dict:
     """构建训练特征。
 
-    返回 {"X": DataFrame(全数值, 无 NaN), "y": Series, "appids": list[int]}。
+    返回 {"X": DataFrame(全数值, 无 NaN), "y": Series, "appids": list[int], "feature_names": list[str]}。
     """
     path = Path(db_path) if db_path is not None else default_db_path()
     conn = sqlite3.connect(str(path))
@@ -205,7 +206,7 @@ def build_features(db_path: str | Path | None = None) -> dict:
         dtype=int,
     )
     appids = [int(r["appid"]) for r in records]
-    return {"X": X, "y": y, "appids": appids}
+    return {"X": X, "y": y, "appids": appids, "feature_names": list(X.columns)}
 
 
 def build_single_features(
@@ -314,6 +315,34 @@ def _build_prior_context(records: list[dict[str, Any]]) -> dict[str, Any]:
         "years": years,
         "prefix": prefix,
     }
+
+
+# 开发商历史上下文缓存：key=(db 绝对路径, mtime_ns, size)，库更新自动失效
+_PRIOR_CTX_CACHE: dict[tuple[str, int, int], dict[str, Any]] = {}
+_PRIOR_CTX_LOCK = threading.Lock()
+_PRIOR_CTX_MAX = 8
+
+
+def _prior_context_cached(path: Path, conn: sqlite3.Connection) -> dict[str, Any]:
+    """按 db 文件 (路径, mtime, 大小) 缓存开发商历史上下文，避免单款推理每次全表扫描。"""
+    key = None
+    try:
+        st = path.stat()
+        key = (str(path.resolve()), st.st_mtime_ns, st.st_size)
+    except OSError:
+        pass
+    if key is not None:
+        with _PRIOR_CTX_LOCK:
+            cached = _PRIOR_CTX_CACHE.get(key)
+        if cached is not None:
+            return cached
+    ctx = _build_prior_context(_fetch_prior_records(conn))
+    if key is not None:
+        with _PRIOR_CTX_LOCK:
+            if len(_PRIOR_CTX_CACHE) >= _PRIOR_CTX_MAX:
+                _PRIOR_CTX_CACHE.clear()
+            _PRIOR_CTX_CACHE[key] = ctx
+    return ctx
 
 
 def _developer_prior(rec: dict[str, Any], ctx: dict[str, Any]) -> tuple[float, int]:
@@ -491,11 +520,10 @@ def build_single_pre_release_features(
                 "SELECT tag FROM game_tags WHERE appid = ?", (int(appid),)
             )
         ]
-        prior_records = _fetch_prior_records(conn)
+        ctx = _prior_context_cached(path, conn)
     finally:
         conn.close()
 
-    ctx = _build_prior_context(prior_records)
     df = _build_pre_release_frame(
         [rec],
         {int(appid): tags},

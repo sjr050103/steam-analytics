@@ -30,14 +30,14 @@ def _format_positive_rate(positive_rate) -> str:
 
 
 def _format_owners(owners_mid) -> str:
-    """销量文案，如 35000 -> '约 3.5 万份销量'。"""
+    """拥有量文案，如 35000 -> '约 3.5 万玩家拥有'。"""
     if owners_mid is None:
-        return "销量未知"
+        return "拥有量未知"
     owners = int(owners_mid)
     if owners >= 10000:
         wan = f"{owners / 10000:.1f}".rstrip("0").rstrip(".")
-        return f"约 {wan} 万份销量"
-    return f"约 {owners} 份销量"
+        return f"约 {wan} 万玩家拥有"
+    return f"约 {owners} 玩家拥有"
 
 
 def recommend_by_preference(
@@ -174,7 +174,7 @@ def recommend_by_preference(
 
         reviews_total = int(positive or 0) + int(negative or 0)
 
-        # 推荐理由：有命中标签 -> 标签段；否则省略；好评率与销量段始终存在
+        # 推荐理由：有命中标签 -> 标签段；否则省略；好评率与拥有量段始终存在
         parts: list[str] = []
         if matched_tags:
             parts.append("匹配标签：" + " / ".join(matched_tags))
