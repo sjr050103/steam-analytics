@@ -751,6 +751,24 @@ def _length_distribution(conn: sqlite3.Connection, appid: int) -> list[dict]:
     return result
 
 
+_REVIEWS_DETAIL_CACHE_LOCK = threading.Lock()
+_REVIEWS_DETAIL_CACHE: dict = {}
+_REVIEWS_DETAIL_CACHE_MAX = 128
+_REVIEWS_SAMPLES_CACHE_LOCK = threading.Lock()
+_REVIEWS_SAMPLES_CACHE: dict = {}
+_REVIEWS_SAMPLES_CACHE_MAX = 256
+
+
+def _reviews_cache_key(appid: int, n: Optional[int] = None) -> tuple | None:
+    """按 db 文件签名 + appid（+ 样本数 n）生成评论结果缓存 key；db 不可访问时返回 None。"""
+    try:
+        st = DB_PATH.stat()
+    except OSError:
+        return None
+    base = (str(DB_PATH.resolve()), st.st_mtime_ns, st.st_size, appid)
+    return base if n is None else base + (n,)
+
+
 @app.get(
     "/api/analytics/reviews",
     tags=["评论"],
@@ -760,6 +778,12 @@ def _length_distribution(conn: sqlite3.Connection, appid: int) -> list[dict]:
 def analytics_reviews(appid: int):
     if _appid_out_of_range(appid):
         return fail(404, f"游戏 {appid} 不存在")
+    cache_key = _reviews_cache_key(appid)
+    if cache_key is not None:
+        with _REVIEWS_DETAIL_CACHE_LOCK:
+            cached = _REVIEWS_DETAIL_CACHE.get(cache_key)
+        if cached is not None:
+            return ok(copy.deepcopy(cached))
     conn = get_conn()
     try:
         game = conn.execute(
@@ -820,22 +844,26 @@ def analytics_reviews(appid: int):
     ]
     positive = int(votes["positive"] or 0) if votes else 0
     negative = int(votes["negative"] or 0) if votes else 0
-    return ok(
-        {
-            "appid": appid,
-            "name": game["name"],
-            "sentiment_distribution": {"positive": positive, "negative": negative},
-            "avg_sentiment_score": round(sum(sentiments) / len(sentiments), 4)
-            if sentiments
-            else None,
-            "trend": trend,
-            "top_keywords": top_keywords,
-            "positive_keywords": positive_keywords,
-            "topics": topics,
-            "vader_agreement": _vader_agreement(),
-            "length_distribution": length_distribution,
-        }
-    )
+    payload = {
+        "appid": appid,
+        "name": game["name"],
+        "sentiment_distribution": {"positive": positive, "negative": negative},
+        "avg_sentiment_score": round(sum(sentiments) / len(sentiments), 4)
+        if sentiments
+        else None,
+        "trend": trend,
+        "top_keywords": top_keywords,
+        "positive_keywords": positive_keywords,
+        "topics": topics,
+        "vader_agreement": _vader_agreement(),
+        "length_distribution": length_distribution,
+    }
+    if cache_key is not None:
+        with _REVIEWS_DETAIL_CACHE_LOCK:
+            if len(_REVIEWS_DETAIL_CACHE) >= _REVIEWS_DETAIL_CACHE_MAX:
+                _REVIEWS_DETAIL_CACHE.clear()
+            _REVIEWS_DETAIL_CACHE[cache_key] = copy.deepcopy(payload)
+    return ok(payload)
 
 
 _REVIEWS_GAMES_CACHE_LOCK = threading.Lock()
@@ -916,6 +944,12 @@ def analytics_reviews_samples(appid: int, n: int = 3):
     n = min(max(n, 1), 10)
     if _appid_out_of_range(appid):
         return fail(404, f"游戏 {appid} 不存在")
+    cache_key = _reviews_cache_key(appid, n)
+    if cache_key is not None:
+        with _REVIEWS_SAMPLES_CACHE_LOCK:
+            cached = _REVIEWS_SAMPLES_CACHE.get(cache_key)
+        if cached is not None:
+            return ok(copy.deepcopy(cached))
     conn = get_conn()
     try:
         game = conn.execute(
@@ -955,16 +989,20 @@ def analytics_reviews_samples(appid: int, n: int = 3):
         ).fetchone()
     finally:
         conn.close()
-    return ok(
-        {
-            "appid": appid,
-            "name": game["name"],
-            "positive_total": int(counts["pos"] or 0),
-            "negative_total": int(counts["neg"] or 0),
-            "positive": result["positive"],
-            "negative": result["negative"],
-        }
-    )
+    payload = {
+        "appid": appid,
+        "name": game["name"],
+        "positive_total": int(counts["pos"] or 0),
+        "negative_total": int(counts["neg"] or 0),
+        "positive": result["positive"],
+        "negative": result["negative"],
+    }
+    if cache_key is not None:
+        with _REVIEWS_SAMPLES_CACHE_LOCK:
+            if len(_REVIEWS_SAMPLES_CACHE) >= _REVIEWS_SAMPLES_CACHE_MAX:
+                _REVIEWS_SAMPLES_CACHE.clear()
+            _REVIEWS_SAMPLES_CACHE[cache_key] = copy.deepcopy(payload)
+    return ok(payload)
 
 
 # ---------------------------------------------------------------- 好评率预测

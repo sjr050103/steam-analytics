@@ -101,7 +101,7 @@ docs/internal/
 | `src/analysis/`（市场指标） | A | 市场分析 SQL/函数（当前仅 `market.py`） |
 | 评论分析脚本 | B 口径、A 落地 | v3 实际位于 `scripts/analyze_reviews_baseline.py`、`review_topics.py`、`merge_review_topics.py`、`review_quality_report.py`（`src/analysis/reviews.py` 为规划名，当前不存在） |
 | `src/web/` | B | 4 页看板、API 封装（v3 仓库尚未合入） |
-| `tests/` | B | 接口测试、UI 自动化、数据质量测试（v3 现状：pytest 后端自动化 198 passed，无 UI 自动化） |
+| `tests/` | B | 接口测试、UI 自动化、数据质量测试（v3 现状：pytest 后端自动化 202 passed，无 UI 自动化） |
 | `deploy/` | B | docker-compose、README 部署部分 |
 | `docs/` | B 主，A 补技术章节 | 各自新建文件，不互相改 |
 | `src/api/main.py` | A | 公共入口（请求体模型与校验也写在 `main.py`，当前无单独 `schemas.py`），B 需要改先提需求 |
@@ -196,7 +196,7 @@ git pull origin main
 ```bash
 # 后端（仓库根目录执行）
 D:/anaconda3/python.exe -m uvicorn src.api.main:app --port 8000
-# 自动化测试（当前 198 passed，含真实 uvicorn e2e）
+# 自动化测试（当前 202 passed，含真实 uvicorn e2e）
 D:/anaconda3/python.exe -m pytest tests -q
 # 环境与产物自检（期望全 PASS，退出码 0）
 D:/anaconda3/python.exe scripts/verify_env.py

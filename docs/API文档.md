@@ -105,12 +105,20 @@
 | 对象 | 缓存方式 | 说明 / 实测 |
 |---|---|---|
 | 市场分析接口（`/api/analytics/*` 除 reviews 系列） | `src/analysis/market.py` 模块级结果缓存，key 含 db 路径 + `mtime_ns` + 文件大小；命中时深拷贝返回 | 热命中 < 1ms；`top_tags` 冷启动约 87ms（优化前约 410ms，改为内存聚合） |
-| `GET /api/games`（列表） | 列表结果按 db 文件签名 + 全部查询参数进程内缓存（`_GAMES_LIST_CACHE`，最多 128 项，超限整表清空后重填；空页也缓存）；命中时深拷贝返回 | warm p50 2.96 ms（cold 40.76 ms；v3.5 前无缓存时 18.36 ms） |
-| `GET /api/predict/{appid}` | 模型 bundle 与开发商历史口碑上下文缓存；推理结果再按 db + 两个模型文件签名 + appid 缓存（`_PREDICT_CACHE`，最多 256 项；404 不缓存），命中时深拷贝返回 | warm p50 3.91 ms（cold 2552 ms 为首次加载两个 joblib 模型并推理；同日波动 3.4–4.7 ms） |
-| `POST /api/recommend/preference` | 全库快照（games 行 + 标签倒排）按 db 文件签名缓存 + 内存过滤 + 两阶段打分 | warm p50 13.42–28.19 ms（同日不同时刻波动；优化前 85.65 ms），cold 177–441 ms 建快照 |
-| `GET /api/analytics/reviews/games` | 最多 100 条聚合结果按 db 文件签名缓存、按 `limit` 切片 | warm p50 1.39–2.90 ms（优化前 32.81 ms），cold 约 33–82 ms 首次聚合 |
-| `GET /api/analytics/reviews` | `review_topics.json`、`vader_validation.json` 按 `(路径, mtime_ns, size)` 做 `lru_cache` 缓存 | 避免每次请求重复读盘解析 JSON（DB 查询不缓存，warm p50 约 4–7 ms） |
+| `GET /api/games`（列表） | 列表结果按 db 文件签名 + 全部查询参数进程内缓存（`_GAMES_LIST_CACHE`，最多 128 项，超限整表清空后重填；空页也缓存）；命中时深拷贝返回 | warm p50 2.42 ms（cold 21.95 ms；v3.5 前无缓存时 18.36 ms） |
+| `GET /api/predict/{appid}` | 模型 bundle 与开发商历史口碑上下文缓存；推理结果再按 db + 两个模型文件签名 + appid 缓存（`_PREDICT_CACHE`，最多 256 项；404 不缓存），命中时深拷贝返回 | warm p50 3.37 ms（cold 1287 ms 为首次加载两个 joblib 模型并推理；同日波动 3.4–4.3 ms） |
+| `POST /api/recommend/preference` | 全库快照（games 行 + 标签倒排）按 db 文件签名缓存 + 内存过滤 + 两阶段打分 | warm p50 13.42–28.19 ms（同日不同时刻波动，本次 15.06 ms；优化前 85.65 ms），cold 177–441 ms 建快照 |
+| `GET /api/analytics/reviews/games` | 最多 100 条聚合结果按 db 文件签名缓存、按 `limit` 切片 | warm p50 1.39–2.90 ms（本次 1.57 ms；优化前 32.81 ms），cold 约 33–82 ms 首次聚合 |
+| `GET /api/analytics/reviews` | 单款评论口碑结果按 db 文件签名 + appid 进程内缓存（`_REVIEWS_DETAIL_CACHE`，最多 128 项；404 不缓存），命中深拷贝返回；`review_topics.json`、`vader_validation.json` 另按 `(路径, mtime_ns, size)` 做 `lru_cache` | warm p50 2.00 ms（cold 7.57 ms；加缓存前另一次运行 7.17 ms） |
+| `GET /api/analytics/reviews/samples` | 代表性样本结果按 db 文件签名 + appid + 收敛后 n 进程内缓存（`_REVIEWS_SAMPLES_CACHE`，最多 256 项；404 不缓存），命中深拷贝返回 | warm p50 1.43 ms（cold 4.48 ms；加缓存前另一次运行 6.53 ms） |
 | 相似推荐 | 标签 TF-IDF 矩阵模块级缓存 | warm p50 约 3–4 ms（首次构建 cold 约 0.3–0.7 s） |
+
+**其他调用约定**（v3.5 复核补充）：
+- 同名 query 参数重复时（如 `?page=2&page=1`）取**最后一个值**（Starlette 默认行为），调用方不应重复传参；
+- `order` 大小写不敏感（`ASC` 按 `asc` 处理）；`page`/`page_size`/`n`/`top`（similar）越界静默收敛，偏好推荐 `top` 越界返回 422；
+- `POST /api/recommend/preference` 请求体中未声明的多余字段被忽略（Pydantic 默认 `extra=ignore`），请求体未设大小上限（部署时建议在网关层限制）；
+- `HEAD` 未为 GET 路由注册，返回 405 统一错误包；尾斜杠（如 `/api/health/`）由框架返回 307 重定向；
+- 422 校验失败 `message` 为 `参数错误：<字段>: <原因>`，其中 `<原因>` 沿用 Pydantic 英文描述（如 `Input should be a valid integer`）。
 
 ## 2. 路由总览
 
@@ -497,7 +505,7 @@
 
 打分：`score = 0.5 × (命中标签数 / 传入标签数) + 0.3 × positive_rate + 0.2 × log10(owners_mid+1)/log10(max_owners_mid+1)`；`tags` 为空时标签项为 0。排序：`score` 降序、`reviews_total` 降序、`appid` 升序。`total_candidates` 为通过硬过滤的候选总数（截断前）。v2.0 起每个 item 返回 `score_breakdown`，三项为**加权后贡献**，满足 `tag_match + positive_rate + owners ≈ score`（各项先 round 4 再加和，允许 ±0.0001 误差）。
 
-性能（v3.4 实现优化，接口与返回完全不变）：全库快照（games 全行 + 标签倒排）按 db 文件签名 `(路径, mtime_ns, size)` 进程内缓存，db 更新自动失效；过滤/打分在内存完成并分两阶段（先排序键、后只为 Top 构造返回 dict 与文案）。实测 warm p50 13.42–28.19 ms / p95 16.10–41.08 ms（同日不同时刻测得，绝对值随机器负载波动；优化前 85.65 / 110.58 ms，56 组参数输出与优化前逐字节一致），首次请求 cold 约 177–441 ms 用于建快照（进程生命周期内一次）。
+性能（v3.4 实现优化，接口与返回完全不变）：全库快照（games 全行 + 标签倒排）按 db 文件签名 `(路径, mtime_ns, size)` 进程内缓存，db 更新自动失效；过滤/打分在内存完成并分两阶段（先排序键、后只为 Top 构造返回 dict 与文案）。实测 warm p50 13.42–28.19 ms / p95 16.10–41.08 ms（同日不同时刻测得，本次 15.06 / 16.00 ms；绝对值随机器负载波动；优化前 85.65 / 110.58 ms，56 组参数输出与优化前逐字节一致），首次请求 cold 约 177–441 ms 用于建快照（进程生命周期内一次）。
 
 请求：`POST /api/recommend/preference`
 
@@ -1074,7 +1082,7 @@
 }
 ```
 
-性能（v3.5）：该列表最多 100 条，按 db 文件签名 `(路径, mtime_ns, size)` 进程内缓存并按 `limit` 切片，db 更新自动失效；实测 warm p50 1.39–2.90 ms / p95 2.19–3.75 ms（同日不同时刻；优化前约 32.8 ms，曾是最慢热路径），cold 约 33–82 ms 为首次全表聚合（进程内一次），返回与逐次 SQL 逐项一致。
+性能（v3.5）：该列表最多 100 条，按 db 文件签名 `(路径, mtime_ns, size)` 进程内缓存并按 `limit` 切片，db 更新自动失效；实测 warm p50 1.39–2.90 ms / p95 2.19–3.75 ms（同日不同时刻，本次 1.57 / 2.15 ms；优化前约 32.8 ms，曾是最慢热路径），cold 约 33–82 ms 为首次全表聚合（进程内一次），返回与逐次 SQL 逐项一致。
 
 默认（`GET /api/analytics/reviews/games`，不传 `limit`）返回全部 **100** 条，首尾示例：`{"appid": 10, "name": "Counter-Strike", "reviews": 500, "positive_rate": 0.9743}` … `{"appid": 417860, "name": "Emily is Away", "reviews": 500, "positive_rate": 0.886}`（每款 500 条评论，按 appid 升序）。
 
@@ -1144,7 +1152,7 @@
 |---|---|---|---|---|
 | `appid` | path | int | 是 | 非整数 → 422；不存在 → 404 |
 
-模型：LightGBM 二分类，目标 `y = 1 if positive_rate >= 0.8 else 0`；76 维特征（价格/折扣/游玩时长/在线人数/拥有量/发行年份/名称长度 + genres 多热前 15 + tags 多热前 50），不使用 `positive`/`negative`/`positive_rate` 及其派生（防泄漏）。5 折 CV AUC 0.8137 / F1 0.8639，留出 AUC 0.8247 / F1 0.8630。模型文件与开发商历史上下文有进程内缓存；推理结果再按 (db 签名 + 两个模型文件签名 + appid) 进程内缓存、命中时深拷贝返回（v3.5；warm p50 约 3.4–4.7 ms，首次 cold 约 2.3–2.6 s 加载两个 joblib 模型并推理，404 不缓存，见 §1.4）。
+模型：LightGBM 二分类，目标 `y = 1 if positive_rate >= 0.8 else 0`；76 维特征（价格/折扣/游玩时长/在线人数/拥有量/发行年份/名称长度 + genres 多热前 15 + tags 多热前 50），不使用 `positive`/`negative`/`positive_rate` 及其派生（防泄漏）。5 折 CV AUC 0.8137 / F1 0.8639，留出 AUC 0.8247 / F1 0.8630。模型文件与开发商历史上下文有进程内缓存；推理结果再按 (db 签名 + 两个模型文件签名 + appid) 进程内缓存、命中时深拷贝返回（v3.5；warm p50 约 3.4–4.3 ms，本次 3.37 ms；首次 cold 约 1.3–2.6 s 加载两个 joblib 模型并推理，404 不缓存，见 §1.4）。
 
 **v2.0 新增 `pre_release`**：仅使用**发售前可得信息**（价格/类型/标签/发行年份/成就/平台/分类/语言数/年龄分级 + 开发商历史口碑等）训练的 LightGBM 模型（`data/processed/model_pre_release.joblib`），与全特征模型并列返回、互不影响。全特征模型文件缺失 → 500 `模型未训练：…`；仅发售前模型文件缺失时 `pre_release` 为 `null`（不报 500）。
 
@@ -1254,4 +1262,4 @@ print(body["data"]["total_games"], body["data"]["avg_positive_rate"])
 | 2026-12-24 | v3.2 | ① `GET /api/recommend/similar/{appid}` 新增可选 `diversify`（bool，默认 `false`）：为 `true` 时先取候选池 `min(50, max(top*5, 50))` 款，再用 MMR（冗余度=标签集合 Jaccard，λ=0.7，`src/recommend/diversity.py`）贪心重排后截取 `top`；响应新增 `diversify` 与 `lambda` 两个字段（关闭时 `lambda=null`），关闭时结果与 v3.1 完全一致；② 离线评估（全量 5000 款）：Top10 类型两两 Jaccard 0.5124 → 0.4534（−11.51%）、平均覆盖类型数 6.2052 → 6.8942、hit@10 0.9856 → 0.9910、genre_jaccard 0.5483 → 0.5223，详见 `docs/推荐评估.md` §9；③ `tests/test_api.py` 新增 4 个用例、`tests/test_modules.py` 新增 4 个用例 |
 | 2026-12-24 | v3.3 | ① 修复超大 `appid`（超出 SQLite INTEGER 范围，如 `/api/games/99999999999999999999`）在详情/评论口碑/评论样本/预测 4 条路由抛 `OverflowError` 返回 500 的问题，现统一返回 404 `游戏 <appid> 不存在`；② 统一响应类 `UTF8JSONResponse`：所有成功/错误响应 `Content-Type` 均为 `application/json; charset=utf-8`（中文不转义）；③ `tests/test_api.py` 新增 7 个用例（超大 appid 参数化 6 个 + 响应头编码 1 个） |
 | 2026-12-24 | v3.4 | `POST /api/recommend/preference` 增加参数冲突校验：`free_only=true` 且 `price_min>0` 返回 422（此前静默空结果）；偏好推荐实现优化（全库快照缓存 + 两阶段打分，warm p50 85.65 → 14.53 ms，56 组参数输出逐字节一致）；`tests/test_api.py` 新增 1 个用例、`tests/test_modules.py` 新增 3 个用例，测试 175 passed（当时值） |
-| 2026-12-24 | v3.5 | ① 修复 `GET /api/games` 的 `page` 极大时 `OFFSET` 超出 SQLite INTEGER 范围导致 500 `OverflowError` 的问题：超出总页数（或 `OFFSET` 越界）直接返回 200、`items=[]`、`total` 正确；② `min_price`/`max_price` 非有限值（`inf`）与偏好推荐 `price_min`/`price_max`/`min_positive_rate` 的 `inf`/`NaN` 统一 422；③ 偏好推荐 `tags` 非空但全为空白字符串返回 422（`tags=[]` 仍不过滤）；④ `GET /api/games` 的 `q/tag/developer/publisher` 含 NUL 字符返回 422（此前 LIKE 被 NUL 截断退化为全库）；⑤ `/api/analytics/reviews/games` 列表按 db 签名进程内缓存（warm p50 32.81 → 1.39 ms，返回不变）；⑥ `GET /api/games` 列表与 `GET /api/predict/{appid}` 新增结果缓存（按 db / 模型文件签名失效、有界、返回深拷贝，404 不缓存）：warm p50 `games` 18.36 → 2.96 ms、`predict` 17.26 → 3.91 ms（cold 不变）；⑦ `docs/API性能.md` 按最新重测重生成（15/19 条 warm p50 <5ms；8 并发 QPS 125.8、p95 17.65 ms；同文档第 5 条说明同日运行波动）；⑧ `tests/test_api.py` v3.5 累计新增 23 个用例（边界修复 15 + reviews/games 缓存 2 + games/predict 缓存 6），测试 **198 passed** |
+| 2026-12-24 | v3.5 | ① 修复 `GET /api/games` 的 `page` 极大时 `OFFSET` 超出 SQLite INTEGER 范围导致 500 `OverflowError` 的问题：超出总页数（或 `OFFSET` 越界）直接返回 200、`items=[]`、`total` 正确；② `min_price`/`max_price` 非有限值（`inf`）与偏好推荐 `price_min`/`price_max`/`min_positive_rate` 的 `inf`/`NaN` 统一 422；③ 偏好推荐 `tags` 非空但全为空白字符串返回 422（`tags=[]` 仍不过滤）；④ `GET /api/games` 的 `q/tag/developer/publisher` 含 NUL 字符返回 422（此前 LIKE 被 NUL 截断退化为全库）；⑤ `/api/analytics/reviews/games` 列表按 db 签名进程内缓存（warm p50 32.81 → 1.57 ms，返回不变）；⑥ `GET /api/games` 列表与 `GET /api/predict/{appid}` 新增结果缓存（按 db / 模型文件签名失效、有界、返回深拷贝，404 不缓存）：warm p50 `games` 18.36 → 2.42 ms、`predict` 17.26 → 3.37 ms（cold 不变）；⑦ `docs/API性能.md` 按最新重测重生成（18/19 条 warm p50 <5ms；8 并发 QPS 124.1、p95 16.52 ms；同文档第 5 条说明同日运行波动）；⑧ `/api/analytics/reviews` 与 `/api/analytics/reviews/samples` 新增结果缓存（按 db 签名 + appid（+n）缓存、有界、深拷贝，404 不缓存；warm p50 7.17 → 2.00 ms、6.53 → 1.43 ms）；⑨ `tests/test_api.py` v3.5 累计新增 27 个用例（边界修复 15 + reviews/games 缓存 2 + games/predict 缓存 6 + reviews 与 samples 缓存 3 + 缓存 key 归一化 1），测试 **202 passed** |

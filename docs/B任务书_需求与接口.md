@@ -16,9 +16,9 @@
 | 评论分析（VADER + TF-IDF 正/负词 + 长度分桶 + K=10 主题聚类 + VADER 一致率校验） | `scripts/analyze_reviews_baseline.py`、`scripts/review_quality_report.py` | 已跑，`review_summary` 100 行（`date='all'`）；VADER 严格一致率 0.7401 / 宽松 0.7521 |
 | 全部业务模块（市场指标 + 媒体评分/发行商集中度 / AI 披露与 DLC 结构 / 可解释相似推荐 / 可解释偏好推荐 / LightGBM 全特征 + 发售前双模型） | `src/analysis/`、`src/recommend/`、`src/model/` | 可用；分析接口服务端有缓存（warm <1ms） |
 | **19 条** FastAPI 路由（新增 `/api/analytics/ai`、`/api/analytics/reviews/samples`） | `src/api/main.py`（`version=0.3.0`） | 已冻结，`uvicorn src.api.main:app --port 8000` 可起；未匹配路由 404 / 方法不允许 405 / 未捕获异常 500 也走统一返回包 `{code,message,data}` |
-| 自动化测试 **198 条** | `tests/` | `python -m pytest tests -q` → **198 passed**（含真实 uvicorn e2e，约 40–50 秒） |
+| 自动化测试 **202 条** | `tests/` | `python -m pytest tests -q` → **202 passed**（含真实 uvicorn e2e，约 40–50 秒） |
 | 模型与指标 | `data/processed/model_positive_rate.joblib`、`model_pre_release.joblib`、`model_metrics.json`、`model_calibration.json` | 全特征 76 维：CV AUC 0.8137 / 留出 AUC 0.8247；发售前 90 维：CV AUC 0.8048 / 时间外 AUC 0.7882；概率校准（Brier/ECE/可靠性分箱）见 `model_calibration.json` 与 `docs/模型评估.md` §7 |
-| 市场/推荐评估产物 | `data/processed/market_v3.json`、`recommend_eval_v3.json`、`market_extra.json`、`recommend_eval.json` | 数据包内 `processed` 共 13 个运行产物（仓库 `data/processed/` 现有 18 JSON + 2 joblib，其中 5 个 `exp_*.json` 与 `api_bench.json`、`model_error_analysis.json` 不打包）；`market_v3.json` 为 `/api/analytics/ai` 的静态同源数据 |
+| 市场/推荐评估产物 | `data/processed/market_v3.json`、`recommend_eval_v3.json`、`market_extra.json`、`recommend_eval.json` | 数据包内 `processed` 共 13 个运行产物（仓库 `data/processed/` 现有 19 JSON + 2 joblib，其中 6 个 `exp_*.json` 与 `api_bench.json`、`model_error_analysis.json` 不打包）；`market_v3.json` 为 `/api/analytics/ai` 的静态同源数据 |
 | 数据包 | 工作区根目录 `B数据包_steam数据与模型_v3.zip` | **以 `_v3` 为准**；旧包已改名 `过时勿用_B数据包_steam数据与模型_v2.zip`、`过时勿用_B数据包_steam数据与模型_初版.zip`，不要再用；解压到仓库根覆盖 `data/` |
 | 文档包 | `docs/API文档.md`（v3.5）、`docs/模型评估.md`（含 §7 概率校准、§11–§15 实验、错误分析与回归/三档对照）、`docs/推荐评估.md`、`docs/评论数据质量.md`、`docs/实时性对比.md`、`docs/需求底稿.md`(v1.3)、`docs/接口契约.md`（v3.5）、`docs/B交接_评论与接口.md`、`docs/B联动清单_1224.md` | 已完成（接口实现以 `src/api/main.py` 为准） |
 | 新增脚本（A 侧，B 不需要跑，供查阅） | `scripts/analyze_market_v3.py`、`scripts/bench_market.py`、`scripts/eval_model_calibration.py`、`scripts/eval_recommend_quality.py` | 已跑通，产物见 `data/processed/` |
@@ -297,7 +297,7 @@ D:/anaconda3/python.exe scripts/validate.py --strict
 # 环境与产物自检（依赖 / 库行数 / 13 个运行产物 / 模型 76·90 维 / 19 条路由；期望全 PASS）
 D:/anaconda3/python.exe scripts/verify_env.py
 
-# 自动化测试（应 198 passed）
+# 自动化测试（应 202 passed）
 D:/anaconda3/python.exe -m pytest tests -q
 ```
 

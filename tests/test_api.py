@@ -1265,3 +1265,180 @@ def test_games_list_cache_bounded_eviction(monkeypatch):
         assert r2["page"] == 2
     finally:
         main_mod._GAMES_LIST_CACHE.clear()
+
+
+# ---------------------------------------------------------------- 第 6 轮：reviews / reviews/samples 结果缓存
+def test_reviews_detail_cache_hit_isolated_and_param_isolation():
+    import copy as _copy
+
+    import src.api.main as main_mod
+
+    main_mod._REVIEWS_DETAIL_CACHE.clear()
+    try:
+        a = _get_ok("/api/analytics/reviews?appid=105600")
+        assert len(main_mod._REVIEWS_DETAIL_CACHE) == 1
+        snapshot = _copy.deepcopy(a)
+        b = _get_ok("/api/analytics/reviews?appid=105600")
+        assert b == snapshot
+        assert len(main_mod._REVIEWS_DETAIL_CACHE) == 1
+
+        # 调用方修改返回体不得污染缓存
+        a["sentiment_distribution"]["positive"] = -1
+        a["topics"].append({"topic_id": -1})
+        a["top_keywords"].append({"keyword": "__mutated__", "count": -1})
+        a["length_distribution"][0]["reviews"] = -1
+        c = _get_ok("/api/analytics/reviews?appid=105600")
+        assert c == snapshot
+        assert c["sentiment_distribution"]["positive"] >= 0
+        assert len(main_mod._REVIEWS_DETAIL_CACHE) == 1
+
+        # 不同 appid 各自缓存
+        d = _get_ok("/api/analytics/reviews?appid=730")
+        assert d["appid"] == 730
+        assert len(main_mod._REVIEWS_DETAIL_CACHE) == 2
+
+        # 不存在的 appid 返回 404 且不写缓存（含超出 SQLite INTEGER 范围的 appid）
+        _assert_error(client.get("/api/analytics/reviews?appid=999999999"), 404, 404)
+        _assert_error(
+            client.get("/api/analytics/reviews?appid=99999999999999999999"), 404, 404
+        )
+        assert len(main_mod._REVIEWS_DETAIL_CACHE) == 2
+
+        # 缓存命中结果与清空缓存后的重新计算逐字段一致
+        main_mod._REVIEWS_DETAIL_CACHE.clear()
+        fresh = _get_ok("/api/analytics/reviews?appid=105600")
+        assert fresh == snapshot
+    finally:
+        main_mod._REVIEWS_DETAIL_CACHE.clear()
+
+
+def test_reviews_detail_cache_invalidated_when_db_changes(tmp_path, monkeypatch):
+    import os
+
+    import src.api.main as main_mod
+
+    db = tmp_path / "mini.db"
+    conn = sqlite3.connect(db)
+    conn.execute("CREATE TABLE games (appid INTEGER PRIMARY KEY, name TEXT)")
+    conn.execute(
+        """CREATE TABLE reviews (
+            appid INTEGER, review_id TEXT, voted_up INTEGER, review_text TEXT
+        )"""
+    )
+    conn.execute(
+        """CREATE TABLE review_summary (
+            appid INTEGER, date TEXT, review_count INTEGER, positive_rate REAL,
+            sentiment_score REAL, negative_keywords TEXT, positive_keywords TEXT,
+            topics TEXT
+        )"""
+    )
+    conn.execute("INSERT INTO games VALUES (1, 'Alpha')")
+    conn.execute("INSERT INTO reviews VALUES (1, 'r1', 1, 'good game')")
+    conn.execute("INSERT INTO reviews VALUES (1, 'r2', 0, 'bad')")
+    conn.execute(
+        "INSERT INTO review_summary VALUES (1, 'all', 2, 0.5, 0.1, NULL, NULL, NULL)"
+    )
+    conn.commit()
+    conn.close()
+
+    monkeypatch.setattr(main_mod, "DB_PATH", db)
+    main_mod._REVIEWS_DETAIL_CACHE.clear()
+    try:
+        first = _get_ok("/api/analytics/reviews?appid=1")
+        assert first["name"] == "Alpha"
+        assert first["sentiment_distribution"] == {"positive": 1, "negative": 1}
+        assert len(first["length_distribution"]) == 4
+        key1 = next(iter(main_mod._REVIEWS_DETAIL_CACHE))
+
+        conn = sqlite3.connect(db)
+        conn.execute("INSERT INTO reviews VALUES (1, 'r3', 1, 'very good')")
+        conn.commit()
+        conn.close()
+        st = db.stat()
+        os.utime(db, ns=(st.st_atime_ns, st.st_mtime_ns + 1_000_000_000))
+
+        second = _get_ok("/api/analytics/reviews?appid=1")
+        assert second["sentiment_distribution"] == {"positive": 2, "negative": 1}
+        new_key = next(k for k in main_mod._REVIEWS_DETAIL_CACHE if k != key1)
+        assert new_key != key1
+        assert main_mod._REVIEWS_DETAIL_CACHE[new_key]["sentiment_distribution"][
+            "positive"
+        ] == 2
+    finally:
+        main_mod._REVIEWS_DETAIL_CACHE.clear()
+
+
+def test_reviews_samples_cache_hit_isolated_and_param_isolation():
+    import copy as _copy
+
+    import src.api.main as main_mod
+
+    main_mod._REVIEWS_SAMPLES_CACHE.clear()
+    try:
+        a = _get_ok("/api/analytics/reviews/samples?appid=105600&n=3")
+        assert len(main_mod._REVIEWS_SAMPLES_CACHE) == 1
+        assert len(a["positive"]) <= 3 and len(a["negative"]) <= 3
+        snapshot = _copy.deepcopy(a)
+        b = _get_ok("/api/analytics/reviews/samples?appid=105600&n=3")
+        assert b == snapshot
+        assert len(main_mod._REVIEWS_SAMPLES_CACHE) == 1
+
+        # 调用方修改返回体不得污染缓存
+        a["positive"].append({"review_id": "__x__", "text": "__mutated__", "voted_up": True})
+        if a["negative"]:
+            a["negative"][0]["text"] = "__mutated__"
+        a["positive_total"] = -1
+        c = _get_ok("/api/analytics/reviews/samples?appid=105600&n=3")
+        assert c == snapshot
+        assert c["positive_total"] >= 0
+        assert len(main_mod._REVIEWS_SAMPLES_CACHE) == 1
+
+        # 不同 n 各自缓存；n 越界静默收敛（0→1，100→10）并复用已缓存条目
+        d = _get_ok("/api/analytics/reviews/samples?appid=105600&n=5")
+        assert len(d["positive"]) <= 5
+        assert len(main_mod._REVIEWS_SAMPLES_CACHE) == 2
+        _get_ok("/api/analytics/reviews/samples?appid=105600&n=0")
+        assert len(main_mod._REVIEWS_SAMPLES_CACHE) == 3
+        e = _get_ok("/api/analytics/reviews/samples?appid=105600&n=1")
+        assert len(main_mod._REVIEWS_SAMPLES_CACHE) == 3  # n=0 收敛到 1，命中同一条目
+        assert e == _get_ok("/api/analytics/reviews/samples?appid=105600&n=0")
+
+        # 不存在的 appid 返回 404 且不写缓存
+        _assert_error(client.get("/api/analytics/reviews/samples?appid=999999999"), 404, 404)
+        _assert_error(
+            client.get("/api/analytics/reviews/samples?appid=99999999999999999999"),
+            404,
+            404,
+        )
+        assert len(main_mod._REVIEWS_SAMPLES_CACHE) == 3
+
+        # 缓存命中结果与清空缓存后的重新计算逐字段一致
+        main_mod._REVIEWS_SAMPLES_CACHE.clear()
+        fresh = _get_ok("/api/analytics/reviews/samples?appid=105600&n=3")
+        assert fresh == snapshot
+    finally:
+        main_mod._REVIEWS_SAMPLES_CACHE.clear()
+
+
+def test_reviews_and_samples_cache_key_normalization():
+    import src.api.main as main_mod
+
+    main_mod._REVIEWS_DETAIL_CACHE.clear()
+    main_mod._REVIEWS_SAMPLES_CACHE.clear()
+    try:
+        # n 越界静默收敛到 1–10：n=0 与 n=1、n=100 与 n=10 共用同一缓存 key
+        _get_ok("/api/analytics/reviews/samples?appid=105600&n=0")
+        assert len(main_mod._REVIEWS_SAMPLES_CACHE) == 1
+        _get_ok("/api/analytics/reviews/samples?appid=105600&n=1")
+        assert len(main_mod._REVIEWS_SAMPLES_CACHE) == 1
+        _get_ok("/api/analytics/reviews/samples?appid=105600&n=100")
+        assert len(main_mod._REVIEWS_SAMPLES_CACHE) == 2
+        _get_ok("/api/analytics/reviews/samples?appid=105600&n=10")
+        assert len(main_mod._REVIEWS_SAMPLES_CACHE) == 2
+        # 重复请求不新增条目
+        _get_ok("/api/analytics/reviews?appid=105600")
+        _get_ok("/api/analytics/reviews?appid=105600")
+        assert len(main_mod._REVIEWS_DETAIL_CACHE) == 1
+    finally:
+        main_mod._REVIEWS_DETAIL_CACHE.clear()
+        main_mod._REVIEWS_SAMPLES_CACHE.clear()
