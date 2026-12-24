@@ -1,8 +1,9 @@
 # Steam 项目 — 代码协作与合并规范
 
-> 版本：v1.0 ｜ 日期：2026-12-23 ｜ 适用：A（数据/算法/接口）、B（页面/部署/测试）
-> 配套文档：`Steam项目_总计划.md`
+> 版本：v1.1 ｜ 日期：2026-12-24 ｜ 适用：A（数据/算法/接口）、B（页面/部署/测试）
+> 配套文档：`Steam项目_总计划.md`、`docs/README.md`
 > 原则：**统一仓库、各自分支、每晚 PR 合并、文件所有权分开；不互相传 zip 覆盖。**
+> v1.1 说明：按 v3 仓库现状核对目录骨架、脚本/测试清单、测试命令与数据包引用。
 
 ## 1. 第一次准备
 
@@ -24,16 +25,19 @@ git config user.email "a@example.com"
 ```
 steam-analytics/
 ├─ data/ raw/ processed/ steam.db
-├─ scripts/ collect_dataset.py collect_reviews_dataset.py etl.py validate.py
+├─ scripts/ collect_dataset.py collect_reviews_dataset.py etl.py validate.py schema.sql
+│           analyze_reviews_baseline.py review_topics.py merge_review_topics.py
+│           review_quality_report.py compare_live_vs_snapshot.py analyze_market_v3.py
+│           bench_market.py eval_recommend.py eval_recommend_quality.py eval_model_calibration.py
 ├─ src/
-│  ├─ analysis/  市场指标、reviews.py
-│  ├─ recommend/ 相似推荐、偏好推荐
-│  ├─ model/     特征、训练、评测
-│  ├─ api/       FastAPI 路由
-│  └─ web/       看板页面
-├─ tests/ test_api.py test_data_quality.py e2e/
+│  ├─ analysis/  market.py（市场指标）
+│  ├─ recommend/ similar.py（相似推荐）、preference.py（偏好推荐）
+│  ├─ model/     features.py（特征）、train.py（训练）、predict.py（预测）
+│  ├─ api/       main.py（FastAPI 入口与全部 19 条路由）
+│  └─ web/       看板页面（B 负责；v3 仓库尚未合入，当前无此目录）
+├─ tests/ test_api.py test_modules.py test_data_quality.py test_validate.py e2e/test_e2e.py
 ├─ docs/
-├─ deploy/
+├─ deploy/       （当前仅 .gitkeep，Docker 配置待补）
 ├─ requirements.txt README.md
 ```
 
@@ -52,6 +56,10 @@ data/processed/
 *.db
 *.sqlite
 node_modules/
+.pytest_cache/
+.DS_Store
+.tmp*/
+docs/internal/
 ```
 
 ### 1.4 `.gitattributes`
@@ -84,13 +92,13 @@ node_modules/
 
 | 目录/文件 | 负责人 | 说明 |
 |---|---|---|
-| `scripts/` | A | 采集、清洗、校验脚本 |
-| `src/api/` | A | 全部 FastAPI 路由、schema、入口 |
+| `scripts/` | A | 采集、清洗、校验、市场/评论分析、模型/推荐评估脚本 |
+| `src/api/` | A | 全部 FastAPI 路由、schema、入口（`main.py`） |
 | `src/recommend/`、`src/model/` | A | 推荐与模型 |
-| `src/analysis/`（市场指标） | A | 市场分析 SQL/函数 |
-| `src/analysis/reviews.py` | B | 评论情感与差评主题 |
-| `src/web/` | B | 4 页看板、API 封装 |
-| `tests/` | B | 接口测试、UI 自动化、数据质量测试 |
+| `src/analysis/`（市场指标） | A | 市场分析 SQL/函数（当前仅 `market.py`） |
+| 评论分析脚本 | B 口径、A 落地 | v3 实际位于 `scripts/analyze_reviews_baseline.py`、`review_topics.py`、`merge_review_topics.py`、`review_quality_report.py`（`src/analysis/reviews.py` 为规划名，当前不存在） |
+| `src/web/` | B | 4 页看板、API 封装（v3 仓库尚未合入） |
+| `tests/` | B | 接口测试、UI 自动化、数据质量测试（v3 现状：pytest 后端自动化 138 passed，无 UI 自动化） |
 | `deploy/` | B | docker-compose、README 部署部分 |
 | `docs/` | B 主，A 补技术章节 | 各自新建文件，不互相改 |
 | `src/api/main.py`、`schemas.py` | A | 公共入口，B 需要改先提需求 |
@@ -154,7 +162,7 @@ PR 描述模板：
 - 采集脚本 + 字段解析
 
 ## 怎么验证
-- python scripts/collect_dataset.py --limit 5000
+- D:/anaconda3/python.exe scripts/collect_dataset.py --limit 5000
 
 ## 影响谁
 - 无，仅新增 scripts/
@@ -185,7 +193,11 @@ git pull origin main
 ```bash
 # 后端（仓库根目录执行）
 D:/anaconda3/python.exe -m uvicorn src.api.main:app --port 8000
-# 看板（Vue3，B 负责；目录与命令以 frontend/package.json 为准，通常为 npm run dev）
+# 自动化测试（当前 138 passed，含真实 uvicorn e2e）
+D:/anaconda3/python.exe -m pytest tests -q
+# 数据质量校验（30 项，应输出 warnings=0）
+D:/anaconda3/python.exe scripts/validate.py
+# 看板（Vue3，B 负责；当前仓库尚无 frontend/ 目录，合入后目录与命令以 package.json 为准，通常为 npm run dev）
 cd frontend && npm run dev
 ```
 
@@ -213,7 +225,7 @@ VS Code 打开冲突文件，点 `Accept Current` / `Accept Incoming` / `Accept 
 1. **文件所有权**：按第 2.2 节执行，不跨目录改。
 2. **公共文件指定人改**：`main.py`、`schemas.py` 归 A；`requirements.txt`、`README.md` 归 B。
 3. **不要让 AI 各自生成整套项目**：先从 `main` 拉同一骨架，AI 只生成自己负责的单个模块，粘贴到对应目录；不要让 AI 重建整个目录结构。
-4. **数据不入 Git**：`steam.db`、`data/raw` 放共享网盘；A 每天 20:30 更新一次，B 下载到 `data/`，或 B 运行 A 的 `etl.py` 重新生成。
+4. **数据不入 Git**：`steam.db`、`data/raw` 不进 Git；以数据包 `B数据包_steam数据与模型_v3.zip`（工作区根，旧 `_v2` 与无后缀包已过时）或共享网盘分发，B 下载到 `data/`，或本地运行 `etl.py --rebuild` 后按 README 重跑评论/主题/市场脚本重新生成。
 5. **小步提交、先 pull 再 push**：每次提交只做一件事，不要攒到周日一次合并。
 
 ## 7. 数据与配置同步
@@ -221,8 +233,8 @@ VS Code 打开冲突文件，点 `Accept Current` / `Accept Incoming` / `Accept 
 | 内容 | 是否入 Git | 同步方式 |
 |---|---|---|
 | 代码、文档、测试 | 是 | Git + PR |
-| `data/raw/`、`data/processed/` | 否 | 共享网盘 / 微信群文件 |
-| `steam.db` | 否 | A 每天 20:30 更新到共享盘，B 下载 |
+| `data/raw/`、`data/processed/` | 否 | 数据包 `B数据包_steam数据与模型_v3.zip`（旧包已过时）/ 共享网盘 / 运行脚本本地生成 |
+| `steam.db` | 否 | 同上（数据包 v3 内含 `data/steam.db`）；A 更新后同步，B 下载 |
 | `.env`、API Key | 否 | 各自本地配置，提供 `.env.example` |
 | `requirements.txt` | 是 | B 统一合并，A 提新增依赖 |
 
@@ -281,3 +293,10 @@ git revert <commit-id>
 | 20:30 | 开 PR、互相 review、合并；合并后 pull + smoke test |
 | 21:00 | A 更新共享盘 `steam.db`；B 更新文档/看板 |
 | 22:00 | 记录当天完成项和阻塞项 |
+
+## 11. 变更记录
+
+| 版本 | 日期 | 变更 |
+|---|---|---|
+| v1.0 | 2026-12-23 | 初版：分支、PR、冲突处理、文件所有权、数据不入库 |
+| v1.1 | 2026-12-24 | 按 v3 仓库现状核对：目录骨架与脚本/测试清单、`pytest tests -q`（138 passed）与 `validate.py`（30 项）命令、数据包 `B数据包_steam数据与模型_v3.zip`、`src/web/` 与 `frontend/` 当前不存在、`.gitignore` 补齐 |

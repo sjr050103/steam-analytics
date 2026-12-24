@@ -1,7 +1,8 @@
 # Steam 游戏市场分析与智能推荐系统 — 项目总计划
 
-> 版本：v1.2 ｜ 日期：2026-12-23 ｜ 成员：A（数据/算法/接口）、B（页面/部署/测试）
+> 版本：v1.3 ｜ 日期：2026-12-24 ｜ 成员：A（数据/算法/接口）、B（页面/部署/测试）
 > 用途：内部工作底稿，用于对齐流程、分工与时间；不是最终报告。最终先交代码和 PPT，报告周日后再补。
+> v1.3 说明：按实际交付状态核对了关键事实（数据规模、表结构、路由数、测试/校验、数据包）；下方排期与分工等历史规划内容保留原样。
 
 ## 1. 项目基本信息
 
@@ -11,9 +12,10 @@
 | 目标 | 课程与简历兼顾；课程五步流程完整，保留推荐、模型、部署亮点 |
 | 交付 | 代码 + PPT，周日 18:00 前提交；报告可推迟几天 |
 | 时间 | 周三晚起步，周四至周日每人每天 4–6 小时 |
-| 数据 | SteamSpy 5,000 款游戏 + 20–30 款游戏评论（约 1.5–3 万条，英文） |
-| 功能 | 市场看板、相似推荐、偏好推荐、好评率预测、评论口碑与差评主题 |
-| 技术 | Python + SQLite/DuckDB + FastAPI + Docker；前端 Vue3 + ECharts（B 负责，A 不参与页面） |
+| 数据 | 游戏：FronkonGames 官方 `games.csv`（2026-12-20 快照）前 **5,000** 款（`games` 31 列 = 基础 18 列 + v2 8 列 + v3 5 列扩展；`game_tags` 95,130 条 / 462 个标签）；评论：everyinfra 英文评论 **100 款 × 500 条 = 50,000 条**（`seed=42`）；SteamSpy 实时抓取仅用于时效性对比 |
+| 功能 | 市场看板、相似推荐、偏好推荐、好评率预测（全特征 + 发售前双模型）、评论口碑与差评主题 |
+| 技术 | Python + SQLite + FastAPI + pytest；前端 Vue3 + ECharts（B 负责，A 不参与页面）；`deploy/` 已预留（当前仅 `.gitkeep`，未落地 Docker） |
+| 数据包 | `B数据包_steam数据与模型_v3.zip`（工作区根；旧 `_v2` 与无后缀包已过时） |
 | 演示 | 本地启动 |
 | 不做 | 登录权限、实时链路、协同过滤主链路、本地大模型、多模型对比 |
 
@@ -46,13 +48,13 @@
 
 | 模块 | A（数据/算法/接口） | B（页面/部署/测试） |
 |---|---|---|
-| 数据采集 | SteamSpy 5k + 评论 20–30 款 | — |
+| 数据采集 | 游戏 5k（官方快照）+ 评论 100 款 × 500 条 | — |
 | 清洗入库 | ETL、数据字典、建 `reviews` 表 | 确认评论表字段 |
 | 市场指标 | 标签、价格、口碑、游玩时长 SQL | — |
-| 评论分析 | 提供评论表与 baseline 脚本 | 情感 + TF-IDF 差评主题 + `review_summary` 表 |
+| 评论分析 | 评论 baseline / 差评主题 / 质量报告脚本 | 情感 + TF-IDF 差评主题 + `review_summary` 表口径 |
 | 推荐 | 相似推荐 + 偏好推荐 + 推荐理由 | — |
-| 模型 | LightGBM 好评率预测 + 评测 | — |
-| 接口 | FastAPI 全部接口 + 契约 | 前端 API 封装 + 接口测试 |
+| 模型 | LightGBM 双模型（全特征 76 维 + 发售前 90 维）+ 评测 | — |
+| 接口 | FastAPI 19 条路由 + 契约（统一返回包 + 404/405/500 错误包） | 前端 API 封装 + 接口测试 |
 | 页面 | 接口联调支持，不写页面 | 4 页看板（Vue3 + ECharts） |
 | 部署 | 后端 Dockerfile | docker-compose、README |
 | 测试 | 数据质量脚本、接口自测 | 功能用例、UI 自动化 |
@@ -65,6 +67,7 @@
 - **A**：`scripts/`、`src/api/`、`src/analysis/`（市场指标）、`src/recommend/`、`src/model/`
 - **B**：`src/web/`、`src/analysis/reviews.py`、`tests/`、`deploy/`、`docs/`、PPT
 - **公共文件**：`requirements.txt`、`README.md` 由 B 统一改，A 提需求。
+- **v1.3 现状**：`src/analysis/` 当前仅 `market.py`，评论分析实际落在 `scripts/analyze_reviews_baseline.py`、`review_topics.py`、`merge_review_topics.py`、`review_quality_report.py`；`src/web/` 当前仓库尚无（B 页面未合入）；`tests/` 现有 `test_api.py`、`test_modules.py`、`test_data_quality.py`、`test_validate.py`、`e2e/test_e2e.py`。
 
 ## 4. 推进时间安排
 
@@ -88,24 +91,36 @@
 
 | 表 | 主要字段 | 产出方 |
 |---|---|---|
-| `games` | appid PK, name, developer, publisher, positive, negative, positive_rate, owners_min, owners_max, owners_mid, price, initialprice, discount, average_forever, median_forever, ccu, genres, release_year | A |
-| `game_tags` | appid, tag | A |
-| `reviews` | review_id PK, appid, steamid, voted_up, timestamp, playtime_forever, review_text | A |
-| `review_summary` | appid, date, review_count, positive_rate, sentiment_score, negative_keywords | B |
+| `games` | 共 31 列。基础 18 列：appid PK, name, developer, publisher, positive, negative, positive_rate, owners_min, owners_max, owners_mid, price, initial_price, discount, average_forever, median_forever, ccu, genres, release_year；v2 8 列：metacritic, achievements, windows, mac, linux, categories, languages_count, required_age；v3 5 列：about_the_game, website, dlc_count, uses_ai, ai_disclosure | A |
+| `game_tags` | appid, tag, tag_count（95,130 行 / 462 个标签；`tag_count` 目前全为 1） | A |
+| `reviews` | review_id PK, appid, steamid, voted_up, timestamp, playtime_forever, review_text（50,000 条 / 100 款；`steamid`、`timestamp`、`playtime_forever` 为空占位 0，原始数据无时间戳/游玩时长/steamid） | A |
+| `review_summary` | appid, date, review_count, positive_rate, sentiment_score, negative_keywords, positive_keywords, topics（100 行，`date='all'`） | B |
 
-**口径**：好评率 = positive/(positive+negative)，无评论记空；owners 取区间中值；price 为美分除以 100；评论按 `review_id` 去重，timestamp 转日期；预测特征不含 positive/negative。
+**口径**：好评率 = positive/(positive+negative)，无评论记空；owners 取区间中值；price 为美分除以 100；评论按 `review_id` 去重（`ev_{appid}_{文本哈希}`）；预测特征不含 positive/negative/positive_rate。
 
-### 5.2 接口清单（统一返回 `{code, message, data}`）
+### 5.2 接口清单（19 条路由，服务版本 0.3.0；统一返回 `{code, message, data}`，统一错误包 404/405/500）
 
-- `GET /api/games?q=&tag=&min_price=&max_price=&min_score=&page=1`
+- `GET /api/health`
+- `GET /api/games?q=&tag=&developer=&publisher=&uses_ai=&has_dlc=&min_metacritic=&min_price=&max_price=&min_score=&sort=&page=&page_size=`
 - `GET /api/games/{appid}`
 - `GET /api/recommend/similar/{appid}?top=10`
 - `POST /api/recommend/preference`
 - `GET /api/analytics/overview`
 - `GET /api/analytics/tags`
 - `GET /api/analytics/price`
+- `GET /api/analytics/year`
+- `GET /api/analytics/genre`
+- `GET /api/analytics/positive-rate`
+- `GET /api/analytics/top-games`
+- `GET /api/analytics/metacritic`
+- `GET /api/analytics/publishers`
+- `GET /api/analytics/ai`
 - `GET /api/analytics/reviews?appid=`
+- `GET /api/analytics/reviews/games`
+- `GET /api/analytics/reviews/samples`
 - `GET /api/predict/{appid}`
+
+（完整参数、响应示例与错误码见 `docs/API文档.md` v3.0 与 `docs/接口契约.md` v3.0。）
 
 ### 5.3 交接点
 
@@ -120,6 +135,13 @@
 - 偏好推荐按条件返回 Top20；4 页本地可打开，3 条核心流程走通。
 - 模型有 5 折 AUC/F1；评论页能显示情感分布和差评关键词。
 - 周日 18:00 前提交代码和 PPT。
+
+**v1.3 实际达成核对**（`pytest tests -q` → 138 passed；`scripts/validate.py` → 30 项 PASS、warnings=0）：
+- 数据：`games` 5,000 行 / 31 列、`game_tags` 95,130 行、`reviews` 50,000 行（100 款 × 500 条）、`review_summary` 100 行。
+- 接口：19 条路由，版本 0.3.0，统一返回包 + 404/405/500 错误包。
+- 模型：全特征 76 维（5 折 CV AUC 0.8137 / 严格 holdout AUC 0.8247 / Brier 0.1437 / ECE 0.0373）；发售前 90 维（5 折 CV AUC 0.8048 / 时间外 ≤2022→≥2023 AUC 0.7882 / Brier 0.1623）。
+- 推荐：相似推荐（标签 Jaccard 等，`shared_tags`/`reason`）+ 偏好推荐（可解释 `reason`，文案用“玩家拥有”而非“销量”）。
+- 文档/数据包：需求底稿 v1.3、接口契约 v3.0、API 文档 v3.0、模型评估（含 §7 校准）、推荐评估、评论数据质量、实时性对比；数据包 `B数据包_steam数据与模型_v3.zip`。
 
 ## 7. 风险与降级
 
@@ -145,6 +167,7 @@
 | v1.0 | 2026-12-23 | 初版：确定流程、分工、排期、交接边界 |
 | v1.1 | 2026-12-23 | 评论分析归 B；接口全归 A；PPT 两人审；工时 A≈18h、B≈17h |
 | v1.2 | 2026-12-23 | 前端确定 Vue3 + ECharts，B 负责，A 不参与页面；B 工时调整为约 20h |
+| v1.3 | 2026-12-24 | 按实际交付核对关键事实：数据为官方快照 5,000 款（31 列：基础 18 + v2 8 + v3 5 扩展列）+ 评论 100 款 × 500 条（50,000 条）；接口 19 条路由（0.3.0）；测试 138 passed、validate 30 项 warnings=0；双模型 76/90 维及指标；数据包 v3；排期与分工历史内容未改 |
 
 ## 10. 下一步
 
