@@ -236,9 +236,9 @@ const metacriticOption = computed(() => {
           position: 'top',
           formatter: (p) => `${pct(rows[p.dataIndex].avg_positive_rate, 1)}\nn=${rows[p.dataIndex].n}`,
           color: palette.ink,
-          fontSize: 10,
+          fontSize: 11,
           fontFamily: 'monospace',
-          lineHeight: 12,
+          lineHeight: 13,
         },
       },
     ],
@@ -261,7 +261,7 @@ const publishersOption = computed(() => {
     yAxis: {
       type: 'category',
       data: rows.map((r) => r.publisher),
-      ...axisStyle({ axisLabel: { color: palette.ink, fontSize: 10 } }),
+      ...axisStyle({ axisLabel: { color: palette.ink, fontSize: 11 } }),
     },
     series: [
       {
@@ -269,7 +269,7 @@ const publishersOption = computed(() => {
         barWidth: 10,
         data: rows.map((r) => Math.round(r.share * 1000) / 10),
         itemStyle: { borderRadius: [0, 3, 3, 0], color: 'rgba(167, 139, 250, 0.85)' },
-        label: { show: true, position: 'right', formatter: (p) => `${p.value}%`, color: palette.dim, fontSize: 10, fontFamily: 'monospace' },
+        label: { show: true, position: 'right', formatter: (p) => `${p.value}%`, color: palette.dim, fontSize: 11, fontFamily: 'monospace' },
       },
     ],
   }
@@ -322,7 +322,7 @@ const aiYearOption = computed(() => {
     textStyle: baseTextStyle,
     grid: { ...baseGrid, top: 48, bottom: 4 },
     // 图例居中偏左，避免与右 y 轴名「披露率」在右上角重叠
-    legend: { data: ['当年游戏数', '披露率'], top: 0, left: 'center', textStyle: { color: palette.dim, fontSize: 11 } },
+    legend: { data: ['当年游戏数', '披露率'], top: 0, left: 'center', textStyle: { color: palette.dim, fontSize: 12 } },
     tooltip: {
       ...tooltipStyle('axis'),
       formatter: (p) => {
@@ -330,7 +330,7 @@ const aiYearOption = computed(() => {
         return `<b>${r.year} 年</b><br/>游戏 ${num(r.games)} 款 · 披露 ${r.disclosed} 款<br/>披露率 ${pct(r.share, 2)}`
       },
     },
-    xAxis: { type: 'category', data: rows.map((r) => r.year), axisLabel: { color: palette.dim, fontSize: 10 }, ...axisStyle() },
+    xAxis: { type: 'category', data: rows.map((r) => r.year), axisLabel: { color: palette.dim, fontSize: 11 }, ...axisStyle() },
     yAxis: [
       { type: 'value', name: '款', nameTextStyle: { color: palette.dim, padding: [0, 0, 0, -20] }, ...axisStyle() },
       {
@@ -364,7 +364,7 @@ const aiYearOption = computed(() => {
           distance: 4,
           formatter: (p) => (p.value > 0 ? pct(p.value, 1) : ''),
           color: palette.amber,
-          fontSize: 9,
+          fontSize: 10,
           fontFamily: 'monospace',
         },
       },
@@ -403,7 +403,7 @@ const tagOption = computed(() => {
     yAxis: {
       type: 'category',
       data: rows.map((r) => r.tag),
-      ...axisStyle({ axisLabel: { color: palette.ink, fontSize: 11, width: 110, overflow: 'truncate' } }),
+      ...axisStyle({ axisLabel: { color: palette.ink, fontSize: 12, width: 110, overflow: 'truncate' } }),
     },
     series: [
       {
@@ -427,7 +427,7 @@ const tagOption = computed(() => {
           distance: 4,
           formatter: (p) => pct(rows[p.dataIndex].avg_positive_rate, 0),
           color: palette.amber,
-          fontSize: 9,
+          fontSize: 10,
           fontFamily: 'monospace',
         },
       },
@@ -453,7 +453,7 @@ const rateOption = computed(() => ({
           opacity: 0.9,
         },
       })),
-      label: { show: true, position: 'top', color: palette.ink, fontFamily: 'monospace', fontSize: 10 },
+      label: { show: true, position: 'top', color: palette.ink, fontFamily: 'monospace', fontSize: 11 },
     },
   ],
 }))
@@ -464,7 +464,7 @@ const priceOption = computed(() => {
     textStyle: baseTextStyle,
     // top 48 + 图例居中：右 y 轴名「好评率」在右上角，图例再放 right:0 会和它叠字
     grid: { ...baseGrid, top: 48 },
-    legend: { data: ['游戏数', '平均好评率'], top: 0, left: 'center', textStyle: { color: palette.dim, fontSize: 11 } },
+    legend: { data: ['游戏数', '平均好评率'], top: 0, left: 'center', textStyle: { color: palette.dim, fontSize: 12 } },
     tooltip: { ...tooltipStyle('axis') },
     xAxis: { type: 'category', data: rows.map((r) => r.band), ...axisStyle() },
     yAxis: [
@@ -502,7 +502,7 @@ const priceOption = computed(() => {
           distance: 4,
           formatter: (p) => (p.value === null || p.value === undefined ? '' : `${(p.value * 100).toFixed(1)}%`),
           color: palette.amber,
-          fontSize: 9,
+          fontSize: 10,
           fontFamily: 'monospace',
         },
       },
@@ -520,7 +520,7 @@ const genreOption = computed(() => {
     yAxis: {
       type: 'category',
       data: rows.map((r) => r.genre),
-      ...axisStyle({ axisLabel: { color: palette.ink, fontSize: 11 } }),
+      ...axisStyle({ axisLabel: { color: palette.ink, fontSize: 12 } }),
     },
     series: [
       {
@@ -528,7 +528,7 @@ const genreOption = computed(() => {
         data: rows.map((r) => r.games),
         barWidth: 10,
         itemStyle: { borderRadius: [0, 3, 3, 0], color: 'rgba(167, 139, 250, 0.85)' },
-        label: { show: true, position: 'right', color: palette.dim, fontSize: 10, fontFamily: 'monospace' },
+        label: { show: true, position: 'right', color: palette.dim, fontSize: 11, fontFamily: 'monospace' },
       },
     ],
   }
@@ -540,9 +540,9 @@ const yearOption = computed(() => {
     textStyle: baseTextStyle,
     // 同价格带图：图例居中，避开右上角 y 轴名「好评率」
     grid: { ...baseGrid, top: 48 },
-    legend: { data: ['游戏数', '平均好评率'], top: 0, left: 'center', textStyle: { color: palette.dim, fontSize: 11 } },
+    legend: { data: ['游戏数', '平均好评率'], top: 0, left: 'center', textStyle: { color: palette.dim, fontSize: 12 } },
     tooltip: { ...tooltipStyle('axis') },
-    xAxis: { type: 'category', data: rows.map((r) => r.year), axisLabel: { color: palette.dim, fontSize: 10 }, ...axisStyle() },
+    xAxis: { type: 'category', data: rows.map((r) => r.year), axisLabel: { color: palette.dim, fontSize: 11 }, ...axisStyle() },
     yAxis: [
       { type: 'value', name: '款', nameTextStyle: { color: palette.dim, padding: [0, 0, 0, -20] }, ...axisStyle() },
       {
@@ -635,9 +635,9 @@ onMounted(load)
   margin-bottom: 12px;
 }
 .kpi { padding: 12px 14px; }
-.kpi-label { font-size: 12px; color: var(--ink-dim); letter-spacing: 0.03em; }
-.kpi-value { font-size: 22px; font-weight: 600; color: var(--ink); line-height: 1.35; margin: 2px 0; }
-.kpi-hint { font-size: 11px; color: var(--ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi-label { font-size: 13px; color: var(--ink-dim); letter-spacing: 0.03em; }
+.kpi-value { font-size: 24px; font-weight: 600; color: var(--ink); line-height: 1.35; margin: 2px 0; }
+.kpi-hint { font-size: 12px; color: var(--ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .grid {
   display: grid;
@@ -654,26 +654,26 @@ onMounted(load)
   gap: 8px;
   padding: 5px 0;
   border-bottom: 1px dashed var(--line);
-  font-size: 12px;
+  font-size: 13px;
 }
 .rank-list li:last-child { border-bottom: none; }
-.rank-idx { color: var(--ink-faint); font-size: 10px; width: 20px; flex: none; }
+.rank-idx { color: var(--ink-faint); font-size: 11px; width: 20px; flex: none; }
 .rank-name { color: var(--ink); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rank-name:hover { color: var(--cyan); text-decoration: none; }
-.rank-meta { color: var(--amber); font-size: 11px; flex: none; }
+.rank-meta { color: var(--amber); font-size: 12px; flex: none; }
 
 .section-head { display: flex; justify-content: space-between; align-items: baseline; margin: 22px 0 10px; gap: 10px; flex-wrap: wrap; }
-.section-head h2 { font-size: 17px; margin: 0; font-weight: 600; }
-.section-head .faint { font-size: 12px; }
+.section-head h2 { font-size: 18px; margin: 0; font-weight: 600; }
+.section-head .faint { font-size: 13px; }
 .mc-kpis { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-bottom: 6px; }
-.mc-kpi { display: inline-flex; align-items: baseline; gap: 6px; font-size: 11px; color: var(--ink-dim); }
-.mc-kpi b { color: var(--ink); font-size: 15px; font-weight: 600; }
-.mini-note { font-size: 11px; color: var(--ink-faint); line-height: 1.6; margin-top: 6px; }
+.mc-kpi { display: inline-flex; align-items: baseline; gap: 6px; font-size: 12px; color: var(--ink-dim); }
+.mc-kpi b { color: var(--ink); font-size: 16px; font-weight: 600; }
+.mini-note { font-size: 12px; color: var(--ink-faint); line-height: 1.6; margin-top: 6px; }
 .mini-note b { color: var(--amber); font-weight: 500; }
 .divergence { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; }
-.div-title { font-size: 12px; color: var(--ink-dim); margin-bottom: 4px; }
-.div-title .faint { font-size: 10px; }
-.div-row { display: flex; align-items: baseline; gap: 10px; padding: 3px 0; font-size: 12px; }
+.div-title { font-size: 13px; color: var(--ink-dim); margin-bottom: 4px; }
+.div-title .faint { font-size: 11px; }
+.div-row { display: flex; align-items: baseline; gap: 10px; padding: 3px 0; font-size: 13px; }
 .div-name { flex: 1; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .div-name:hover { color: var(--cyan); text-decoration: none; }
 

@@ -344,7 +344,7 @@ const sentimentOption = computed(() => {
       ...tooltipStyle('item'),
       formatter: (p) => `<b>${p.name}</b><br/>${compact(p.value)} 条（${p.percent}%）`,
     },
-    legend: { bottom: 0, textStyle: { color: palette.dim, fontSize: 11 }, itemWidth: 10, itemHeight: 10 },
+    legend: { bottom: 0, textStyle: { color: palette.dim, fontSize: 12 }, itemWidth: 10, itemHeight: 10 },
     series: [
       {
         type: 'pie',
@@ -366,15 +366,17 @@ const lengthOption = computed(() => {
   const rows = review.value?.length_distribution || []
   return {
     textStyle: baseTextStyle,
-    grid: { ...baseGrid, top: 30 },
-    legend: { data: ['评论条数', '该档抽样好评率'], right: 0, top: 0, textStyle: { color: palette.dim, fontSize: 11 } },
+    // top 48 + 图例居中：右 y 轴名「好评率」在右上角，图例放 right:0 会和它叠字
+    grid: { ...baseGrid, top: 48 },
+    legend: { data: ['评论条数', '该档抽样好评率'], top: 0, left: 'center', textStyle: { color: palette.dim, fontSize: 12 } },
     tooltip: { ...tooltipStyle('axis') },
     xAxis: { type: 'category', data: rows.map((r) => r.bucket), ...axisStyle() },
     yAxis: [
-      { type: 'value', name: '条', nameTextStyle: { color: palette.dim }, ...axisStyle() },
+      { type: 'value', name: '条', nameTextStyle: { color: palette.dim, padding: [0, 0, 0, -20] }, ...axisStyle() },
       {
         type: 'value',
         name: '好评率',
+        nameTextStyle: { color: palette.dim },
         min: 0.5,
         max: 1,
         axisLabel: { color: palette.dim, formatter: (v) => `${Math.round(v * 100)}%` },
@@ -388,7 +390,7 @@ const lengthOption = computed(() => {
         barWidth: '38%',
         data: rows.map((r) => r.reviews),
         itemStyle: { borderRadius: [3, 3, 0, 0], color: 'rgba(91, 200, 245, 0.72)' },
-        label: { show: true, position: 'top', color: palette.ink, fontSize: 10, fontFamily: 'monospace' },
+        label: { show: true, position: 'top', color: palette.ink, fontSize: 11, fontFamily: 'monospace' },
       },
       {
         name: '该档抽样好评率',
@@ -402,7 +404,7 @@ const lengthOption = computed(() => {
           show: true,
           formatter: (p) => (p.value === null || p.value === undefined ? '' : `${(p.value * 100).toFixed(1)}%`),
           color: palette.amber,
-          fontSize: 9,
+          fontSize: 10,
           fontFamily: 'monospace',
         },
       },
@@ -426,7 +428,7 @@ const topicsOption = computed(() => {
     yAxis: {
       type: 'category',
       data: rows.map((r) => r.name),
-      ...axisStyle({ axisLabel: { color: palette.ink, fontSize: 11 } }),
+      ...axisStyle({ axisLabel: { color: palette.ink, fontSize: 12 } }),
     },
     series: [
       {
@@ -444,7 +446,7 @@ const topicsOption = computed(() => {
             ],
           },
         },
-        label: { show: true, position: 'right', formatter: (p) => `${p.value}%`, color: palette.dim, fontSize: 10, fontFamily: 'monospace' },
+        label: { show: true, position: 'right', formatter: (p) => `${p.value}%`, color: palette.dim, fontSize: 11, fontFamily: 'monospace' },
       },
     ],
   }
@@ -463,7 +465,7 @@ const importanceOption = computed(() => {
     yAxis: {
       type: 'category',
       data: rows.map((r) => r.feature),
-      ...axisStyle({ axisLabel: { color: palette.ink, fontSize: 11 } }),
+      ...axisStyle({ axisLabel: { color: palette.ink, fontSize: 12 } }),
     },
     series: [
       {
@@ -481,7 +483,7 @@ const importanceOption = computed(() => {
             ],
           },
         },
-        label: { show: true, position: 'right', formatter: (p) => Number(p.value).toFixed(3), color: palette.dim, fontSize: 10, fontFamily: 'monospace' },
+        label: { show: true, position: 'right', formatter: (p) => Number(p.value).toFixed(3), color: palette.dim, fontSize: 11, fontFamily: 'monospace' },
       },
     ],
   }
@@ -555,10 +557,10 @@ onMounted(async () => {
   margin-bottom: 12px;
 }
 .picker-label { display: flex; flex-direction: column; gap: 2px; }
-.picker-label .faint { font-size: 11px; }
+.picker-label .faint { font-size: 12px; }
 .picker-select { width: 420px; max-width: 100%; }
-.picker-meta { display: inline-flex; gap: 6px; align-items: baseline; font-size: 12px; margin-left: auto; flex-wrap: wrap; }
-.cyan-text { color: var(--cyan); font-size: 14px; }
+.picker-meta { display: inline-flex; gap: 6px; align-items: baseline; font-size: 13px; margin-left: auto; flex-wrap: wrap; }
+.cyan-text { color: var(--cyan); font-size: 15px; }
 
 .alert { margin-bottom: 12px; }
 .warn { color: var(--amber); font-weight: 500; }
@@ -572,9 +574,9 @@ onMounted(async () => {
 
 .block { padding: 18px 20px; }
 .block-head { margin-bottom: 12px; }
-.block-head h2 { font-size: 18px; margin: 2px 0 4px; font-weight: 600; }
-.block-head h2 small { font-size: 11px; color: var(--ink-faint); font-weight: 400; margin-left: 6px; }
-.block-desc { font-size: 12px; color: var(--ink-dim); margin: 0; }
+.block-head h2 { font-size: 19px; margin: 2px 0 4px; font-weight: 600; }
+.block-head h2 small { font-size: 12px; color: var(--ink-faint); font-weight: 400; margin-left: 6px; }
+.block-desc { font-size: 13px; color: var(--ink-dim); margin: 0; }
 
 .mini-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .mini {
@@ -586,25 +588,25 @@ onMounted(async () => {
 }
 .mini-grid .mini { margin-bottom: 0; }
 .mini-grid { margin-bottom: 10px; }
-.mini-cap { font-size: 12px; color: var(--ink-dim); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.mini-cap .faint { font-size: 10px; }
+.mini-cap { font-size: 13px; color: var(--ink-dim); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.mini-cap .faint { font-size: 11px; }
 .mini.full { margin-bottom: 10px; }
 
-.sent-nums { display: flex; align-items: baseline; gap: 6px; font-size: 12px; margin: 2px 0 0; }
+.sent-nums { display: flex; align-items: baseline; gap: 6px; font-size: 13px; margin: 2px 0 0; }
 .sent-nums .gain { color: var(--green); }
 .sent-nums .loss { color: var(--red); }
-.sent-total { margin-left: auto; font-size: 10px; }
+.sent-total { margin-left: auto; font-size: 11px; }
 
-.len-buckets { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11px; color: var(--ink-dim); margin: 4px 0 2px; }
+.len-buckets { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-dim); margin: 4px 0 2px; }
 .len-bucket b { color: var(--ink); font-weight: 500; }
 .len-bucket i { font-style: normal; margin-left: 4px; }
 
-.gauge { padding-top: 8px; }.gauge-value { font-size: 34px; font-weight: 700; line-height: 1.2; }
+.gauge { padding-top: 8px; }.gauge-value { font-size: 36px; font-weight: 700; line-height: 1.2; }
 .gauge-track { position: relative; height: 4px; border-radius: 2px; background: linear-gradient(90deg, rgba(242,112,106,.55), rgba(154,184,208,.3) 50%, rgba(111,208,140,.55)); margin: 10px 0 4px; }
 .gauge-mid { position: absolute; left: 50%; top: -3px; width: 1px; height: 10px; background: var(--line-strong); }
 .gauge-dot { position: absolute; top: -5px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--ink); border: 2px solid var(--cyan); box-sizing: border-box; }
-.gauge-scale { display: flex; justify-content: space-between; font-size: 10px; color: var(--ink-faint); }
-.gauge-note { font-size: 11px; margin-top: 8px; line-height: 1.5; }
+.gauge-scale { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-faint); }
+.gauge-note { font-size: 12px; margin-top: 8px; line-height: 1.5; }
 
 .kw-list { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 0 4px; }
 .kw-chip {
@@ -616,11 +618,11 @@ onMounted(async () => {
   border: 1px solid rgba(242, 112, 106, 0.35);
   background: rgba(242, 112, 106, 0.06);
   color: var(--ink);
-  font-size: 12px;
+  font-size: 13px;
 }
 .kw-chip.pos { border-color: rgba(111, 208, 140, 0.4); background: rgba(111, 208, 140, 0.06); }
 .kw-chip.pos .kw-idx { color: var(--green); }
-.kw-idx { font-size: 10px; color: var(--red); }
+.kw-idx { font-size: 11px; color: var(--red); }
 
 .trend-empty {
   display: flex;
@@ -631,12 +633,12 @@ onMounted(async () => {
   border-radius: 8px;
   margin-top: 6px;
 }
-.trend-icon { font-size: 24px; color: var(--ink-faint); font-family: var(--mono); line-height: 1; }
-.trend-title { font-weight: 600; font-size: 13px; }
-.trend-text { font-size: 11px; line-height: 1.6; }
+.trend-icon { font-size: 25px; color: var(--ink-faint); font-family: var(--mono); line-height: 1; }
+.trend-title { font-weight: 600; font-size: 14px; }
+.trend-text { font-size: 12px; line-height: 1.6; }
 
 .redline {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-faint);
   line-height: 1.7;
   border-top: 1px dashed var(--line);
@@ -647,23 +649,23 @@ onMounted(async () => {
 
 .pred-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
 .pred-card { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: rgba(10, 18, 27, 0.35); }
-.pred-tag { font-size: 12px; color: var(--ink-dim); margin-bottom: 2px; }
-.pred-tag .faint { font-size: 10px; }
-.pred-value { font-size: 34px; font-weight: 700; color: var(--cyan); line-height: 1.15; }
+.pred-tag { font-size: 13px; color: var(--ink-dim); margin-bottom: 2px; }
+.pred-tag .faint { font-size: 11px; }
+.pred-value { font-size: 36px; font-weight: 700; color: var(--cyan); line-height: 1.15; }
 .pred-value.pre { color: var(--amber); }
-.pred-cap { font-size: 11px; color: var(--ink-faint); margin-bottom: 6px; }
-.pred-threshold { font-size: 10px; margin-top: 5px; }
+.pred-cap { font-size: 12px; color: var(--ink-faint); margin-bottom: 6px; }
+.pred-threshold { font-size: 11px; margin-top: 5px; }
 .pred-label { margin-top: 8px; }
-.pred-explain { font-size: 11px; color: var(--ink-dim); line-height: 1.7; margin-bottom: 10px; }
+.pred-explain { font-size: 12px; color: var(--ink-dim); line-height: 1.7; margin-bottom: 10px; }
 
 .samples { margin-top: 12px; }
 .sample-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.sample-title { font-size: 12px; font-weight: 600; margin-bottom: 6px; }
+.sample-title { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
 .sample-title.pos { color: var(--green); }
 .sample-title.neg { color: var(--red); }
 .sample-item { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; background: rgba(10, 18, 27, 0.3); }
-.sample-text { font-size: 12px; color: var(--ink-dim); line-height: 1.6; word-break: break-word; }
-.sample-note { font-size: 11px; margin-top: 6px; }
+.sample-text { font-size: 13px; color: var(--ink-dim); line-height: 1.6; word-break: break-word; }
+.sample-note { font-size: 12px; margin-top: 6px; }
 
 .empty-card { padding: 26px; }
 .empty-title { font-weight: 600; margin-bottom: 4px; }
