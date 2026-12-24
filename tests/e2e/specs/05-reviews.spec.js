@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 test.describe('P4 口碑与预测', () => {
-  test('默认加载 Terraria：情感分布、情感分、长度分布、差评词、预测与特征重要性', async ({ page }) => {
+  test('默认加载 Terraria：情感分布、情感分、长度分布、双词表、主题、预测与样本', async ({ page }) => {
     await page.goto('/reviews')
     await expect(page).toHaveTitle(/口碑与预测/)
     await expect(page.getByRole('heading', { name: '口碑与预测', exact: true })).toBeVisible()
@@ -18,26 +18,38 @@ test.describe('P4 口碑与预测', () => {
     // 情感分（VADER）: +0.527
     await expect(page.locator('.gauge-value')).toContainText('+0.527')
 
-    // 长度分布：4 档
-    await expect(page.locator('.mini.full').first()).toContainText('<50字')
-    await expect(page.locator('.mini.full').first()).toContainText('500字+')
+    // 长度分布：4 档（.mini.full 第 1 个）
+    const miniAll = page.locator('.mini.full')
+    await expect(miniAll.first()).toContainText('<50字')
+    await expect(miniAll.first()).toContainText('500字+')
 
-    // 差评关键词：10 个 chip
-    await expect(page.locator('.kw-chip')).toHaveCount(10)
+    // 好评关键词 10 个 + 差评关键词 10 个
+    await expect(page.locator('.kw-chip.pos')).toHaveCount(10)
+    await expect(page.locator('.kw-chip:not(.pos)')).toHaveCount(10)
+
+    // 差评主题图存在（Terraria 有差评主题）
+    await expect(page.getByText('差评主题占比')).toBeVisible()
 
     // trend 空状态
     await expect(page.getByText('暂无时间维度数据')).toBeVisible()
     await expect(page.locator('.trend-empty')).toContainText('trend 恒为 []')
 
-    // 预测：概率 / 档位 / 特征重要性
-    await expect(page.locator('.pred-value')).toContainText('%')
-    await expect(page.locator('.pred-label')).toContainText('高口碑')
-    await expect(page.locator('.pred-prob')).toContainText('阈值 0.8')
-    await expect(page.locator('.block').last().locator('.chart-box canvas')).toHaveCount(1)
+    // 预测：两个卡片（综合 + 发售前），概率 / 档位 / 阈值
+    await expect(page.locator('.pred-card')).toHaveCount(2)
+    await expect(page.locator('.pred-card').first().locator('.pred-value')).toContainText('%')
+    await expect(page.locator('.pred-card').first().locator('.pred-label')).toContainText('高口碑')
+    await expect(page.locator('.pred-card').first().locator('.pred-threshold')).toContainText('阈值 0.8')
+    await expect(page.locator('.pred-card').nth(1)).toContainText('发售前预测')
+    await expect(page.locator('.pred-card').nth(1).locator('.pred-value')).toContainText('%')
+
+    // 真实评论样本卡片
+    await expect(page.getByText('玩家怎么说')).toBeVisible()
+    await expect(page.locator('.sample-item').first()).toBeVisible()
 
     // 口径红线文案存在
     await expect(page.locator('.redline')).toContainText('抽样 500 条')
     await expect(page.locator('.redline')).toContainText('不写「刷评/水军」')
+    await expect(page.locator('.redline')).toContainText('74.0%')
   })
 
   test('切换游戏（PAYDAY 2，appid 218620）→ 情感与预测数据随之更新', async ({ page }) => {
@@ -50,18 +62,35 @@ test.describe('P4 口碑与预测', () => {
     const sentiment = page.locator('.mini').first()
     await expect(sentiment).toContainText('353')
     await expect(sentiment).toContainText('147')
-    await expect(page.locator('.pred-value')).toContainText('%')
+    await expect(page.locator('.pred-card').first().locator('.pred-value')).toContainText('%')
   })
 
   test('URL 带 appid 直接进入：appid=105600', async ({ page }) => {
     await page.goto('/reviews?appid=105600')
     await expect(page.locator('.picker-select')).toContainText('Terraria')
-    await expect(page.locator('.pred-label')).toContainText('高口碑')
+    await expect(page.locator('.pred-card').first().locator('.pred-label')).toContainText('高口碑')
   })
 
-  test('无评论的 appid（404 空态）', async ({ page }) => {
+  test('无评论样本的游戏（730，200 空数据）→ 显示空态而不是报错', async ({ page }) => {
+    await page.goto('/reviews?appid=730')
+    const empty = page.locator('.empty-card')
+    await expect(empty).toBeVisible()
+    await expect(empty).toContainText('暂无评论样本')
+    await expect(page.locator('.el-alert')).toHaveCount(0)
+  })
+
+  test('不存在的 appid（404 空态）', async ({ page }) => {
     await page.goto('/reviews?appid=999999999')
     await expect(page.locator('.empty-card')).toBeVisible()
     await expect(page.locator('.empty-card')).toContainText('没有找到这款游戏的评论数据')
+  })
+
+  test('下拉为 100 款有评论的游戏', async ({ page }) => {
+    await page.goto('/reviews')
+    await page.locator('.picker-select').click()
+    // el-select 虚拟化只渲染部分 option，用输入过滤验证：输入 Terraria 能命中
+    await page.locator('.picker-select input').fill('Terraria')
+    await expect(page.getByRole('option', { name: /Terraria/ })).toBeVisible()
+    await page.keyboard.press('Escape')
   })
 })

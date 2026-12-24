@@ -35,6 +35,48 @@ test.describe('P2 游戏详情 + 相似推荐', () => {
     await expect(page.locator('.head')).toHaveCount(0)
   })
 
+  test('详情页 v2/v3 新字段：DLC/成就/平台扩展条 + 游戏简介', async ({ page }) => {
+    await page.goto('/games/730')
+    await expect(page.locator('.head .page-title')).toHaveText('Counter-Strike 2')
+
+    const extra = page.locator('.card-extra').first()
+    await expect(extra).toContainText('DLC 数量')
+    await expect(extra).toContainText('成就')
+    await expect(extra).toContainText('平台')
+    await expect(extra).toContainText('Windows')
+
+    const about = page.locator('.about')
+    await expect(about).toBeVisible()
+    await expect(about).toContainText('游戏简介')
+  })
+
+  test('AI 披露：uses_ai=1 的游戏显示披露卡片与徽标，uses_ai=0 不显示', async ({ page }) => {
+    // 730 uses_ai=0（见联动清单 v3-3 自检）
+    await page.goto('/games/730')
+    await expect(page.locator('.ai-disclosure')).toHaveCount(0)
+    await expect(page.locator('.head-meta')).not.toContainText('AI 使用披露')
+
+    // 578080 PUBG 为 109 款披露游戏之一
+    await page.goto('/games/578080')
+    await expect(page.locator('.head-meta')).toContainText('AI 使用披露')
+    await expect(page.locator('.ai-disclosure')).toBeVisible()
+  })
+
+  test('相似推荐 diversity 开关：开启后请求带 diversify=true，仍返回 10 条', async ({ page }) => {
+    const reqs = []
+    page.on('request', (r) => {
+      if (r.url().includes('/recommend/similar/')) reqs.push(r.url())
+    })
+    await page.goto('/games/730')
+    await expect(page.locator('.sim-card')).toHaveCount(10)
+    await expect(page.locator('.diversify-switch .el-switch')).toBeVisible()
+
+    await page.locator('.diversify-switch .el-switch').click()
+    await expect.poll(() => reqs.some((u) => u.includes('diversify=true'))).toBe(true)
+    await expect(page.locator('.sim-card')).toHaveCount(10)
+    await expect(page.locator('.score-cap').first()).toContainText('已重排')
+  })
+
   test('详情页支持从 URL 返回并在面包屑定位「游戏库」', async ({ page }) => {
     await page.goto('/games/105600')
     await expect(page.locator('.head .page-title')).toHaveText('Terraria')

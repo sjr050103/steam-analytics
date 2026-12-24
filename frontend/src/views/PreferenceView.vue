@@ -107,6 +107,18 @@
                 <span v-if="!r.matched_tags.length" class="tag-chip">无标签命中</span>
               </div>
               <div class="rec-reason">{{ r.reason }}</div>
+              <div class="rec-break" v-if="r.score_breakdown">
+                <div class="break-bar" :title="breakTitle(r.score_breakdown)">
+                  <span class="b-tag" :style="{ width: barW(r.score_breakdown.tag_match) }"></span>
+                  <span class="b-rate" :style="{ width: barW(r.score_breakdown.positive_rate) }"></span>
+                  <span class="b-own" :style="{ width: barW(r.score_breakdown.owners) }"></span>
+                </div>
+                <div class="break-legend">
+                  <span><i class="dot tag"></i>标签匹配 50% · {{ fmt3(r.score_breakdown.tag_match) }}</span>
+                  <span><i class="dot rate"></i>好评率 30% · {{ fmt3(r.score_breakdown.positive_rate) }}</span>
+                  <span><i class="dot own"></i>拥有量 20% · {{ fmt3(r.score_breakdown.owners) }}</span>
+                </div>
+              </div>
             </div>
             <div class="rec-side">
               <div class="rec-num num">{{ Number(r.score).toFixed(3) }}</div>
@@ -114,7 +126,7 @@
               <div class="rec-facts">
                 <span class="mono">{{ usd(r.price) }}</span>
                 <span class="mono gain">{{ pct(r.positive_rate) }}</span>
-                <span class="mono dim">{{ compact(r.owners_mid) }} 份</span>
+                <span class="mono dim">{{ compact(r.owners_mid) }} 玩家拥有</span>
               </div>
             </div>
           </div>
@@ -123,9 +135,9 @@
     </div>
 
     <div class="note-bar">
-      <span><b>打分</b>：score = 0.5×(命中标签数/传入标签数) + 0.3×positive_rate + 0.2×log10(owners_mid+1)/log10(最大值+1)。</span>
-      <span><b>口径</b>：positive_rate 为全量好评率；销量用 owner_mid（区间中值）。</span>
-      <span><b>注意</b>：tags 是 OR 关系；传入库内不存在的标签会导致该标签匹配不到。</span>
+      <span><b>打分</b>：score = 0.5×标签匹配 + 0.3×好评率 + 0.2×拥有量；三项加权贡献由接口 score_breakdown 给出，三段之和 ≈ score。</span>
+      <span><b>口径</b>：positive_rate 为全量好评率；owners_mid 是<b>玩家拥有量</b>（不是销量），统一写「玩家拥有」。</span>
+      <span><b>注意</b>：tags 是 OR 关系；传入库内不存在的标签会导致该标签匹配不到；price_min &gt; price_max 返回 422。</span>
     </div>
   </div>
 </template>
@@ -148,6 +160,20 @@ const form = reactive({
   free_only: false,
   top: 20,
 })
+
+function fmt3(v) {
+  return v === null || v === undefined ? '0' : Number(v).toFixed(3)
+}
+
+/** 三段堆叠条：把 score_breakdown 的三项按总宽 100% 等比缩放（满权重 0.5/0.3/0.2 时为 50%/30%/20%） */
+function barW(v) {
+  const n = Number(v) || 0
+  return `${Math.max(0, Math.min(100, n * 100))}%`
+}
+
+function breakTitle(b) {
+  return `标签匹配 ${fmt3(b.tag_match)}（50%）· 好评率 ${fmt3(b.positive_rate)}（30%）· 拥有量 ${fmt3(b.owners)}（20%）`
+}
 
 function buildBody() {
   const body = { top: form.top, free_only: form.free_only }
@@ -250,6 +276,18 @@ onMounted(async () => {
 .rec-num { color: var(--amber); font-size: 20px; font-weight: 600; line-height: 1.2; }
 .rec-cap { font-size: 10px; color: var(--ink-faint); }
 .rec-facts { display: flex; flex-direction: column; gap: 2px; font-size: 11px; margin-top: 6px; }
+
+.rec-break { margin-top: 8px; max-width: 420px; }
+.break-bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: rgba(154, 184, 208, 0.12); }
+.break-bar span { display: block; height: 100%; }
+.break-bar .b-tag { background: #5bc8f5; }
+.break-bar .b-rate { background: #f2b95c; }
+.break-bar .b-own { background: #a78bfa; }
+.break-legend { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 10px; color: var(--ink-faint); margin-top: 4px; }
+.break-legend .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; }
+.dot.tag { background: #5bc8f5; }
+.dot.rate { background: #f2b95c; }
+.dot.own { background: #a78bfa; }
 
 .empty-card { padding: 26px; text-align: center; }
 .empty-title { font-weight: 600; margin-bottom: 4px; }

@@ -23,6 +23,8 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:5173',
     headless: true,
+    // 优先用本机已安装的 Chrome (channel: 'chrome')，没有就用 Edge；避免下载 Playwright 自带 Chromium
+    channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome',
     viewport: { width: 1440, height: 900 },
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',

@@ -15,7 +15,22 @@ test.describe('P3 偏好推荐', () => {
     const first = page.locator('.rec-card').first()
     await expect(first.locator('.rec-num')).toHaveText(/\d\.\d{3}/)
     await expect(first.locator('.rec-reason')).not.toBeEmpty()
-    await expect(first.locator('.rec-reason')).toContainText(/好评率|匹配标签|销量/)
+    await expect(first.locator('.rec-reason')).toContainText(/好评率|匹配标签|玩家拥有/)
+  })
+
+  test('得分拆解：score_breakdown 三段堆叠条 + 拥有量文案（不是销量）', async ({ page }) => {
+    await page.goto('/preference')
+    await page.getByRole('button', { name: '独立精品 · ≤$20 · ≥90%' }).click()
+    await expect(page.locator('.rec-card').first()).toBeVisible()
+
+    const first = page.locator('.rec-card').first()
+    await expect(first.locator('.rec-break')).toBeVisible()
+    await expect(first.locator('.break-bar span')).toHaveCount(3)
+    await expect(first.locator('.break-legend')).toContainText('标签匹配 50%')
+    await expect(first.locator('.break-legend')).toContainText('好评率 30%')
+    await expect(first.locator('.break-legend')).toContainText('拥有量 20%')
+    await expect(first.locator('.rec-facts')).toContainText('玩家拥有')
+    await expect(first.locator('.rec-facts')).not.toContainText('份')
   })
 
   test('请求体生效：所选标签命中的推荐带 matched_tags', async ({ page }) => {

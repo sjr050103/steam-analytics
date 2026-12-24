@@ -47,7 +47,8 @@ export const api = {
   gameDetail: (appid) => get(`/games/${appid}`),
 
   // 推荐
-  similar: (appid, top = 10) => get(`/recommend/similar/${appid}`, { top }),
+  similar: (appid, top = 10, diversify = false) =>
+    get(`/recommend/similar/${appid}`, diversify ? { top, diversify: true } : { top }),
   preference: (body) => post('/recommend/preference', body),
 
   // 市场分析
@@ -58,10 +59,15 @@ export const api = {
   genre: (top = 10) => get('/analytics/genre', { top }),
   positiveRate: () => get('/analytics/positive-rate'),
   topGames: (top = 10, by = 'reviews') => get('/analytics/top-games', { top, by }),
+  // v2/v3 新增
+  metacritic: () => get('/analytics/metacritic'),
+  publishers: () => get('/analytics/publishers'),
+  aiInsight: () => get('/analytics/ai'),
 
   // 评论口碑
   reviews: (appid) => get('/analytics/reviews', { appid }),
-  reviewGames: () => get('/analytics/reviews/games'),
+  reviewGames: (limit = 100) => get('/analytics/reviews/games', { limit }),
+  reviewSamples: (appid, n = 3) => get('/analytics/reviews/samples', { appid, n }),
 
   // 预测
   predict: (appid) => get(`/predict/${appid}`),

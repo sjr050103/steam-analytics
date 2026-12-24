@@ -35,7 +35,8 @@ test.describe('三条核心流程（验收路径）', () => {
     await expect(page).toHaveURL(/\/reviews\?appid=105600/)
     await expect(page.locator('.picker-select')).toContainText('Terraria')
     await expect(page.locator('.gauge-value')).toContainText('+0.527')
-    await expect(page.locator('.pred-label')).toContainText('高口碑')
+    await expect(page.locator('.pred-card').first().locator('.pred-label')).toContainText('高口碑')
+    await expect(page.locator('.pred-card')).toHaveCount(2)
   })
 
   test('顶栏导航四页互通', async ({ page }) => {
@@ -46,7 +47,7 @@ test.describe('三条核心流程（验收路径）', () => {
       ['口碑与预测', /\/reviews$/],
       ['市场总览', /\/$/],
     ]) {
-      await page.getByRole('link', { name: new RegExp(label) }).click()
+      await page.locator('.topbar .nav-link', { hasText: label }).click()
       await expect(page).toHaveURL(url)
     }
   })

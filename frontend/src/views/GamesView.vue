@@ -41,7 +41,7 @@
     <div class="card result-card" v-loading="loading">
       <div class="result-head">
         <span>
-          共 <b class="num">{{ total }}</b> 款
+          共 <b class="num">{{ num(total) }}</b> 款
           <template v-if="hasFilter">（已应用筛选）</template>
         </span>
         <span class="faint">按评论总数降序 · 每页 {{ pageSize }} 条</span>
@@ -118,7 +118,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '../api'
-import { compact, pct, pctNum, usd } from '../utils/format'
+import { compact, num, pct, pctNum, usd } from '../utils/format'
 
 const router = useRouter()
 

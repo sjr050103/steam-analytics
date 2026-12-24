@@ -17,9 +17,15 @@
           <span>{{ game.release_year }} 年</span>
           <span class="faint">·</span>
           <span class="mono">{{ game.genres }}</span>
+          <span v-if="game.metacritic" class="tag-chip cyan" title="Metacritic 媒体评分">媒体分 {{ game.metacritic }}</span>
+          <span v-if="game.uses_ai === 1" class="tag-chip amber" title="开发商在 Steam 商店页披露使用 AI">AI 使用披露</span>
         </div>
         <div class="tag-row">
           <span v-for="t in game.tags" :key="t" class="tag-chip">{{ t }}</span>
+        </div>
+        <div v-if="game.categories_list && game.categories_list.length" class="cat-row">
+          <span class="faint">类别：</span>
+          <span v-for="c in game.categories_list" :key="c" class="tag-chip">{{ c }}</span>
         </div>
       </div>
       <div class="head-side">
@@ -44,7 +50,7 @@
         <div class="stat-h">好评 {{ compact(game.positive) }} · 差评 {{ compact(game.negative) }}</div>
       </div>
       <div class="card stat">
-        <div class="stat-k">销量区间中值</div>
+        <div class="stat-k">玩家拥有量中值</div>
         <div class="stat-v num">{{ compact(game.owners_mid) }}</div>
         <div class="stat-h">{{ compact(game.owners_min) }} – {{ compact(game.owners_max) }}</div>
       </div>
@@ -60,10 +66,47 @@
       </div>
     </div>
 
+    <!-- 扩展示意：v2/v3 字段 -->
+    <div v-if="game" class="card extra card-extra">
+      <div class="extra-item"><span class="extra-k">DLC 数量</span><b class="num">{{ game.dlc_count ?? 0 }}</b></div>
+      <div class="extra-item"><span class="extra-k">成就</span><b class="num">{{ game.achievements ?? '—' }}</b></div>
+      <div class="extra-item"><span class="extra-k">语言数</span><b class="num">{{ game.languages_count ?? '—' }}</b></div>
+      <div class="extra-item"><span class="extra-k">年龄分级</span><b class="num">{{ game.required_age ?? '—' }}</b></div>
+      <div class="extra-item">
+        <span class="extra-k">平台</span>
+        <span class="platforms">
+          <span v-if="game.windows" class="tag-chip cyan">Windows</span>
+          <span v-if="game.mac" class="tag-chip cyan">macOS</span>
+          <span v-if="game.linux" class="tag-chip cyan">Linux</span>
+        </span>
+      </div>
+      <div class="extra-item" v-if="game.website">
+        <span class="extra-k">官网</span>
+        <a :href="game.website" target="_blank" rel="noopener" class="ext-link">访问官网 ↗</a>
+      </div>
+    </div>
+
+    <div v-if="game && game.about_the_game" class="card about card-extra">
+      <div class="about-title">游戏简介 <span class="faint">about_the_game · 商店页英文原文</span></div>
+      <div class="about-text" :class="{ open: aboutOpen }">{{ game.about_the_game }}</div>
+      <div v-if="game.about_the_game.length > 260" class="about-toggle">
+        <el-button size="small" text @click="aboutOpen = !aboutOpen">{{ aboutOpen ? '收起' : '展开全部' }}</el-button>
+      </div>
+    </div>
+
+    <div v-if="game && game.uses_ai === 1 && game.ai_disclosure" class="card ai-disclosure card-extra">
+      <div class="about-title">AI 使用披露 <span class="faint">来自 Steam 商店页 uses_ai=1</span></div>
+      <div class="ai-text">{{ game.ai_disclosure }}</div>
+    </div>
+
     <!-- 相似推荐 -->
     <div class="section-head" v-if="game">
       <h2>相似游戏 Top 10</h2>
       <span class="faint">标签 TF-IDF 余弦相似 · 排除自身 · score 为相似度</span>
+      <label class="diversify-switch">
+        <span class="faint">更多样</span>
+        <el-switch v-model="diversify" size="small" @change="loadSimilar" />
+      </label>
     </div>
     <div v-if="simError" class="card empty-card">
       <div class="empty-title">相似推荐暂不可用</div>
@@ -86,14 +129,14 @@
             <span class="faint">·</span>
             <span class="mono gain">{{ pct(s.positive_rate) }}</span>
           </div>
-          <div class="tag-row">
-            <span v-for="t in s.common_tags" :key="t" class="tag-chip cyan">{{ t }}</span>
+          <div class="tag-row" v-if="(s.shared_tags || s.common_tags || []).length">
+            <span v-for="t in s.shared_tags || s.common_tags" :key="t" class="tag-chip cyan">{{ t }}</span>
           </div>
           <div class="sim-reason">{{ s.reason }}</div>
         </div>
         <div class="sim-score">
           <div class="num score-num">{{ Number(s.score).toFixed(3) }}</div>
-          <div class="faint score-cap">相似度</div>
+          <div class="faint score-cap">{{ diversify ? '相似度（已重排）' : '相似度' }}</div>
         </div>
       </router-link>
     </div>
@@ -120,6 +163,18 @@ const game = ref(null)
 const similar = ref([])
 const simError = ref('')
 const hasReview = ref(false)
+const diversify = ref(false)
+const aboutOpen = ref(false)
+
+async function loadSimilar() {
+  const s = await api.similar(appid.value, 10, diversify.value)
+  if (s.ok) {
+    similar.value = s.data.items
+    simError.value = ''
+  } else {
+    simError.value = s.message
+  }
+}
 
 async function load(aid) {
   loading.value = true
@@ -127,8 +182,9 @@ async function load(aid) {
   game.value = null
   similar.value = []
   simError.value = ''
+  aboutOpen.value = false
 
-  const [g, s] = await Promise.all([api.gameDetail(aid), api.similar(aid, 10)])
+  const [g, s] = await Promise.all([api.gameDetail(aid), api.similar(aid, 10, diversify.value)])
   loading.value = false
 
   if (!g.ok) {
@@ -143,8 +199,8 @@ async function load(aid) {
     simError.value = s.message
   }
 
-  // 是否在 30 款有评论的游戏里（决定是否显示"看评论口碑"入口）
-  const rg = await api.reviewGames()
+  // 是否在 100 款有评论样本的游戏里（决定是否显示"看评论口碑"入口）
+  const rg = await api.reviewGames(100)
   if (rg.ok) hasReview.value = rg.data.some((x) => String(x.appid) === String(aid))
 }
 
@@ -172,32 +228,53 @@ watch(
   padding: 20px 22px;
 }
 .head-main { min-width: 0; }
-.head-meta { color: var(--ink-dim); font-size: 12px; display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+.head-meta { color: var(--ink-dim); font-size: 12px; display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; align-items: center; }
 .head-side { display: flex; gap: 24px; flex: none; }
 .score-block, .price-block { text-align: right; }
 .score-value { font-size: 34px; font-weight: 700; color: var(--cyan); line-height: 1.1; }
 .price-value { font-size: 28px; font-weight: 600; color: var(--ink); line-height: 1.1; }
 .score-label { font-size: 11px; color: var(--ink-faint); margin-top: 4px; }
+.cat-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; align-items: center; font-size: 11px; }
 
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
-  margin: 12px 0 24px;
+  margin: 12px 0 10px;
 }
 .stat { padding: 12px 14px; }
 .stat-k { font-size: 12px; color: var(--ink-dim); }
 .stat-v { font-size: 21px; font-weight: 600; line-height: 1.5; }
 .stat-h { font-size: 11px; color: var(--ink-faint); }
 
+.card-extra { padding: 12px 16px; margin-bottom: 10px; }
+.extra { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; }
+.extra-item { display: inline-flex; align-items: baseline; gap: 8px; font-size: 12px; }
+.extra-k { color: var(--ink-dim); }
+.extra-item b { color: var(--ink); font-weight: 600; font-size: 14px; }
+.platforms { display: inline-flex; gap: 4px; }
+.ext-link { font-size: 12px; }
+
+.about-title { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.about-title .faint { font-weight: 400; font-size: 11px; }
+.about-text { font-size: 12px; color: var(--ink-dim); line-height: 1.7; white-space: pre-line; max-height: 72px; overflow: hidden; position: relative; }
+.about-text.open { max-height: none; }
+.about-toggle { margin-top: 4px; }
+.about-toggle .el-button { padding: 0; height: auto; }
+
+.ai-disclosure { border-color: rgba(242, 185, 92, 0.35); }
+.ai-text { font-size: 12px; color: var(--ink-dim); line-height: 1.7; }
+
 .section-head {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  margin-bottom: 10px;
+  margin: 18px 0 10px;
+  gap: 10px;
 }
 .section-head h2 { font-size: 16px; margin: 0; font-weight: 600; }
 .section-head .faint { font-size: 12px; }
+.diversify-switch { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
 
 .sim-grid {
   display: grid;
