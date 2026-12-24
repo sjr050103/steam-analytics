@@ -15,7 +15,7 @@ export const palette = {
 export const baseTextStyle = {
   color: palette.dim,
   fontFamily: "'Noto Sans SC', 'Microsoft YaHei', sans-serif",
-  fontSize: 11,
+  fontSize: 12,
 }
 
 export const baseGrid = { left: 12, right: 16, top: 28, bottom: 8, containLabel: true }
@@ -24,7 +24,7 @@ export function axisStyle(extra = {}) {
   return {
     axisLine: { lineStyle: { color: palette.axis } },
     axisTick: { show: false },
-    axisLabel: { color: palette.dim, fontSize: 11 },
+    axisLabel: { color: palette.dim, fontSize: 12 },
     splitLine: { lineStyle: { color: palette.grid, type: 'dashed' } },
     ...extra,
   }
@@ -36,7 +36,7 @@ export function tooltipStyle(trigger = 'axis') {
     backgroundColor: '#0b1620',
     borderColor: 'rgba(154, 184, 208, 0.35)',
     borderWidth: 1,
-    textStyle: { color: palette.ink, fontSize: 12 },
+    textStyle: { color: palette.ink, fontSize: 13 },
     axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(91, 200, 245, 0.06)' } },
   }
 }

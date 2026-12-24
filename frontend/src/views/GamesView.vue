@@ -222,10 +222,10 @@ onMounted(() => {
   justify-content: space-between;
   align-items: baseline;
   margin-bottom: 8px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-dim);
 }
-.result-head b { color: var(--cyan); font-size: 14px; }
+.result-head b { color: var(--cyan); font-size: 15px; }
 
 .table {
   --el-table-bg-color: transparent;
@@ -238,13 +238,13 @@ onMounted(() => {
 .table :deep(.el-table__row) { cursor: pointer; }
 
 .name { color: var(--ink); font-weight: 500; }
-.appid { margin-left: 8px; font-size: 10px; }
+.appid { margin-left: 8px; font-size: 11px; }
 .free { color: var(--green); }
-.genres { font-size: 11px; }
+.genres { font-size: 12px; }
 
 .rate-cell { display: flex; align-items: center; gap: 8px; }
 .rate-cell .el-progress { flex: 1; min-width: 60px; }
-.rate-text { font-size: 12px; color: var(--ink); width: 46px; text-align: right; }
+.rate-text { font-size: 13px; color: var(--ink); width: 50px; text-align: right; }
 
 .pager { display: flex; justify-content: flex-end; padding-top: 10px; }
 </style>
