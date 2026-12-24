@@ -2,10 +2,10 @@
 
 基于 Steam 公开数据的游戏市场分析与智能推荐系统，包含数据采集、清洗入库、市场分析、相似推荐、偏好推荐、好评率预测（双模型）和评论分析。
 
-- 数据规模：**5,000 款游戏**（含 95,130 条游戏-标签关系、462 个标签）+ **50,000 条英文评论**（100 款游戏 × 500 条）
-- 模型：LightGBM 双模型——全特征模型（5 折 CV AUC 0.8137 / 留出 0.8247，解释现状）+ **发售前模型**（CV AUC 0.8048 / 时间外 0.7882，只用发售前可得信息）
-- 接口：FastAPI **17 条**路由，统一返回 `{code, message, data}`，详见 [`docs/API文档.md`](docs/API文档.md)
-- 测试：`pytest tests -q` → **102 passed**
+- 数据规模：**5,000 款游戏**（含 95,130 条游戏-标签关系、462 个标签；v3 补齐简介/官网/DLC 数/AI 披露）+ **50,000 条英文评论**（100 款游戏 × 500 条）
+- 模型：LightGBM 双模型——全特征模型（5 折 CV AUC 0.8137 / 留出 0.8247 / ECE 0.0373，解释现状）+ **发售前模型**（CV AUC 0.8048 / 时间外 0.7882 / ECE 0.0400，只用发售前可得信息）
+- 接口：FastAPI **19 条**路由，统一返回 `{code, message, data}`（含 404/405/500 兜底），详见 [`docs/API文档.md`](docs/API文档.md)
+- 测试：`pytest tests -q` → **138 passed**（含真实 uvicorn e2e）；`scripts/validate.py` 30 项全 PASS
 
 ## 环境
 
@@ -26,11 +26,12 @@ pip install -r requirements.txt
 D:/anaconda3/python.exe scripts/collect_dataset.py --limit 5000      # 游戏：取前 5000 款 → data/raw/steamspy/page_*.json
 D:/anaconda3/python.exe scripts/collect_reviews_dataset.py           # 评论：100 款 × 500 条 → data/raw/reviews/{appid}/page_*.json
 D:/anaconda3/python.exe scripts/etl.py --rebuild                     # 清洗入库 → data/steam.db（games / game_tags / reviews / review_summary）
-D:/anaconda3/python.exe scripts/validate.py                          # 数据质量校验（应输出 warnings=0）
+D:/anaconda3/python.exe scripts/validate.py                          # 数据质量校验（30 项，应输出 warnings=0；--strict 有 WARN 时退出码 1）
 D:/anaconda3/python.exe scripts/analyze_reviews_baseline.py          # 评论 baseline → review_summary（100 行）+ review_analysis_summary.json + vader_validation.json
 D:/anaconda3/python.exe scripts/review_topics.py                     # 差评主题聚类（K=10）→ data/processed/review_topics.json
 D:/anaconda3/python.exe scripts/merge_review_topics.py               # 把主题占比合并进 review_summary.topics
 D:/anaconda3/python.exe scripts/review_quality_report.py             # 评论数据质量报告（可选）→ docs/评论数据质量.md
+D:/anaconda3/python.exe scripts/analyze_market_v3.py                 # 市场洞察（AI 披露 / DLC 结构 / 详情覆盖）→ data/processed/market_v3.json
 
 # 2) 训练模型（全特征 + 发售前双模型）→ model_positive_rate.joblib / model_pre_release.joblib / model_metrics.json
 D:/anaconda3/python.exe -m src.model.train
@@ -38,14 +39,20 @@ D:/anaconda3/python.exe -m src.model.train
 # 3) 启动 API（http://127.0.0.1:8000 ，交互文档 http://127.0.0.1:8000/docs ）
 D:/anaconda3/python.exe -m uvicorn src.api.main:app --port 8000
 
-# 4) 跑测试
+# 4) 跑测试（含真实 uvicorn 的 tests/e2e）
 D:/anaconda3/python.exe -m pytest tests -q
+
+# 5) 可选：评估与基准
+D:/anaconda3/python.exe scripts/eval_model_calibration.py            # 概率校准 + 新开发商分组 → model_calibration.json
+D:/anaconda3/python.exe scripts/eval_recommend_quality.py            # 推荐分桶/多样性/偏好评估 → recommend_eval_v3.json
+D:/anaconda3/python.exe scripts/eval_recommend.py                    # 相似推荐 hit@10 / Jaccard → recommend_eval.json
+D:/anaconda3/python.exe scripts/bench_market.py                      # 市场函数冷/热耗时基准
 ```
 
 ## 数据流程
 
 ```
-collect_dataset.py ──► data/raw/steamspy/page_*.json（5,000 款游戏 + tags + 8 个扩展字段）
+collect_dataset.py ──► data/raw/steamspy/page_*.json（5,000 款游戏 + tags + 13 个扩展字段）
         │
 collect_reviews_dataset.py ──► data/raw/reviews/{appid}/page_*.json（100 款 × 500 条）
         │
@@ -53,7 +60,7 @@ collect_reviews_dataset.py ──► data/raw/reviews/{appid}/page_*.json（100 
      etl.py ──► data/steam.db（SQLite：games / game_tags / reviews，review_summary 由分析脚本写入）
         │
         ▼
-   validate.py ──► 完整性 / 唯一性 / 一致性 / 关联完整性 校验
+   validate.py ──► 30 项完整性 / 唯一性 / 一致性 / 关联完整性校验（--strict 可作门禁）
         │
         ▼
 analyze_reviews_baseline.py ──► review_summary（100 行，date='all'；VADER + 正/负关键词 + 长度分桶）+ review_analysis_summary.json + vader_validation.json
@@ -61,20 +68,23 @@ analyze_reviews_baseline.py ──► review_summary（100 行，date='all'；VA
 review_topics.py ──► review_topics.json（TF-IDF + NMF，K=10 主题）
         │
 merge_review_topics.py ──► 回填 review_summary.topics
+        │
+analyze_market_v3.py ──► market_v3.json（AI 披露 / DLC 结构 / 详情覆盖度）
 ```
 
 | 步骤 | 脚本 | 输入 | 输出 |
 |---|---|---|---|
-| 1. 游戏数据 | `scripts/collect_dataset.py --limit 5000` | FronkonGames `games.csv`（自动下载并缓存到 `data/raw/steam_dataset/`） | `data/raw/steamspy/page_000..004.json`、`manifest.json`（按 `positive+negative` 降序取前 5000 款，含 metacritic/achievements/windows/mac/linux/categories/languages_count/required_age） |
+| 1. 游戏数据 | `scripts/collect_dataset.py --limit 5000` | FronkonGames `games.csv`（自动下载并缓存到 `data/raw/steam_dataset/`） | `data/raw/steamspy/page_000..004.json`、`manifest.json`（按 `positive+negative` 降序取前 5000 款，含 v2 8 列 + v3 5 列：about_the_game/website/dlc_count/uses_ai/ai_disclosure） |
 | 2. 评论数据 | `scripts/collect_reviews_dataset.py` | `data/raw/steam_dataset/reviews_everyinfra.parquet`（639 万条，自动下载缓存）+ `data/steam.db` 的 games | `data/raw/reviews/{appid}/page_*.json`、`manifest.json`（选评论量前 100 款、每款随机抽 500 条，`seed=42`） |
 | 3. 清洗入库 | `scripts/etl.py [--rebuild]` | 上两步原始 JSON + `scripts/schema.sql` | `data/steam.db`（`--rebuild` 先删旧库重建；`games` 用 `INSERT OR REPLACE`，`reviews` 用 `INSERT OR IGNORE` 按 `review_id` 去重） |
-| 4. 质量校验 | `scripts/validate.py` | `data/steam.db` | 控制台 PASS/WARN 报告，验收要求 `warnings=0` |
+| 4. 质量校验 | `scripts/validate.py [--strict]` | `data/steam.db` | 控制台 30 项 PASS/WARN 报告，验收要求 `warnings=0` |
 | 5. 评论分析 | `scripts/analyze_reviews_baseline.py` | `reviews` 表（VADER 情感 + 好评/差评 TF-IDF 关键词 + 长度分桶 + VADER 与 `voted_up` 一致率） | `review_summary`（100 行，含 `positive_keywords`）、`data/processed/review_analysis_summary.json`、`data/processed/vader_validation.json` |
 | 6. 主题聚类 | `scripts/review_topics.py` + `scripts/merge_review_topics.py` | `reviews` 表差评（`voted_up=0`） | `data/processed/review_topics.json`、`review_summary.topics` |
 | 7. 质量报告 | `scripts/review_quality_report.py` | 原始 parquet + `reviews` 表 | `data/processed/review_quality.json`、`docs/评论数据质量.md` |
 | 8. 实时对比 | `scripts/compare_live_vs_snapshot.py` | `data/raw/steamspy_live/`（A-2 实时采集）+ `data/steam.db` | `data/processed/live_vs_snapshot.json`、`docs/实时性对比.md` |
+| 9. 市场洞察 v3 | `scripts/analyze_market_v3.py` | `data/steam.db` 的 v3 列 | `data/processed/market_v3.json` |
 
-> 说明：数据文件（`data/`）不入库，需本地运行脚本生成或向 A 索取数据包；`review_summary` 由 `analyze_reviews_baseline.py` 写入、`merge_review_topics.py` 回填 `topics`，`etl.py` 不会清空它；`--rebuild` 重建库后需重新运行第 5、6 步。
+> 说明：数据文件（`data/`）不入库，需本地运行脚本生成或向 A 索取数据包；`review_summary` 由 `analyze_reviews_baseline.py` 写入、`merge_review_topics.py` 回填 `topics`，`etl.py` 不会清空它；`--rebuild` 重建库后需重新运行第 5、6、7、9 步。
 
 ## 常用命令
 
@@ -89,8 +99,10 @@ D:/anaconda3/python.exe -m src.api.main
 ```
 
 - 接口文档（Swagger UI）：`http://127.0.0.1:8000/docs`
-- 健康检查：`GET http://127.0.0.1:8000/api/health` → `{"code":0,"message":"ok","data":{"status":"up","db_exists":true}}`
-- 全部路由、参数、响应示例与错误码见 [`docs/API文档.md`](docs/API文档.md)。
+- 健康检查：`GET http://127.0.0.1:8000/api/health` → `{"code":0,"message":"ok","data":{"status":"up","version":"0.3.0","db_exists":true,"model_exists":true,"pre_release_model_exists":true,"reviews":50000}}`（db 或全特征模型缺失时 `status="degraded"`）
+- 错误包：业务错误、未匹配路由（404 `接口不存在：...`）、方法不允许（405）、未捕获异常（500，不暴露堆栈）统一返回 `{"code": <http_status>, "message": "...", "data": null}`。
+- 性能：分析类接口按 db 文件 mtime 做进程内缓存（命中 <1ms）；`top_tags` 冷启动 87ms（优化前 410ms）；`/api/predict/{appid}` 约 20ms（模型与开发商历史上下文缓存）。
+- 全部路由（19 条）、参数、响应示例与错误码见 [`docs/API文档.md`](docs/API文档.md)。
 
 ### 训练模型（双模型）
 
@@ -100,8 +112,9 @@ D:/anaconda3/python.exe -m src.model.train
 
 - 目标：`positive_rate >= 0.8` 记为正类（正类占比 0.7228）；样本 5,000。
 - **全特征模型**（76 维）：11 数值 + 15 genres + 50 tags，含 `average_forever`、`ccu`、`owners_mid` 等发售后市场表现；防泄漏：不使用 `positive` / `negative` / `positive_rate` 及其派生。
-- **发售前模型**（90 维）：11 数值（价格/年份/名称/成就/平台/类别/语言/年龄等）+ 2 开发商历史口碑 + 15 genres + 12 categories + 50 tags；**不含**任何发售后字段；开发商历史口碑严格只用发行年份更早的作品。
-- 输出：`data/processed/model_positive_rate.joblib`、`data/processed/model_pre_release.joblib`、`data/processed/model_metrics.json`（全特征 CV/留出 + `pre_release` 的 CV / `temporal_2023` / `rolling` / `model_comparison`）。
+- **发售前模型**（90 维）：13 数值（11 基础：价格/年份/名称/成就/平台/类别/语言/年龄等 + 2 开发商历史口碑）+ 15 genres + 12 categories + 50 tags；**不含**任何发售后字段；开发商历史口碑严格只用发行年份更早的作品。
+- 输出：`data/processed/model_positive_rate.joblib`、`data/processed/model_pre_release.joblib`、`data/processed/model_metrics.json`（全特征 CV/留出 + `pre_release` 的 CV / `temporal_2023` / `rolling` / `model_comparison`）；`scripts/eval_model_calibration.py` 另产出 `model_calibration.json`（Brier/ECE/可靠性分箱 + 开发商历史分组）。
+- 校准与分组（v3 评估）：全特征严格 holdout Brier 0.1437 / ECE 0.0373；发售前时间外 Brier 0.1623 / ECE 0.0400（均 <0.05，概率可信，无需额外校准）；时间外无开发商历史组（n=657）AUC 0.7890 与有历史组（n=356，0.7827）相当。
 - 未训练时 `GET /api/predict/{appid}` 返回 `code=500`（模型未训练）。
 
 ### 跑测试
@@ -110,8 +123,8 @@ D:/anaconda3/python.exe -m src.model.train
 D:/anaconda3/python.exe -m pytest tests -q
 ```
 
-- 当前 **102 passed**；`tests/` 下按职责分为三类：接口（TestClient 覆盖 17 条路由、`{code,message,data}` 结构、404/422 分支）、模块（`market` / `similar` / `preference` / `predict` 的签名、字段、确定性、性能）、数据质量（用真实 `data/steam.db` 断言行数、无孤儿/重复、取值范围、v2 字段与产物等）。
-- 测试只读数据库，不写库；`tests/e2e/` 为前端 UI 自动化测试（B 负责）。
+- 当前 **138 passed**；`tests/` 按职责分为四类：接口（TestClient 覆盖 19 条路由、`{code,message,data}` 结构、404/422/405/500 分支）、模块（`market` / `similar` / `preference` / `predict` 的签名、字段、确定性、缓存与性能）、数据质量（用真实 `data/steam.db` 断言行数、无孤儿/重复、取值范围、v2/v3 字段与产物）、校验脚本（`test_validate.py`）与端到端（`tests/e2e/test_e2e.py`：真实起 uvicorn 进程跑完 19 条路由 + 错误包 + 8 并发）。
+- 测试只读数据库，不写库；前端 UI 自动化由 B 另行组织。
 
 ### 重新生成评论汇总与主题
 
@@ -133,34 +146,41 @@ steam-analytics/
 │  │  ├─ reviews/                     {appid}/page_*.json、manifest.json（100 款 × 500 条评论）
 │  │  └─ steamspy_live/               A-2 实时 SteamSpy 数据（仅用于时效性对比，不作主数据源）
 │  ├─ processed/                      model_positive_rate.joblib、model_pre_release.joblib、model_metrics.json、
-│  │                                  review_analysis_summary.json、review_topics.json、vader_validation.json、
-│  │                                  review_quality.json、live_vs_snapshot.json、recommend_eval.json、market_extra.json
-│  └─ steam.db                        SQLite：games / game_tags / reviews / review_summary
+│  │                                  model_calibration.json、review_analysis_summary.json、review_topics.json、
+│  │                                  vader_validation.json、review_quality.json、live_vs_snapshot.json、
+│  │                                  recommend_eval.json、recommend_eval_v3.json、market_extra.json、market_v3.json
+│  └─ steam.db                        SQLite：games（v3 共 31 列）/ game_tags / reviews / review_summary
 ├─ scripts/
-│  ├─ collect_dataset.py              游戏数据：FronkonGames 官方数据集 → 前 5000 款（含 8 个扩展字段）
+│  ├─ collect_dataset.py              游戏数据：FronkonGames 官方数据集 → 前 5000 款（含 v2 8 列 + v3 5 列）
 │  ├─ collect_reviews_dataset.py      评论数据：everyinfra 数据集 → 100 款 × 500 条抽样
 │  ├─ etl.py                          清洗入库（games / game_tags / reviews）
-│  ├─ validate.py                     数据质量校验
+│  ├─ validate.py                     数据质量校验（30 项，--strict 可作门禁）
 │  ├─ schema.sql                      数据库表结构
 │  ├─ analyze_reviews_baseline.py     评论分析 baseline（VADER + 正/负关键词 + 长度分桶 + VADER 校验）→ review_summary
 │  ├─ review_topics.py                差评主题聚类（TF-IDF + NMF，K=10）→ review_topics.json
 │  ├─ merge_review_topics.py          合并主题占比到 review_summary.topics
 │  ├─ review_quality_report.py        评论数据质量报告（D6）
 │  ├─ compare_live_vs_snapshot.py     实时抓取 vs 官方快照一致性对比（D4）
-│  └─ eval_recommend.py               相似推荐类型一致性评估（hit@10 / Jaccard / 稀有类型）
+│  ├─ analyze_market_v3.py            v3 市场洞察（AI 披露 / DLC 结构 / 详情覆盖）→ market_v3.json
+│  ├─ bench_market.py                 市场模块冷/热耗时基准
+│  ├─ eval_recommend.py               相似推荐类型一致性评估（hit@10 / Jaccard / 稀有类型）
+│  ├─ eval_recommend_quality.py       推荐质量扩展评估（分桶 / 多样性 / 冷启动 / 偏好）→ recommend_eval_v3.json
+│  └─ eval_model_calibration.py       模型概率校准与开发商历史分组评估 → model_calibration.json
 ├─ src/
-│  ├─ analysis/market.py              市场指标（9 个函数：overview / by_year / by_genre / price_bands /
+│  ├─ analysis/market.py              市场指标（12 个函数：overview / by_year / by_genre / price_bands /
 │  │                                  positive_rate_distribution / top_tags / top_games /
-│  │                                  metacritic_vs_positive_rate / publisher_concentration）
+│  │                                  metacritic_vs_positive_rate / publisher_concentration /
+│  │                                  ai_disclosure / dlc_structure / detail_coverage；按 db mtime 缓存）
 │  ├─ recommend/similar.py            相似推荐（标签 TF-IDF + 余弦相似度，单次 < 1s；含 shared_tags / reason）
-│  ├─ recommend/preference.py         偏好推荐（硬过滤 + 打分：标签 0.5 / 好评率 0.3 / 销量 0.2；含 score_breakdown）
-│  ├─ model/features.py               特征构造（全特征 76 维 + 发售前 90 维）
+│  ├─ recommend/preference.py         偏好推荐（硬过滤 + 打分：标签 0.5 / 好评率 0.3 / 拥有量 0.2；含 score_breakdown）
+│  ├─ model/features.py               特征构造（全特征 76 维 + 发售前 90 维；开发商历史上下文缓存）
 │  ├─ model/train.py                  训练（全特征 + 发售前双模型、时间外/滚动验证、三模型对比）
-│  ├─ model/predict.py                预测（predict_positive_rate / predict_pre_release / get_model_metrics）
-│  ├─ api/main.py                     FastAPI 入口（17 条路由，统一返回包）
+│  ├─ model/predict.py                预测（predict_positive_rate / predict_pre_release / get_model_metrics；模型缓存）
+│  ├─ api/main.py                     FastAPI 入口（19 条路由，统一返回包 + 全局异常处理）
 │  └─ web/                            看板页面（Vue3 + ECharts，B 负责）
-├─ tests/                             接口、模块、数据质量自动化测试（pytest；tests/e2e 为 UI 自动化测试）
-├─ docs/                              文档（索引见 `docs/README.md`：需求底稿、接口契约、API 文档、模型评估、评论数据质量、实时性对比、B 交接/任务书/联动清单等）
+├─ tests/                             接口、模块、数据质量、校验脚本自动化测试（pytest）
+│  └─ e2e/                            真实 uvicorn 端到端测试（19 路由 + 错误包 + 并发）
+├─ docs/                              文档（索引见 `docs/README.md`：需求底稿、接口契约、API 文档、模型评估、推荐评估、评论数据质量、实时性对比、B 交接/任务书/联动清单等）
 ├─ deploy/                            部署配置（Docker 等）
 ├─ requirements.txt
 └─ README.md
@@ -172,7 +192,7 @@ steam-analytics/
 
 | 数据 | 来源 | 许可 | 快照/采集时间 | 规模 |
 |---|---|---|---|---|
-| 游戏元数据 | **FronkonGames/steam-games-dataset** 官方 `games.csv`（经 hf-mirror 下载） | MIT | 数据集快照 **2026-12-20**，采集 2026-12-23 | 全量 156,468 款，按评论数取**前 5,000** 款；`game_tags` 95,130 行、462 个标签；含 metacritic/achievements/平台/类别/语言等 8 个扩展字段 |
+| 游戏元数据 | **FronkonGames/steam-games-dataset** 官方 `games.csv`（经 hf-mirror 下载） | MIT | 数据集快照 **2026-12-20**，采集 2026-12-23/24 | 全量 156,468 款，按评论数取**前 5,000** 款；`game_tags` 95,130 行、462 个标签；v2 8 列 + v3 5 列（简介/官网/DLC 数/AI 披露） |
 | 英文评论 | **everyinfra/steam-player-reviews-dataset**（`data/dataset.parquet`） | CC-BY-4.0 | 采集 2026-12-23 | 原始约 639 万条；抽样 **100 款 × 500 = 50,000 条**（`seed=42`） |
 
 - 采集清单（含快照时间、抽样参数、app 列表）分别写入 `data/raw/steamspy/manifest.json` 与 `data/raw/reviews/manifest.json`。
@@ -187,12 +207,14 @@ steam-analytics/
 5. **长度偏差**：长评更偏向差评（`<50字` 91.66% 好评 → `50-149字` 89.46% → `150-499字` 84.96% → `500字+` 79.28% 好评），评论长度分布需结合该偏差解读。
 6. **情感分为词典法**：VADER 与玩家点赞的严格一致率 **74.01%**（宽松 75.21%），前端展示情感分需标注“词典法，仅供参考”；页面总体口碑请用玩家真实 `voted_up` 好评率。
 7. **标签无计数**：`game_tags.tag_count` 目前全为 1（官方 CSV 的 Tags 只有标签名），标签热度以“覆盖游戏数”衡量；库中没有精确的 `Roguelike` 标签，前端请使用 `/api/analytics/tags` 返回的真实标签。
-8. **模型局限**：全特征模型依赖热度/时长类特征（解释现状，不能用于未上市新游）；发售前模型强依赖开发商历史口碑（0.4571），2025 年滚动 AUC 降至 0.7381（样本仅 194 款）；概率未校准，预测结果仅作参考。
+8. **模型局限**：全特征模型依赖热度/时长类特征（解释现状，不能用于未上市新游）；发售前模型第一重要特征是开发商历史口碑（0.4571），但无历史组时间外 AUC 0.7890 与有历史组 0.7827 相当；2025 年滚动 AUC 降至 0.7381（样本仅 194 款）、2026 仅 14 款；概率校准已评估（ECE 0.0373 / 0.0400，<0.05，可信），但近期年份不确定性更高，预测结果仅作参考。
 9. **市场分析局限**：Metacritic 仅 38.6%（1,930 款）游戏有分，结论只代表有媒体评分的游戏；发行商按原始字符串分组（多发行商未拆分）。
+10. **AI 披露口径**：`uses_ai=1` 指开发商在 Steam 商店页**披露**使用 AI（109/5000 = 2.18%），未披露不等于未使用；披露组平均好评率 0.8066 低于未披露组 0.8437，但**相关不等于因果**（披露组含 PUBG 等大型在线游戏，且 2024 年后披露要求才生效）；按年份 2023 2.84% / 2024 6.22% / 2025 8.25%（n=194）/ 2026 14.29%（n=14，样本少）。
+11. **DLC 与详情字段**：DLC 数量 5 档好评率 0.8381 / 0.8633 / 0.8329 / 0.8167 / 0.8155（0 / 1-2 / 3-5 / 6-20 / 21+），差异有限、仅作描述不作因果；`about_the_game` 覆盖 99.46%（4,973 款）、`website` 79.12%（3,956 款）。
 
 ## 协作
 
 - 主分支 `main` 只放可运行版本，不直接 push。
 - 分支命名：A 用 `a/xxx`，B 用 `b/xxx`。
 - 数据文件、`steam.db`、`.env` 不入库（见 `.gitignore`：`data/raw/`、`data/processed/`、`*.db` 均被忽略）。
-- 详细规范见 `docs/Steam项目_总计划.md` 与 `docs/Steam项目_代码协作与合并规范.md`；给 B 的 v2 联动说明见 `docs/B联动清单_1224.md`。
+- 详细规范见 `docs/Steam项目_总计划.md` 与 `docs/Steam项目_代码协作与合并规范.md`；给 B 的联动说明见 `docs/B联动清单_1224.md`（含 v3 追加）；数据包以 `B数据包_steam数据与模型_v3.zip` 为准（旧包已过时）。
