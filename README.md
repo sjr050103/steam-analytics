@@ -5,7 +5,7 @@
 - 数据规模：**5,000 款游戏**（含 95,130 条游戏-标签关系、462 个标签；v3 补齐简介/官网/DLC 数/AI 披露）+ **50,000 条英文评论**（100 款游戏 × 500 条）
 - 模型：LightGBM 双模型——全特征模型（5 折 CV AUC 0.8137 / 留出 0.8247 / ECE 0.0373，解释现状）+ **发售前模型**（CV AUC 0.8048 / 时间外 0.7882 / ECE 0.0400，只用发售前可得信息）
 - 接口：FastAPI **19 条**路由，统一返回 `{code, message, data}`（含 404/405/500 兜底），详见 [`docs/API文档.md`](docs/API文档.md)
-- 测试：`pytest tests -q` → **192 passed**（含真实 uvicorn e2e）；`scripts/validate.py` 30 项全 PASS
+- 测试：`pytest tests -q` → **198 passed**（含真实 uvicorn e2e）；`scripts/validate.py` 30 项全 PASS
 
 ## 环境
 
@@ -105,9 +105,9 @@ D:/anaconda3/python.exe -m src.api.main
 - 接口文档（Swagger UI）：`http://127.0.0.1:8000/docs`
 - 健康检查：`GET http://127.0.0.1:8000/api/health` → `{"code":0,"message":"ok","data":{"status":"up","version":"0.3.0","db_exists":true,"model_exists":true,"pre_release_model_exists":true,"reviews":50000}}`（db 或全特征模型缺失时 `status="degraded"`）
 - 错误包：业务错误、未匹配路由（404 `接口不存在：...`）、方法不允许（405）、未捕获异常（500，不暴露堆栈）统一返回 `{"code": <http_status>, "message": "...", "data": null}`。
-- 性能：分析类接口按 db 文件 mtime 做进程内缓存（命中 <1ms）；`top_tags` 冷启动约 90ms（实测 87–112ms，视机器负载；优化前约 410ms）；`/api/predict/{appid}` 约 20ms（模型与开发商历史上下文缓存）；偏好推荐全库快照按 db 文件签名缓存，warm p50 约 13–15ms（优化前 85.65ms），首次请求约 177ms 建快照；`/api/analytics/reviews/games` 列表按 db 签名缓存，warm p50 约 1.4ms（优化前约 33ms）。
+- 性能：分析类接口按 db 文件 mtime 做进程内缓存（命中 <1ms）；`top_tags` 冷启动约 90ms（实测 87–112ms，视机器负载；优化前约 410ms）；`/api/games` 列表结果与 `/api/predict/{appid}` 推理结果均按 db / 模型文件签名做有界进程内缓存（命中深拷贝返回，warm p50 约 3ms / 3.9ms；未命中时约 40ms / 首次 2.5s 加载两模型）；偏好推荐全库快照按 db 文件签名缓存，warm p50 约 13–28ms（优化前 85.65ms；绝对值随机器负载波动），首次请求约 180–440ms 建快照；`/api/analytics/reviews/games` 列表按 db 签名缓存，warm p50 约 1.4–2.9ms（优化前约 33ms）。
 - 全部路由（19 条）、参数、响应示例与错误码见 [`docs/API文档.md`](docs/API文档.md)（v3.5）；`GET /api/recommend/similar/{appid}?diversify=true` 可选启用 MMR 多样性重排（默认关闭，λ=0.7）。
-- 接口级性能实测见 [`docs/API性能.md`](docs/API性能.md)：19 条路由中 16 条 warm p50 < 5ms；当前热路径最慢为 `games` 列表（18.36ms）与 `predict`（17.26ms），`preference` 约 13.4ms；8 并发 320 请求成功率 100%（QPS 约 104，p95 74.97ms，单机单 worker，仅作参考）。
+- 接口级性能实测见 [`docs/API性能.md`](docs/API性能.md)：19 条路由中 15 条 warm p50 < 5ms（最新一次运行 1.96–4.46ms）；≥5ms 的为 `preference`（28.19ms）、`health`（7.55ms）、`reviews`（7.17ms）、`reviews/samples`（6.53ms）；8 并发 320 请求成功率 100%（QPS 125.8，p95 17.65ms；同日多次运行 QPS 68–126 有波动，单机单 worker，仅作参考）。
 
 ### 训练模型（双模型）
 
@@ -128,7 +128,7 @@ D:/anaconda3/python.exe -m src.model.train
 D:/anaconda3/python.exe -m pytest tests -q
 ```
 
-- 当前 **192 passed**；`tests/` 按职责分为六类：接口（TestClient 覆盖 19 条路由、`{code,message,data}` 结构、404/422/405/500 分支、games 新筛选、OpenAPI 元数据）、模块（`market` / `similar`（含 `diversify` 重排）/ `diversity` / `preference` / `predict` 的签名、字段、确定性、缓存与性能）、数据质量（用真实 `data/steam.db` 断言行数、无孤儿/重复、取值范围、v2/v3 字段与产物）、校验脚本（`test_validate.py`）、环境自检（`test_verify_env.py`）与端到端（`tests/e2e/test_e2e.py`：真实起 uvicorn 进程跑完 19 条路由 + 错误包 + 8 并发）。
+- 当前 **198 passed**；`tests/` 按职责分为六类：接口（TestClient 覆盖 19 条路由、`{code,message,data}` 结构、404/422/405/500 分支、games 新筛选、OpenAPI 元数据）、模块（`market` / `similar`（含 `diversify` 重排）/ `diversity` / `preference` / `predict` 的签名、字段、确定性、缓存与性能）、数据质量（用真实 `data/steam.db` 断言行数、无孤儿/重复、取值范围、v2/v3 字段与产物）、校验脚本（`test_validate.py`）、环境自检（`test_verify_env.py`）与端到端（`tests/e2e/test_e2e.py`：真实起 uvicorn 进程跑完 19 条路由 + 错误包 + 8 并发）。
 - 测试只读数据库，不写库；前端 UI 自动化由 B 另行组织。
 
 ### 重新生成评论汇总与主题
@@ -155,7 +155,8 @@ steam-analytics/
 │  │                                  vader_validation.json、review_quality.json、live_vs_snapshot.json、
 │  │                                  recommend_eval.json、recommend_eval_v3.json、market_extra.json、market_v3.json、
 │  │                                  api_bench.json、model_error_analysis.json、exp_model_improve.json、
-│  │                                  exp_model_text_robust.json、exp_recommend_mmr.json、exp_model_threshold.json
+│  │                                  exp_model_text_robust.json、exp_recommend_mmr.json、exp_model_threshold.json、
+│  │                                  exp_model_regression.json
 │  └─ steam.db                        SQLite：games（v3 共 31 列）/ game_tags / reviews / review_summary
 ├─ scripts/
 │  ├─ collect_dataset.py              游戏数据：FronkonGames 官方数据集 → 前 5000 款（含 v2 8 列 + v3 5 列）
@@ -176,6 +177,7 @@ steam-analytics/
 │  ├─ exp_model_text_robust.py        文本特征稳健性复验（5 个 split 种子）→ exp_model_text_robust.json
 │  ├─ exp_recommend_mmr.py            MMR 多样性重排全量评估（λ 对照）→ exp_recommend_mmr.json
 │  ├─ exp_model_threshold.py          阈值扫描与误判成本实验（0.30–0.70 / FP:FN 成本比）→ exp_model_threshold.json
+│  ├─ exp_model_regression.py         回归 / 三档分类对照实验（排序 AUC、F1/Acc、配对 bootstrap）→ exp_model_regression.json
 │  ├─ eval_model_errors.py            模型错误分析（混淆矩阵 / FP-FN Top10 / 分组错误率）→ model_error_analysis.json
 │  ├─ eval_recommend.py               相似推荐类型一致性评估（hit@10 / Jaccard / 稀有类型）
 │  ├─ eval_recommend_quality.py       推荐质量扩展评估（分桶 / 多样性 / 冷启动 / 偏好）→ recommend_eval_v3.json
@@ -228,7 +230,8 @@ steam-analytics/
 11. **DLC 与详情字段**：DLC 数量 5 档好评率 0.8381 / 0.8633 / 0.8329 / 0.8167 / 0.8155（0 / 1-2 / 3-5 / 6-20 / 21+），差异有限、仅作描述不作因果；`about_the_game` 覆盖 99.46%（4,973 款）、`website` 79.12%（3,956 款）。
 12. **推荐多样性重排（可选）**：`diversify=true` 的离线收益是全量均值（Top10 类型两两 Jaccard 0.5124 → 0.4534，−11.51%），**逐游戏不保证**（如 Terraria 105600 该值 0.6165 → 0.6469 略升）；相关性有真实代价（genre_jaccard 0.5483 → 0.5223）；标签数 ≤8 的冷启动组 genre_jaccard 降 0.0385，建议该场景不开启。默认关闭。
 13. **模型改进实验未集成**：贝叶斯平滑（m=5 ΔAUC +0.0010）、开发商别名归一（ΔAUC −0.0065~−0.0098）、简介文本 TF-IDF（单次 split +0.0078，5 个种子均值 −0.0022）均未达“AUC +0.005 且 Brier 不升”门槛，生产特征保持 76/90 维不变（详见 `docs/模型评估.md` §11–§12）。
-14. **分类阈值保持 0.5**：F1 最优阈值为发售前 0.40（F1 +0.0048）/ 全特征 0.35（+0.0058），0.35–0.55 区间 F1 平坦；误判成本比 1:1~1:0.5 时最优阈值 0.56–0.70、1:2~1:3 时 0.30–0.34，方向相反且为测试集内选择，分组阈值两 split 不一致，因此不改生产阈值（详见 `docs/模型评估.md` §14）。
+14. **分类阈值保持 0.5**：F1 最优阈值为发售前 0.40（F1 +0.0048）/ 全特征 0.35（+0.0058），0.35–0.55 区间 F1 波动 ≤0.01（发售前 0.0048 / 全特征 0.0097）；误判成本比 1:1~1:0.5 时最优阈值 0.56–0.70、1:2~1:3 时 0.30–0.34，方向相反且为测试集内选择，分组阈值两 split 不一致，因此不改生产阈值（详见 `docs/模型评估.md` §14）。
+15. **回归与三档分类未替代二分类**：直接回归 `positive_rate`（MAE 0.0677 / 0.0817，排序 AUC +0.0069 / +0.0034，但按 0.8 判定 F1 降 0.0082 / 0.0015）与三档分类（A 口径 Acc 0.6670 / 0.6269；B 口径 high 即 ≥0.8，F1 +0.0057 / +0.0027 但 Precision 降约 0.02）均未稳定超过二分类，生产模型保持二分类不变（详见 `docs/模型评估.md` §15）。
 
 ## 协作
 

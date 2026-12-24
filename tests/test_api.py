@@ -1090,3 +1090,178 @@ def test_games_nul_char_422(url):
     resp = client.get(url)
     _assert_error(resp, 422, 422)
     assert "NUL" in resp.json()["message"] or "空字符" in resp.json()["message"]
+
+
+# ---------------------------------------------------------------- 第 5 轮：games 列表与 predict 结果缓存
+def test_games_list_cache_hit_and_param_isolation():
+    import src.api.main as main_mod
+
+    main_mod._GAMES_LIST_CACHE.clear()
+    try:
+        a = _get_ok("/api/games?page=1&page_size=20")
+        assert len(main_mod._GAMES_LIST_CACHE) == 1
+        key = next(iter(main_mod._GAMES_LIST_CACHE))
+        b = _get_ok("/api/games?page=1&page_size=20")
+        assert b == a
+        assert next(iter(main_mod._GAMES_LIST_CACHE)) == key
+        assert len(main_mod._GAMES_LIST_CACHE) == 1
+
+        # 不同参数（分页/筛选/排序）各自独立缓存
+        c = _get_ok("/api/games?page=2&page_size=20")
+        d = _get_ok("/api/games?sort=price&order=asc&page_size=20")
+        e = _get_ok("/api/games?uses_ai=true&page_size=20")
+        assert c != a and d != a and e != a
+        assert len(main_mod._GAMES_LIST_CACHE) == 4
+        # 再次命中不增加缓存项
+        assert _get_ok("/api/games?sort=price&order=asc&page_size=20") == d
+        assert len(main_mod._GAMES_LIST_CACHE) == 4
+    finally:
+        main_mod._GAMES_LIST_CACHE.clear()
+
+
+def test_games_list_cache_invalidated_when_db_changes(tmp_path, monkeypatch):
+    import os
+
+    import src.api.main as main_mod
+
+    db = tmp_path / "mini.db"
+    conn = sqlite3.connect(db)
+    conn.execute(
+        """CREATE TABLE games (
+            appid INTEGER PRIMARY KEY, name TEXT, developer TEXT, publisher TEXT,
+            positive_rate REAL, price REAL, release_year INTEGER, ccu INTEGER,
+            owners_mid INTEGER, genres TEXT, positive INTEGER, negative INTEGER
+        )"""
+    )
+    conn.execute(
+        "INSERT INTO games VALUES (1, 'Alpha', 'DevA', 'PubA', 0.9, 9.99, 2020, 10, 1000, 'Action', 90, 10)"
+    )
+    conn.commit()
+    conn.close()
+
+    monkeypatch.setattr(main_mod, "DB_PATH", db)
+    main_mod._GAMES_LIST_CACHE.clear()
+    try:
+        first = _get_ok("/api/games?page_size=10")
+        assert first["total"] == 1
+        key1 = next(iter(main_mod._GAMES_LIST_CACHE))
+
+        conn = sqlite3.connect(db)
+        conn.execute(
+            "INSERT INTO games VALUES (2, 'Beta', 'DevB', 'PubB', 0.8, 4.99, 2021, 20, 2000, 'Indie', 80, 20)"
+        )
+        conn.commit()
+        conn.close()
+        st = db.stat()
+        os.utime(db, ns=(st.st_atime_ns, st.st_mtime_ns + 1_000_000_000))
+
+        second = _get_ok("/api/games?page_size=10")
+        assert second["total"] == 2
+        new_key = next(k for k in main_mod._GAMES_LIST_CACHE if k != key1)
+        assert new_key != key1
+        assert main_mod._GAMES_LIST_CACHE[new_key]["total"] == 2
+        assert main_mod._GAMES_LIST_CACHE[key1]["total"] == 1
+    finally:
+        main_mod._GAMES_LIST_CACHE.clear()
+
+
+def test_predict_result_cache_hit_and_404_not_cached(monkeypatch):
+    import src.api.main as main_mod
+    from src.model import predict as predict_mod
+
+    main_mod._PREDICT_CACHE.clear()
+    calls = {"n": 0}
+    orig = predict_mod.predict_positive_rate
+
+    def counting(appid, *args, **kwargs):
+        calls["n"] += 1
+        return orig(appid, *args, **kwargs)
+
+    monkeypatch.setattr(predict_mod, "predict_positive_rate", counting)
+    try:
+        a = _get_ok("/api/predict/730")
+        assert calls["n"] == 1
+        assert len(main_mod._PREDICT_CACHE) == 1
+        b = _get_ok("/api/predict/730")
+        assert calls["n"] == 1  # 命中缓存，不再走推理
+        assert a == b
+        assert "pre_release" in a and "pre_release" in b
+        assert set(a.keys()) == set(b.keys())
+
+        # 不同 appid 各自缓存
+        c = _get_ok("/api/predict/570")
+        assert calls["n"] == 2
+        assert len(main_mod._PREDICT_CACHE) == 2
+        assert c["appid"] == 570
+
+        # 不存在的 appid 返回 404 且不写入缓存
+        _assert_error(client.get("/api/predict/999999999"), 404, 404)
+        assert len(main_mod._PREDICT_CACHE) == 2
+        assert calls["n"] == 3
+    finally:
+        main_mod._PREDICT_CACHE.clear()
+
+
+def test_games_list_cache_returns_isolated_copies():
+    import copy as _copy
+
+    import src.api.main as main_mod
+
+    main_mod._GAMES_LIST_CACHE.clear()
+    try:
+        a = _get_ok("/api/games?page=1&page_size=5")
+        snapshot = _copy.deepcopy(a)
+        assert a["items"], "测试数据应至少返回 1 条游戏"
+        # 调用方修改返回体（改字段 + 增删列表）不得污染缓存
+        a["items"][0]["name"] = "__mutated__"
+        a["items"].append({"appid": -1})
+        a["total"] = -999
+        b = _get_ok("/api/games?page=1&page_size=5")
+        assert b == snapshot
+        assert b["items"][0]["name"] != "__mutated__"
+        assert len(main_mod._GAMES_LIST_CACHE) == 1
+    finally:
+        main_mod._GAMES_LIST_CACHE.clear()
+
+
+def test_predict_cache_returns_isolated_copies():
+    import copy as _copy
+
+    import src.api.main as main_mod
+
+    main_mod._PREDICT_CACHE.clear()
+    try:
+        a = _get_ok("/api/predict/730")
+        snapshot = _copy.deepcopy(a)
+        assert isinstance(a.get("pre_release"), dict), "730 应有发售前模型结果"
+        a["pre_release"]["probability"] = -1.0
+        a["pre_release"]["predicted_class"] = 999
+        a["appid"] = -1
+        b = _get_ok("/api/predict/730")
+        assert b == snapshot
+        assert b["appid"] == 730
+        assert b["pre_release"]["probability"] != -1.0
+        assert len(main_mod._PREDICT_CACHE) == 1
+    finally:
+        main_mod._PREDICT_CACHE.clear()
+
+
+def test_games_list_cache_bounded_eviction(monkeypatch):
+    import src.api.main as main_mod
+
+    monkeypatch.setattr(main_mod, "_GAMES_LIST_CACHE_MAX", 2)
+    main_mod._GAMES_LIST_CACHE.clear()
+    try:
+        r1 = _get_ok("/api/games?page=1&page_size=3")
+        r2 = _get_ok("/api/games?page=2&page_size=3")
+        assert len(main_mod._GAMES_LIST_CACHE) == 2
+        # 超过上限时整表清空再写入，缓存规模不无限增长
+        r3 = _get_ok("/api/games?page=3&page_size=3")
+        assert len(main_mod._GAMES_LIST_CACHE) == 1
+        assert r3["page"] == 3
+        # 被清掉的旧查询重新计算后结果一致
+        assert _get_ok("/api/games?page=1&page_size=3") == r1
+        assert len(main_mod._GAMES_LIST_CACHE) == 2
+        assert r2["page"] == 2
+    finally:
+        main_mod._GAMES_LIST_CACHE.clear()

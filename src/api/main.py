@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import ast
+import copy
 import json
 import logging
 import math
@@ -231,6 +232,27 @@ _GAMES_SORT_COLUMNS = {
 }
 
 
+_GAMES_LIST_CACHE_LOCK = threading.Lock()
+_GAMES_LIST_CACHE: dict = {}
+_GAMES_LIST_CACHE_MAX = 128
+
+
+def _games_list_cache_key(
+    q, tag, developer, publisher, uses_ai, has_dlc, min_metacritic,
+    min_price, max_price, min_score, sort, order, page, page_size,
+) -> tuple | None:
+    """按 db 文件签名 + 全部查询参数生成列表缓存 key；db 文件不可访问时返回 None（跳过缓存）。"""
+    try:
+        st = DB_PATH.stat()
+    except OSError:
+        return None
+    return (
+        str(DB_PATH.resolve()), st.st_mtime_ns, st.st_size,
+        q, tag, developer, publisher, uses_ai, has_dlc, min_metacritic,
+        min_price, max_price, min_score, sort, order, page, page_size,
+    )
+
+
 @app.get(
     "/api/games",
     tags=["游戏"],
@@ -291,6 +313,15 @@ def list_games(
     page = max(page, 1)
     page_size = min(max(page_size, 1), 100)
     offset = (page - 1) * page_size
+    cache_key = _games_list_cache_key(
+        q, tag, developer, publisher, uses_ai, has_dlc, min_metacritic,
+        min_price, max_price, min_score, sort, order, page, page_size,
+    )
+    if cache_key is not None:
+        with _GAMES_LIST_CACHE_LOCK:
+            cached = _GAMES_LIST_CACHE.get(cache_key)
+        if cached is not None:
+            return ok(copy.deepcopy(cached))
     where = ["1=1"]
     params: list[Any] = []
     if q:
@@ -355,14 +386,18 @@ def list_games(
             ).fetchall()
     finally:
         conn.close()
-    return ok(
-        {
-            "total": total,
-            "page": page,
-            "page_size": page_size,
-            "items": rows_to_dicts(rows),
-        }
-    )
+    payload = {
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "items": rows_to_dicts(rows),
+    }
+    if cache_key is not None:
+        with _GAMES_LIST_CACHE_LOCK:
+            if len(_GAMES_LIST_CACHE) >= _GAMES_LIST_CACHE_MAX:
+                _GAMES_LIST_CACHE.clear()
+            _GAMES_LIST_CACHE[cache_key] = copy.deepcopy(payload)
+    return ok(payload)
 
 
 @app.get(
@@ -933,6 +968,31 @@ def analytics_reviews_samples(appid: int, n: int = 3):
 
 
 # ---------------------------------------------------------------- 好评率预测
+_PREDICT_CACHE_LOCK = threading.Lock()
+_PREDICT_CACHE: dict = {}
+_PREDICT_CACHE_MAX = 256
+
+
+def _predict_cache_key(appid: int, predict_mod) -> tuple | None:
+    """按 db 与两个模型文件的签名 + appid 生成预测结果缓存 key。"""
+    try:
+        st = DB_PATH.stat()
+        parts: list[Any] = [str(DB_PATH.resolve()), st.st_mtime_ns, st.st_size]
+    except OSError:
+        return None
+    for p in (
+        predict_mod.default_model_path(),
+        predict_mod.default_pre_release_model_path(),
+    ):
+        try:
+            s = p.stat()
+            parts += [str(p.resolve()), s.st_mtime_ns, s.st_size]
+        except OSError:
+            parts += [str(p.resolve()), None, None]
+    parts.append(appid)
+    return tuple(parts)
+
+
 @app.get(
     "/api/predict/{appid}",
     tags=["预测"],
@@ -946,6 +1006,12 @@ def predict(appid: int):
         from src.model import predict as predict_mod
     except Exception as exc:  # noqa: BLE001
         return fail(500, f"模型模块未就绪：{exc}")
+    cache_key = _predict_cache_key(appid, predict_mod)
+    if cache_key is not None:
+        with _PREDICT_CACHE_LOCK:
+            cached = _PREDICT_CACHE.get(cache_key)
+        if cached is not None:
+            return ok(copy.deepcopy(cached))
     try:
         result = predict_mod.predict_positive_rate(appid)
     except FileNotFoundError as exc:
@@ -957,6 +1023,11 @@ def predict(appid: int):
         result["pre_release"] = predict_mod.predict_pre_release(appid)
     except FileNotFoundError:
         result["pre_release"] = None
+    if cache_key is not None:
+        with _PREDICT_CACHE_LOCK:
+            if len(_PREDICT_CACHE) >= _PREDICT_CACHE_MAX:
+                _PREDICT_CACHE.clear()
+            _PREDICT_CACHE[cache_key] = copy.deepcopy(result)
     return ok(result)
 
 
