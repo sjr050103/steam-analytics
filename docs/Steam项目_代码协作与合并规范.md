@@ -1,9 +1,9 @@
 # Steam 项目 — 代码协作与合并规范
 
-> 版本：v1.3 ｜ 日期：2026-12-24 ｜ 适用：A（数据/算法/接口）、B（页面/部署/测试）
+> 版本：v1.4 ｜ 日期：2026-12-24 ｜ 适用：A（数据/算法/接口）、B（页面/部署/测试）
 > 配套文档：`Steam项目_总计划.md`、`docs/README.md`
 > 原则：**统一仓库、各自分支、每晚 PR 合并、文件所有权分开；不互相传 zip 覆盖。**
-> v1.3 说明（2026-12-24）：B 的 Vue3 看板以 `frontend/` 合入 main（`src/web/` 为规划名，未使用），UI 自动化 Playwright 35 条在 `tests/e2e/specs/`；`deploy/` 仍待 B 的 Docker 提交。v1.2 说明（2026-12-24）：**数据入库**——`data/steam.db` 与 `data/processed/` 纳入 Git，双方 `git pull` 对齐，不再每次传数据包；`data/raw/` 原始数据仍不入库。v1.1 说明：按 v3 仓库现状核对目录骨架、脚本/测试清单、测试命令与数据包引用。
+> v1.4 说明（2026-12-24）：B 的 Docker 与样式两个 PR 合入 main——`deploy/`（Dockerfile.api / Dockerfile.web / nginx.conf / docker-compose.yml / README.md / .env.example）+ 根 `.dockerignore`（构建上下文 = 仓库根，只排 `data/raw`，不排 `data/`、`*.db`、`deploy/`）；`frontend/src` 字号整体放大一档、口碑页长度分布图例避让 y 轴名（无接口/逻辑变更）。v1.3 说明（2026-12-24）：B 的 Vue3 看板以 `frontend/` 合入 main（`src/web/` 为规划名，未使用），UI 自动化 Playwright 35 条在 `tests/e2e/specs/`；`deploy/` 仍待 B 的 Docker 提交。v1.2 说明（2026-12-24）：**数据入库**——`data/steam.db` 与 `data/processed/` 纳入 Git，双方 `git pull` 对齐，不再每次传数据包；`data/raw/` 原始数据仍不入库。v1.1 说明：按 v3 仓库现状核对目录骨架、脚本/测试清单、测试命令与数据包引用。
 
 ## 1. 第一次准备
 
@@ -40,7 +40,7 @@ steam-analytics/
 ├─ tests/ test_api.py test_modules.py test_data_quality.py test_validate.py
 │         test_recommend_diversity.py test_verify_env.py e2e/test_e2e.py
 ├─ docs/
-├─ deploy/       （当前仅 .gitkeep，Docker 配置待补）
+├─ deploy/       Dockerfile.api / Dockerfile.web / nginx.conf / docker-compose.yml / README.md / .env.example
 ├─ requirements.txt README.md
 ```
 

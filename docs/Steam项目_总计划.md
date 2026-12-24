@@ -1,8 +1,8 @@
 # Steam 游戏市场分析与智能推荐系统 — 项目总计划
 
-> 版本：v1.5 ｜ 日期：2026-12-24 ｜ 成员：A（数据/算法/接口）、B（页面/部署/测试）
+> 版本：v1.6 ｜ 日期：2026-12-24 ｜ 成员：A（数据/算法/接口）、B（页面/部署/测试）
 > 用途：内部工作底稿，用于对齐流程、分工与时间；不是最终报告。最终先交代码和 PPT，报告周日后再补。
-> v1.5 说明（2026-12-24）：B 的看板前端合入 main——`frontend/`（Vue3 + ECharts，18 文件）+ `tests/e2e/specs/`（Playwright 35 条）；`deploy/` 仍待 B 的 Docker 提交。v1.4 说明（2026-12-24）：**数据入库**——`data/steam.db` 与 `data/processed/` 纳入 Git，`git pull` 即得，不再传数据包；测试 202 passed、19 条路由、19 JSON + 2 模型。v1.3 说明：按实际交付状态核对了关键事实；下方排期与分工等历史规划内容保留原样。
+> v1.6 说明（2026-12-24）：B 的 Docker 与样式两个 PR 合入 main——`deploy/` 落地（api 镜像 python:3.13-slim + libgomp1 + 内置 data，web 镜像 node:22-alpine 构建 → nginx:1.27-alpine 反代 `/api`，compose 无 volume，根 `.dockerignore`），B 本机实跑通过（api healthy、`/api/health` up、verify_env 12 PASS）；`frontend/src` 字号整体放大一档 + 口碑页长度分布图例避让右 y 轴名。v1.5 说明（2026-12-24）：B 的看板前端合入 main——`frontend/`（Vue3 + ECharts，18 文件）+ `tests/e2e/specs/`（Playwright 35 条）；`deploy/` 仍待 B 的 Docker 提交。v1.4 说明（2026-12-24）：**数据入库**——`data/steam.db` 与 `data/processed/` 纳入 Git，`git pull` 即得，不再传数据包；测试 202 passed、19 条路由、19 JSON + 2 模型。v1.3 说明：按实际交付状态核对了关键事实；下方排期与分工等历史规划内容保留原样。
 
 ## 1. 项目基本信息
 
@@ -14,7 +14,7 @@
 | 时间 | 周三晚起步，周四至周日每人每天 4–6 小时 |
 | 数据 | 游戏：FronkonGames 官方 `games.csv`（2026-12-20 快照）前 **5,000** 款（`games` 31 列 = 基础 18 列 + v2 8 列 + v3 5 列扩展；`game_tags` 95,130 条 / 462 个标签）；评论：everyinfra 英文评论 **100 款 × 500 条 = 50,000 条**（`seed=42`）；SteamSpy 实时抓取仅用于时效性对比 |
 | 功能 | 市场看板、相似推荐、偏好推荐、好评率预测（全特征 + 发售前双模型）、评论口碑与差评主题 |
-| 技术 | Python + SQLite + FastAPI + pytest；前端 Vue3 + ECharts（B 负责，A 不参与页面）；`deploy/` 已预留（当前仅 `.gitkeep`，未落地 Docker） |
+| 技术 | Python + SQLite + FastAPI + pytest；前端 Vue3 + ECharts（B 负责，A 不参与页面）；`deploy/` Docker 一键启动已落地（2026-12-24，api :8000 + web :8080） |
 | 数据 | **已入库**（v1.4，2026-12-24 起）：`data/steam.db` + `data/processed/` 随 Git 分发，`git pull` 即得；`data/raw/` 原始数据（约 1.2GB）不入库。历史 `B数据包_steam数据与模型_v3.zip` 仅作离线备份 |
 | 演示 | 本地启动 |
 | 不做 | 登录权限、实时链路、协同过滤主链路、本地大模型、多模型对比 |
@@ -67,7 +67,7 @@
 - **A**：`scripts/`、`src/api/`、`src/analysis/`（市场指标）、`src/recommend/`、`src/model/`
 - **B**：`frontend/`（规划名 `src/web/` 未使用，2026-12-24 已合入）、`src/analysis/reviews.py`（规划名）、`tests/`、`deploy/`、`docs/`、PPT
 - **公共文件**：`requirements.txt`、`README.md` 由 B 统一改，A 提需求。
-- **v1.3 现状**：`src/analysis/` 当前仅 `market.py`，评论分析实际落在 `scripts/analyze_reviews_baseline.py`、`review_topics.py`、`merge_review_topics.py`、`review_quality_report.py`；`frontend/` 与 `tests/e2e/specs/`（Playwright 35 条）已于 2026-12-24 合入 main，`deploy/` 仍只有 `.gitkeep`；`tests/` 现有 `test_api.py`、`test_modules.py`、`test_data_quality.py`、`test_validate.py`、`test_recommend_diversity.py`、`test_verify_env.py`、`e2e/test_e2e.py`。
+- **v1.3 现状**：`src/analysis/` 当前仅 `market.py`，评论分析实际落在 `scripts/analyze_reviews_baseline.py`、`review_topics.py`、`merge_review_topics.py`、`review_quality_report.py`；`frontend/` 与 `tests/e2e/specs/`（Playwright 35 条）已于 2026-12-24 合入 main，`deploy/` 已落地 Docker（v1.6）；`tests/` 现有 `test_api.py`、`test_modules.py`、`test_data_quality.py`、`test_validate.py`、`test_recommend_diversity.py`、`test_verify_env.py`、`e2e/test_e2e.py`。
 
 ## 4. 推进时间安排
 

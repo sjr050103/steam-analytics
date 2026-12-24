@@ -6,6 +6,7 @@
 - 模型：LightGBM 双模型——全特征模型（5 折 CV AUC 0.8137 / 留出 0.8247 / ECE 0.0373，解释现状）+ **发售前模型**（CV AUC 0.8048 / 时间外 0.7882 / ECE 0.0400，只用发售前可得信息）
 - 接口：FastAPI **19 条**路由，统一返回 `{code, message, data}`（含 404/405/422/500 统一错误包），详见 [`docs/API文档.md`](docs/API文档.md)
 - 测试：`pytest tests -q` → **202 passed**（含真实 uvicorn e2e）；`scripts/validate.py` 30 项全 PASS
+- 部署：`docker compose -f deploy/docker-compose.yml up -d --build` 一键起 api（:8000）+ web（:8080，nginx 反代 `/api`），无需挂载数据卷
 
 ## 环境
 
@@ -145,6 +146,17 @@ npm ci
 npx playwright test  # 期望 35 passed；可用 PYTHON / PLAYWRIGHT_CHANNEL 覆盖解释器与浏览器通道
 ```
 
+### 一键启动（Docker，B 交付，2026-12-24 合入）
+
+```bash
+docker compose -f deploy/docker-compose.yml up -d --build   # api(:8000) + web(:8080, nginx 反代 /api)
+# 打开 http://127.0.0.1:8080 ；自检见 deploy/README.md
+```
+
+- `deploy/`：`Dockerfile.api`（python:3.13-slim + libgomp1 + 内置 `data/steam.db` 与 `data/processed/`，非 root，HEALTHCHECK）、`Dockerfile.web`（node:22-alpine 构建 → nginx:1.27-alpine 托管 + `/api` 反代）、`docker-compose.yml`（无 volume；数据更新 = 重建镜像）、`nginx.conf`、`README.md`、`.env.example`
+- 根 `.dockerignore`（构建上下文 = 仓库根）：排除 `data/raw`、`frontend/node_modules`、`tests`、`docs` 等；**不排** `data/`、`*.db`、`deploy/`
+- 详见 `deploy/README.md`（含自检清单与常见问题）
+
 ### 重新生成评论汇总与主题
 
 ```bash
@@ -216,7 +228,8 @@ steam-analytics/
 ├─ tests/                             接口、模块、数据质量、校验脚本自动化测试（pytest）
 │  └─ e2e/                            真实 uvicorn 端到端（Pytest：19 路由 + 错误包 + 并发）+ Playwright UI 自动化（specs/，35 条）
 ├─ docs/                              文档（索引见 `docs/README.md`：需求底稿、接口契约、API 文档、模型评估、推荐评估、评论数据质量、实时性对比、B 交接/任务书/联动清单等）
-├─ deploy/                            部署配置（Docker 等；B 负责，当前仅 `.gitkeep`）
+├─ deploy/                            Docker 一键启动（B 交付）：Dockerfile.api / Dockerfile.web / nginx.conf / docker-compose.yml / README.md
+├─ .dockerignore                      构建上下文排除项（仓库根；不排 data/、*.db、deploy/）
 ├─ requirements.txt
 └─ README.md
 ```
