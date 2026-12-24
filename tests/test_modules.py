@@ -254,7 +254,7 @@ def test_similar_structure():
     assert isinstance(result["items"], list) and len(result["items"]) == 5
 
     item_keys = {
-        "appid", "name", "score", "common_tags", "reason",
+        "appid", "name", "score", "common_tags", "shared_tags", "reason",
         "positive_rate", "price", "release_year", "genres",
     }
     for it in result["items"]:
@@ -264,7 +264,13 @@ def test_similar_structure():
         assert 0 <= it["score"] <= 1
         assert isinstance(it["common_tags"], list) and len(it["common_tags"]) <= 3
         assert all(isinstance(t, str) for t in it["common_tags"])
+        assert isinstance(it["shared_tags"], list) and len(it["shared_tags"]) <= 5
+        assert all(isinstance(t, str) for t in it["shared_tags"])
+        # shared_tags 是全部共同标签（最多 5 个），common_tags 是其中按热度取的前 3 个
+        assert set(it["common_tags"]) <= set(it["shared_tags"])
         assert isinstance(it["reason"], str) and it["reason"].strip()
+        if it["shared_tags"]:
+            assert "共同标签" in it["reason"]
         assert it["positive_rate"] is None or 0 <= it["positive_rate"] <= 1
         assert it["price"] >= 0
         assert it["release_year"] is None or isinstance(it["release_year"], int)
@@ -335,7 +341,7 @@ def test_preference_structure_and_no_filter():
     assert isinstance(result["items"], list) and len(result["items"]) == 20
 
     item_keys = {
-        "appid", "name", "score", "matched_tags", "reason",
+        "appid", "name", "score", "score_breakdown", "matched_tags", "reason",
         "positive_rate", "price", "release_year", "genres", "owners_mid",
     }
     for it in result["items"]:
@@ -349,6 +355,11 @@ def test_preference_structure_and_no_filter():
         assert "匹配标签" not in it["reason"]
         assert "好评率" in it["reason"]
         assert "销量" in it["reason"]
+        # score_breakdown 三项加权贡献之和 ≈ score
+        sb = it["score_breakdown"]
+        assert set(sb.keys()) == {"tag_match", "positive_rate", "owners"}
+        assert all(isinstance(v, (int, float)) and v >= 0 for v in sb.values())
+        assert abs(sum(sb.values()) - it["score"]) <= 0.0002
     scores = [it["score"] for it in result["items"]]
     assert scores == sorted(scores, reverse=True)
     _assert_jsonable(result)
@@ -564,3 +575,80 @@ def test_get_model_metrics_fields():
 def test_get_model_metrics_missing_raises(tmp_path):
     with pytest.raises(FileNotFoundError):
         predict_mod.get_model_metrics(model_path=tmp_path / "not_trained.joblib")
+
+
+# ================================================================ v2：发售前模型
+def test_predict_pre_release_ok():
+    result = predict_mod.predict_pre_release(105600)
+    assert result is not None
+    assert {"appid", "name", "probability", "threshold", "label", "predicted_class"} <= set(result.keys())
+    assert result["appid"] == 105600
+    assert result["name"] == "Terraria"
+    assert 0 <= result["probability"] <= 1
+    assert result["threshold"] == 0.8
+    assert result["predicted_class"] == (1 if result["probability"] >= 0.5 else 0)
+    assert result["label"] == ("高口碑" if result["predicted_class"] == 1 else "一般")
+    _assert_jsonable(result)
+
+
+def test_predict_pre_release_nonexistent_returns_none():
+    assert predict_mod.predict_pre_release(99999999) is None
+
+
+def test_predict_pre_release_missing_model_raises(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        predict_mod.predict_pre_release(730, model_path=tmp_path / "not_trained.joblib")
+
+
+def test_pre_release_metrics_fields():
+    metrics = predict_mod.get_model_metrics()
+    pre = metrics["pre_release"]
+    assert pre["n_samples"] == 5000
+    assert pre["n_features"] >= 80
+    assert pre["temporal_2023"]["train_n"] == 3987
+    assert pre["temporal_2023"]["test_n"] == 1013
+    for key in ("auc", "f1", "accuracy"):
+        assert 0 <= pre["temporal_2023"][key] <= 1
+    assert [r["test_year"] for r in pre["rolling"]] == [2022, 2023, 2024, 2025]
+    for r in pre["rolling"]:
+        assert r["train_n"] > 0 and r["test_n"] > 0
+        assert 0 <= r["auc"] <= 1
+    cmp_ = pre["model_comparison"]
+    assert set(cmp_.keys()) == {"logistic_regression", "random_forest", "lightgbm"}
+    for m in cmp_.values():
+        assert {"auc_mean", "f1_mean", "accuracy_mean"} <= set(m.keys())
+        for key in ("auc_mean", "f1_mean", "accuracy_mean"):
+            assert 0 <= m[key] <= 1
+    # 发售前模型不应使用任何发售后字段
+    names = set(pre["feature_names"])
+    forbidden = {
+        "positive", "negative", "positive_rate", "ccu", "owners_mid",
+        "average_forever", "median_forever", "discount", "metacritic",
+    }
+    assert not (names & forbidden), names & forbidden
+    assert "developer_prior_positive_rate" in names
+
+
+# ================================================================ v2：市场扩展
+def test_market_metacritic_vs_positive_rate():
+    data = market.metacritic_vs_positive_rate()
+    assert data["n"] == 1930
+    assert 0 < data["coverage_rate"] < 1
+    assert -1 <= data["pearson"] <= 1 and -1 <= data["spearman"] <= 1
+    assert data["mean_abs_diff_pp"] >= 0
+    assert [b["metacritic_band"] for b in data["buckets"]] == ["<60", "60-69", "70-79", "80-89", "90+"]
+    assert sum(b["n"] for b in data["buckets"]) == data["n"]
+    assert len(data["top_divergences"]) == 10
+    _assert_jsonable(data)
+
+
+def test_market_publisher_concentration():
+    data = market.publisher_concentration()
+    assert data["total_publishers"] > 0 and data["total_reviews"] > 0
+    assert len(data["top_publishers"]) == 20
+    assert data["cr5"] <= data["cr10"] <= data["cr20"] <= 1
+    assert data["hhi"] >= 0
+    shares = [p["share"] for p in data["top_publishers"]]
+    assert shares == sorted(shares, reverse=True)
+    assert sum(shares) == pytest.approx(data["cr20"], abs=1e-3)
+    _assert_jsonable(data)

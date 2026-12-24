@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """评论数据质量分析脚本（D6）。
 
-读取原始评论 parquet（everyinfra，639 万条）与入库样本 data/steam.db（reviews 15000 条 / 30 款），
+读取原始评论 parquet（everyinfra，639 万条）与入库样本 data/steam.db（reviews 表），
 输出 data/processed/review_quality.json 与 docs/评论数据质量.md。
 
 注意：
@@ -295,7 +295,7 @@ def build_report(raw, sample, consistency, generated_at):
     lines.append("# 评论数据质量报告")
     lines.append("")
     lines.append(f"> 生成时间（UTC）：{generated_at} ｜ 脚本：`scripts/review_quality_report.py`")
-    lines.append("> 数据源：原始 `data/raw/steam_dataset/reviews_everyinfra.parquet`（everyinfra，CC-BY-4.0，无时间戳/游玩时长/steamid，`review_votes` 列损坏未使用）；入库样本 `data/steam.db` 的 `reviews` 表（15000 条 / 30 款）。")
+    lines.append(f"> 数据源：原始 `data/raw/steam_dataset/reviews_everyinfra.parquet`（everyinfra，CC-BY-4.0，无时间戳/游玩时长/steamid，`review_votes` 列损坏未使用）；入库样本 `data/steam.db` 的 `reviews` 表（{sample['reviews_total']:,} 条 / {sample['apps']} 款）。")
     lines.append("> 说明：本文所有数字均由脚本实测生成，可重复运行复现。")
     lines.append("")
 
@@ -313,14 +313,14 @@ def build_report(raw, sample, consistency, generated_at):
     lines.append(f"| 异常（非 1/-1/0，含空值/错位文本） | {sc['abnormal']:,} | {pct(sc['abnormal'], matched)}% |")
     lines.append("")
     lines.append(f"- 模板 `Early Access Review`：命中行中 **{raw['template']['count']:,}** 条，占命中行 **{raw['template']['share_of_matched_pct']}%**（占有效分值行 {raw['template']['share_of_valid_score_pct']}%，占有效分值且长度≥15 行 {raw['template']['share_of_valid_len_pct']}%）。")
-    lines.append(f"  - 与需求文档中“约 22.3%”不一致，以脚本实测为准；差异可能来自当时统计的分母/过滤口径不同。")
+    lines.append("  - 模板占比已与 `docs/需求底稿.md` 统一（15.75%）；以脚本实测为准。")
     lines.append("")
     dup = raw["duplicates"]
     lines.append(f"- 同游戏重复文本：在“有效分值（1/-1）+ 长度≥15 + 非模板 + 非 ASCII 占比<5%”（与上游抽样脚本过滤口径一致）的 **{dup['base_rows']:,}** 条中，唯一文本 **{dup['unique_texts']:,}** 条；")
     lines.append(f"  - 冗余行（重复组内除首次外的行）**{dup['duplicate_rows']:,}** 条，占 **{dup['duplicate_share_pct']}%**；")
     lines.append(f"  - 落在重复组内的全部行（含首次出现）**{dup['rows_in_duplicate_groups']:,}** 条（{dup['duplicate_groups']:,} 个重复组），占 **{dup['rows_in_duplicate_share_pct']}%**。")
     lines.append(f"  - 不剔除非 ASCII 时（有效分值 + 长度≥15 + 非模板，{dup['noascii_base_rows']:,} 条）重复行占比为 {dup['noascii_duplicate_share_pct']}%。")
-    lines.append(f"  - 与需求文档中“约 19.7%”对比：按“落在重复组内的全部行”口径为 {dup['rows_in_duplicate_share_pct']}%（{'基本一致' if abs(dup['rows_in_duplicate_share_pct'] - 19.7) < 1.0 else '存在差异'}）；按“冗余行”口径为 {dup['duplicate_share_pct']}%。两种口径均以实测为准。")
+    lines.append(f"  - 按“冗余行”口径重复占比为 {dup['duplicate_share_pct']}%，按“落在重复组内的全部行”口径为 {dup['rows_in_duplicate_share_pct']}%；两种口径均以实测为准。")
     lines.append("")
     lines.append("- 重复次数 Top10 文本（同游戏同文本，非模板）：")
     lines.append("")
@@ -331,7 +331,7 @@ def build_report(raw, sample, consistency, generated_at):
     lines.append("")
 
     # 2. 入库样本层面
-    lines.append("## 2. 入库样本层面（`reviews` 表 15000 条 / 30 款）")
+    lines.append(f"## 2. 入库样本层面（`reviews` 表 {sample['reviews_total']:,} 条 / {sample['apps']} 款）")
     lines.append("")
     lines.append(f"- 总条数 **{sample['reviews_total']:,}**，覆盖 **{sample['apps']}** 款游戏；文本长度 {sample['min_length']}–{sample['max_length']} 字，中位数 {sample['median_length']:.0f} 字；整体好评率 {sample['positive_rate_overall']*100:.2f}%。")
     lines.append(f"- 模板 `Early Access Review` 残留：**{sample['template_remaining']}** 条；同游戏重复文本：**{sample['within_game_duplicate_rows']}** 条（上游过滤 + 去重生效）。")
@@ -346,7 +346,7 @@ def build_report(raw, sample, consistency, generated_at):
     b0 = sample["length_buckets"][0]
     b3 = sample["length_buckets"][-1]
     lines.append(f"- 观察：长评更偏差评（`{b0['bucket']}` 好评率 {b0['positive_rate']*100:.2f}% → `{b3['bucket']}` {b3['positive_rate']*100:.2f}%）。")
-    lines.append(f"- 与需求文档中“15–49 字约 89.2% → 500 字+ 约 72.9%”不一致，以脚本实测为准（{b0['positive_rate']*100:.2f}% → {b3['positive_rate']*100:.2f}%）。")
+    lines.append(f"- 方向与 `docs/需求底稿.md` 一致（越长越偏负面）；具体数字以本节实测为准（{b0['positive_rate']*100:.2f}% → {b3['positive_rate']*100:.2f}%）。")
     lines.append("")
 
     # 3. 一致性
@@ -360,9 +360,9 @@ def build_report(raw, sample, consistency, generated_at):
         )
     lines.append("")
     mx = consistency["max_abs_diff"]
-    lines.append(f"- 平均绝对偏差：**{consistency['mean_abs_diff_pp']}pp**（30 款）；偏差为负（抽样低于全量）{consistency['negative_diff_apps']} 款，为正 {consistency['positive_diff_apps']} 款。")
+    lines.append(f"- 平均绝对偏差：**{consistency['mean_abs_diff_pp']}pp**（{len(consistency['apps'])} 款）；偏差为负（抽样低于全量）{consistency['negative_diff_apps']} 款，为正 {consistency['positive_diff_apps']} 款。")
     lines.append(f"- 最大偏差游戏：**{mx['name']}**（appid {mx['appid']}），抽样 {mx['sample_positive_rate']*100:.2f}% vs 全量 {mx['games_positive_rate']*100:.2f}%，偏差 **{mx['diff_pp']:+.2f}pp**。")
-    lines.append("- 与需求文档中“最大 PAYDAY 2 −19.3pp”对比：实测 PAYDAY 2 偏差为 −19.31pp，但绝对偏差最大的是上述游戏；以脚本实测为准。")
+    lines.append("- 绝对偏差最大的游戏如上；抽样好评率只能代表抽到的 500 条，不能替代全量好评率，总体口碑以 `games.positive_rate` 为准。")
     lines.append("- 结论：抽样评论好评率只能代表“抽到的 500 条”，不能替代全量好评率；总体口碑请以 `games.positive_rate` 为准。")
     lines.append("")
 
@@ -371,7 +371,7 @@ def build_report(raw, sample, consistency, generated_at):
     lines.append("")
     lines.append("1. **模板污染**：原始数据中 `Early Access Review` 模板占比显著，已在抽样脚本中剔除，入库样本残留为 0。")
     lines.append(f"2. **疑似复读**：剔除模板后，原始数据中同游戏重复文本约占 {dup['duplicate_share_pct']}%（Top 重复文本见 §1），表现为同一文本在同一游戏下多次出现，疑似复读/复制粘贴；**不能据此断言“刷评”**——数据缺少 steamid、时间戳与票数（`review_votes` 列损坏），无法做用户级/时间级检测。")
-    lines.append("3. **样本偏差**：抽样 500 条/款与全量好评率平均偏差约 4.9pp，且长评更偏向差评（长评用户更可能表达不满或写详细吐槽），说明样本存在长度与抽样偏差，不能直接外推总体。")
+    lines.append(f"3. **样本偏差**：抽样 500 条/款与全量好评率平均偏差约 {consistency['mean_abs_diff_pp']}pp，且长评更偏向差评（长评用户更可能表达不满或写详细吐槽），说明样本存在长度与抽样偏差，不能直接外推总体。")
     lines.append("4. 用词规范：报告中只使用“疑似复读 / 模板污染 / 样本偏差”等描述，不使用“刷评”等定性断言。")
     lines.append("")
 

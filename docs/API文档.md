@@ -1,7 +1,7 @@
-# API 文档（v1.1）
+# API 文档（v2.0）
 
-> 适用代码：`src/api/main.py`（FastAPI，15 条路由）｜ 更新日期：2026-12-23
-> 数据：`data/steam.db`（games 5,000 / game_tags 95,130 / reviews 15,000 / review_summary 30）
+> 适用代码：`src/api/main.py`（FastAPI，17 条路由）｜ 更新日期：2026-12-24
+> 数据：`data/steam.db`（games 5,000 / game_tags 95,130 / reviews 50,000 / review_summary 100）
 > 配套：`docs/接口契约.md`、`docs/需求底稿.md`、`README.md`
 > 文中所有响应示例均为 **TestClient 实测真实响应**（仅对超长数组做截断，截断处标 `...`）。
 
@@ -65,14 +65,15 @@
 | `GET /api/analytics/tags` 的 `top` | 1–100 | 截断 |
 | `GET /api/analytics/genre` 的 `top` | 1–50 | 截断 |
 | `GET /api/analytics/top-games` 的 `top` | 1–50 | 截断 |
+| `GET /api/analytics/reviews/games` 的 `limit` | 1–100 | 截断 |
 | `POST /api/recommend/preference` 的 `top` | 1–100 | **422** |
 
 ### 1.3 数值与口径约定
 
 - 比率（`positive_rate`、`avg_positive_rate`、`score`、`probability`、`sentiment_score` 等）为 **0–1 小数**，`round(x, 4)`；金额（`price`、`avg_price`）为**美元**，`round(x, 2)`；空值统一 `null`（不会是 `NaN`）。
 - `reviews_total = positive + negative`（Steam 全量评论数，不是抽样评论数）。
-- 总体好评率口径为 `games.positive_rate`（全量）；`reviews` 表的 15,000 条只是 30 款游戏的抽样评论，**不要用抽样好评率代表总体**。
-- `genres` 为逗号分隔字符串（如 `"Action,Free To Play"`）。
+- 总体好评率口径为 `games.positive_rate`（全量）；`reviews` 表的 50,000 条只是 100 款游戏的抽样评论（每款 500 条），**不要用抽样好评率代表总体**。
+- `genres`、`categories` 为逗号分隔字符串（如 `"Action,Free To Play"`）。
 - 游戏数据为 **2026-12-20 快照**，前端/报告需注明日期。
 
 ## 2. 路由总览
@@ -91,11 +92,13 @@
 | 10 | GET | `/api/analytics/genre` | 按品类统计 | `top=10` |
 | 11 | GET | `/api/analytics/positive-rate` | 好评率分布 | — |
 | 12 | GET | `/api/analytics/top-games` | 榜单 | `top=10, by=reviews` |
-| 13 | GET | `/api/analytics/reviews` | 单款游戏评论口碑 | `appid`（必填） |
-| 14 | GET | `/api/analytics/reviews/games` | 有评论的游戏列表 | — |
-| 15 | GET | `/api/predict/{appid}` | 好评率档位预测 | 路径 `appid` |
+| 13 | GET | `/api/analytics/reviews` | 单款游戏评论口碑（含好评关键词/主题/VADER 一致率） | `appid`（必填） |
+| 14 | GET | `/api/analytics/reviews/games` | 有评论的游戏列表 | `limit=100`（1–100） |
+| 15 | GET | `/api/predict/{appid}` | 好评率档位预测（含发售前模型 `pre_release`） | 路径 `appid` |
+| 16 | GET | `/api/analytics/metacritic` | Metacritic 媒体评分 vs Steam 好评率 | — |
+| 17 | GET | `/api/analytics/publishers` | 发行商集中度（CR5/CR10/CR20、HHI） | — |
 
-页面映射：总览页 → 6/7/8/11；详情页 → 3/4；偏好页 → 5（筛选选项可用 7、10）；口碑与预测页 → 13/14/15。
+页面映射：总览页 → 6/7/8/11；详情页 → 3/4；偏好页 → 5（筛选选项可用 7、10）；口碑与预测页 → 13/14/15；市场洞察/报告页 → 16/17。
 
 ---
 
@@ -196,7 +199,7 @@
 |---|---|---|---|---|
 | `appid` | path | int | 是 | 非整数 → 422 |
 
-返回 `games` 表整行（全部 18 列）+ `tags`（按 `tag_count` 降序、`tag` 升序，当前 `tag_count` 全为 1 即字母序）+ `reviews_total`。
+返回 `games` 表整行（全部 26 列，v2.0 起含 8 个新增列）+ `tags`（按 `tag_count` 降序、`tag` 升序，当前 `tag_count` 全为 1 即字母序）+ `reviews_total`。
 
 请求：`GET /api/games/730`
 
@@ -210,6 +213,9 @@
     "price": 0.0, "initial_price": 0.0, "discount": 0,
     "average_forever": 33906, "median_forever": 6237, "ccu": 1013936,
     "genres": "Action,Free To Play", "release_year": 2012,
+    "metacritic": 0, "achievements": 1, "windows": 1, "mac": 0, "linux": 1,
+    "categories": "Multi-player,Cross-Platform Multiplayer,Steam Trading Cards,Steam Workshop,In-App Purchases,Adjustable Text Size,Camera Comfort,Color Alternatives,Custom Volume Controls,Playable without Timed Input,Stereo Sound,Surround Sound,Valve Anti-Cheat enabled,Stats,Remote Play on Phone,Remote Play on Tablet,Remote Play on TV,Steam Timeline",
+    "languages_count": 29, "required_age": 0,
     "tags": ["Action", "Co-op", "Competitive", "Difficult", "FPS", "Fast-Paced", "First-Person",
              "Military", "Moddable", "Multiplayer", "Online Co-Op", "PvP", "Realistic", "Shooter",
              "Strategy", "Tactical", "Team-Based", "Trading", "War", "e-sports"],
@@ -226,6 +232,12 @@
 | `price` / `initial_price` | float | 现价 / 原价（美元） |
 | `discount` | int | 折扣百分比（0–100） |
 | `average_forever` / `median_forever` | int | 平均 / 中位游玩时长（分钟） |
+| `metacritic` | int | Metacritic 媒体均分（0–100）；**`0` 表示无媒体评分**（`GET /api/analytics/metacritic` 仅统计 `metacritic > 0`） |
+| `achievements` | int | 成就数量 |
+| `windows` / `mac` / `linux` | int | 平台支持标记（`1` 支持 / `0` 不支持） |
+| `categories` | str | 逗号分隔的 Steam 分类/功能（含多人、成就、云存档、远程畅玩等） |
+| `languages_count` | int | 支持语言数 |
+| `required_age` | int | 年龄分级要求（0 表示无限制） |
 | `tags` | list[str] | 游戏标签（最多 20 个） |
 | `reviews_total` | int | `positive + negative` |
 
@@ -254,11 +266,13 @@
     "items": [
       {"appid": 240, "name": "Counter-Strike: Source", "score": 0.777,
        "common_tags": ["Action", "Competitive", "Difficult"],
-       "reason": "共同标签：Action / Competitive / Difficult",
+       "shared_tags": ["Action", "Competitive", "Difficult", "FPS", "First-Person"],
+       "reason": "共同标签：Action、Competitive、Difficult、FPS、First-Person",
        "positive_rate": 0.9626, "price": 1.99, "release_year": 2004, "genres": "Action"},
       {"appid": 359550, "name": "Tom Clancy's Rainbow Six® Siege X", "score": 0.7329,
        "common_tags": ["Action", "Co-op", "Competitive"],
-       "reason": "共同标签：Action / Co-op / Competitive",
+       "shared_tags": ["Action", "Co-op", "Competitive", "Difficult", "FPS"],
+       "reason": "共同标签：Action、Co-op、Competitive、Difficult、FPS",
        "positive_rate": 0.8386, "price": 0.0, "release_year": 2015, "genres": "Action,Free To Play"}
     ]
   }
@@ -270,8 +284,9 @@
 | `appid` / `name` | int / str | 目标游戏 |
 | `items[].appid` / `name` | int / str | 候选游戏 |
 | `items[].score` | float | 余弦相似度（0–1，round 4），降序 |
-| `items[].common_tags` | list[str] | 共同标签，最多 3 个（按候选游戏 `tag_count` 降序） |
-| `items[].reason` | str | 中文理由：`共同标签：A / B / C`；无共同标签时为 `品类相近：<首个 genre>` 或 `口碑与热度相近` |
+| `items[].common_tags` | list[str] | 共同标签，最多 3 个（按候选游戏 `tag_count` 降序、`tag` 升序，**v2.0 起保留**） |
+| `items[].shared_tags` | list[str] | **v2.0 新增**：全部共同标签按标签名升序取最多 5 个（与 `common_tags` 排序规则不同） |
+| `items[].reason` | str | **v2.0 变更**：有共同标签时为 `共同标签：A、B、C`（取 `shared_tags`，顿号分隔）；无共同标签时为 `标签相似度较低` |
 | `items[].positive_rate` / `price` / `release_year` / `genres` | float\|null / float / int\|null / str | 候选游戏摘要 |
 
 错误：不存在 → 404 `游戏 999999999 不存在`；`top=abc` → 422；模块 import 失败 → 500 `推荐模块未就绪：…`。
@@ -289,7 +304,7 @@
 | `free_only` | bool | `false` | — | `true` 时仅免费游戏（`price == 0`） |
 | `top` | int | `20` | 1–100 | 返回条数，越界 → 422 |
 
-打分：`score = 0.5 × (命中标签数 / 传入标签数) + 0.3 × positive_rate + 0.2 × log10(owners_mid+1)/log10(max_owners_mid+1)`；`tags` 为空时标签项为 0。排序：`score` 降序、`reviews_total` 降序、`appid` 升序。`total_candidates` 为通过硬过滤的候选总数（截断前）。
+打分：`score = 0.5 × (命中标签数 / 传入标签数) + 0.3 × positive_rate + 0.2 × log10(owners_mid+1)/log10(max_owners_mid+1)`；`tags` 为空时标签项为 0。排序：`score` 降序、`reviews_total` 降序、`appid` 升序。`total_candidates` 为通过硬过滤的候选总数（截断前）。v2.0 起每个 item 返回 `score_breakdown`，三项为**加权后贡献**，满足 `tag_match + positive_rate + owners ≈ score`（各项先 round 4 再加和，允许 ±0.0001 误差）。
 
 请求：`POST /api/recommend/preference`
 
@@ -303,11 +318,15 @@
   "data": {
     "total_candidates": 1786,
     "items": [
-      {"appid": 413150, "name": "Stardew Valley", "score": 0.7219, "matched_tags": ["Indie"],
+      {"appid": 413150, "name": "Stardew Valley", "score": 0.7219,
+       "score_breakdown": {"tag_match": 0.25, "positive_rate": 0.2953, "owners": 0.1766},
+       "matched_tags": ["Indie"],
        "reason": "匹配标签：Indie；好评率 98%；约 3500 万份销量",
        "positive_rate": 0.9844, "price": 8.99, "release_year": 2016,
        "genres": "Indie,RPG,Simulation", "owners_mid": 35000000},
-      {"appid": 431960, "name": "Wallpaper Engine", "score": 0.7207, "matched_tags": ["Indie"],
+      {"appid": 431960, "name": "Wallpaper Engine", "score": 0.7207,
+       "score_breakdown": {"tag_match": 0.25, "positive_rate": 0.2941, "owners": 0.1766},
+       "matched_tags": ["Indie"],
        "reason": "匹配标签：Indie；好评率 98%；约 3500 万份销量",
        "positive_rate": 0.9804, "price": 3.99, "release_year": 2018,
        "genres": "Casual,Indie,Animation & Modeling,Design & Illustration,Photo Editing,Utilities",
@@ -317,7 +336,7 @@
 }
 ```
 
-> 注：示例中传入的 `Roguelike` 在库中无精确匹配，故 `matched_tags` 只命中 `Indie`（`tag_ratio = 1/2`）。前端标签选项请从 `GET /api/analytics/tags` 取真实标签。
+> 注：示例中传入的 `Roguelike` 在库中无精确匹配，故 `matched_tags` 只命中 `Indie`（`tag_ratio = 1/2`，`tag_match = 0.5 × 0.5 = 0.25`）。前端标签选项请从 `GET /api/analytics/tags` 取真实标签。
 
 无标签命中的示例（`{"top": 1}`）：
 
@@ -325,8 +344,9 @@
 {
   "code": 0, "message": "ok",
   "data": {"total_candidates": 5000, "items": [
-    {"appid": 550, "name": "Left 4 Dead 2", "score": 0.477, "matched_tags": [],
-     "reason": "好评率 98%；约 7500 万份销量",
+    {"appid": 550, "name": "Left 4 Dead 2", "score": 0.477,
+     "score_breakdown": {"tag_match": 0.0, "positive_rate": 0.2926, "owners": 0.1843},
+     "matched_tags": [], "reason": "好评率 98%；约 7500 万份销量",
      "positive_rate": 0.9754, "price": 1.99, "release_year": 2009, "genres": "Action",
      "owners_mid": 75000000}
   ]}
@@ -337,6 +357,7 @@
 |---|---|---|
 | `total_candidates` | int | 通过硬过滤的候选数（截断前） |
 | `items[].score` | float | 0–1 打分，降序 |
+| `items[].score_breakdown` | `{"tag_match": float, "positive_rate": float, "owners": float}` | **v2.0 新增**：三项加权贡献（`0.5×tag_ratio` / `0.3×positive_rate` / `0.2×owners_norm`），和 ≈ `score` |
 | `items[].matched_tags` | list[str] | 命中的标签（空数组表示无标签命中） |
 | `items[].reason` | str | 中文理由：`匹配标签：A / B；好评率 98%；约 3500 万份销量`（无命中标签时省略第一段） |
 | `items[].owners_mid` | int\|null | 销量区间中值 |
@@ -562,6 +583,77 @@
 {"code": 422, "message": "by 只能是 reviews / positive_rate / ccu", "data": null}
 ```
 
+### 6.8 `GET /api/analytics/metacritic` 媒体评分 vs 玩家好评率
+
+无参数。**v2.0 新增**。仅统计 `games.metacritic > 0` 且 `positive_rate IS NOT NULL` 的游戏（当前 `n = 1930`，覆盖率 38.6%）。相关性基于 `metacritic/100` 与 `positive_rate` 计算（不依赖 scipy，Spearman 为 rank 后的 Pearson）；`diff_pp = (positive_rate - metacritic/100) × 100`（单位：百分点）。
+
+```json
+{
+  "code": 0, "message": "ok",
+  "data": {
+    "n": 1930, "coverage_rate": 0.386,
+    "pearson": 0.5209, "spearman": 0.4926,
+    "mean_abs_diff_pp": 10.4109, "median_abs_diff_pp": 9.56,
+    "buckets": [
+      {"metacritic_band": "<60", "n": 64, "avg_positive_rate": 0.6655},
+      {"metacritic_band": "60-69", "n": 217, "avg_positive_rate": 0.7832},
+      {"metacritic_band": "70-79", "n": 756, "avg_positive_rate": 0.8375},
+      {"metacritic_band": "80-89", "n": 790, "avg_positive_rate": 0.8945},
+      {"metacritic_band": "90+", "n": 103, "avg_positive_rate": 0.9268}
+    ],
+    "top_divergences": [
+      {"appid": 47700, "name": "Command & Conquer™ 4 Tiberian Twilight", "metacritic": 64, "positive_rate": 0.1667, "diff_pp": -47.33},
+      {"appid": 375950, "name": "Viridi", "metacritic": 46, "positive_rate": 0.9199, "diff_pp": 45.99},
+      {"appid": 388090, "name": "Five Nights at Freddy's 4", "metacritic": 51, "positive_rate": 0.9334, "diff_pp": 42.34},
+      "... 其余 7 条省略（按 |diff_pp| 降序取前 10）"
+    ]
+  }
+}
+```
+
+| 字段 | 类型 | 来源 | 说明 |
+|---|---|---|---|
+| `n` | int | `games.metacritic`、`games.positive_rate` | 同时有媒体评分与好评率的游戏数 |
+| `coverage_rate` | float | `games.metacritic` | `n / 游戏总数`（round 4） |
+| `pearson` / `spearman` | float\|null | `games.metacritic`、`games.positive_rate` | Pearson / Spearman 相关系数；样本不足或方差为 0 时为 `null` |
+| `mean_abs_diff_pp` / `median_abs_diff_pp` | float\|null | 同上 | `|diff_pp|` 的均值 / 中位数（百分点，round 4） |
+| `buckets` | list[5] | `games.metacritic`、`games.positive_rate` | 固定 5 档：`<60`、`60-69`、`70-79`、`80-89`、`90+`，空档保留 `n=0`、`avg_positive_rate=null`；`avg_positive_rate` 为该档玩家好评率均值（round 4） |
+| `top_divergences` | list[10] | `games.appid` / `name` / `metacritic` / `positive_rate` | 媒体与玩家分歧最大的前 10 款：按 `|diff_pp|` 降序、`appid` 升序；`diff_pp` 为正表示玩家评分高于媒体 |
+
+错误：无（仅模块 import 失败时 500 `分析模块未就绪：…`）。
+
+### 6.9 `GET /api/analytics/publishers` 发行商集中度
+
+无参数。**v2.0 新增**。过滤 `publisher` 为 NULL / 空串 / 纯空白的行；按 `publisher` 原字符串分组（含逗号的多发行商视为同一发行商，不拆分）；`reviews = SUM(positive + negative)`、`games = COUNT(*)`、`share = reviews / total_reviews`；`top_publishers` 按 `reviews` 降序取前 20（同值按 `publisher` 升序）；`hhi = SUM(share²) × 10000`（round 1）。
+
+```json
+{
+  "code": 0, "message": "ok",
+  "data": {
+    "total_publishers": 2369, "total_reviews": 137764372,
+    "top_publishers": [
+      {"publisher": "Valve", "games": 35, "reviews": 17187983, "share": 0.1248},
+      {"publisher": "Ubisoft", "games": 93, "reviews": 5480346, "share": 0.0398},
+      {"publisher": "Electronic Arts", "games": 84, "reviews": 4619988, "share": 0.0335},
+      {"publisher": "Rockstar Games", "games": 16, "reviews": 3408621, "share": 0.0247},
+      {"publisher": "Bethesda Softworks", "games": 55, "reviews": 3059524, "share": 0.0222},
+      "... 其余 15 条省略（共 20 条）"
+    ],
+    "cr5": 0.245, "cr10": 0.3233, "cr20": 0.4179, "hhi": 228.2
+  }
+}
+```
+
+| 字段 | 类型 | 来源 | 说明 |
+|---|---|---|---|
+| `total_publishers` | int | `games.publisher` | 有效发行商数 |
+| `total_reviews` | int | `games.positive`、`games.negative` | 有效发行商下所有游戏的评论总量 |
+| `top_publishers` | list[20] | `games.publisher` / `positive` / `negative` | `{"publisher": str, "games": int, "reviews": int, "share": float}`，`share` 为评论量份额（0–1，round 4） |
+| `cr5` / `cr10` / `cr20` | float | 同上 | 前 5 / 10 / 20 发行商的评论量份额之和（0–1，round 4） |
+| `hhi` | float | 同上 | 赫芬达尔指数 `Σ share² × 10000`（0–10000，round 1）；越高表示集中度越高 |
+
+错误：无（仅模块 import 失败时 500 `分析模块未就绪：…`）。
+
 ---
 
 ## 7. 评论口碑
@@ -583,12 +675,30 @@
     "avg_sentiment_score": 0.5272,
     "trend": [],
     "top_keywords": [
-      {"keyword": "game", "count": 1}, {"keyword": "gone", "count": 1},
-      {"keyword": "isnt", "count": 1}, {"keyword": "just", "count": 1},
-      {"keyword": "just lousy", "count": 1}, {"keyword": "play", "count": 1},
-      {"keyword": "slimes", "count": 1}, {"keyword": "slimes suck", "count": 1},
-      {"keyword": "suck", "count": 1}, {"keyword": "work", "count": 1}
+      {"keyword": "game", "count": 1}, {"keyword": "play", "count": 1},
+      {"keyword": "work", "count": 1}, {"keyword": "slimes", "count": 1},
+      {"keyword": "slimes suck", "count": 1}, {"keyword": "suck", "count": 1},
+      {"keyword": "just", "count": 1}, {"keyword": "gone", "count": 1},
+      {"keyword": "isnt", "count": 1}, {"keyword": "just lousy", "count": 1}
     ],
+    "positive_keywords": ["game", "fun", "minecraft", "terraria", "like",
+                          "good", "play", "great", "best", "hours"],
+    "topics": [
+      {"topic_id": 1, "name": "Bug与崩溃", "share": 0.3847, "top_words": ["game", "great", "recommend", "great game", "played", "run", "recommend game", "issues", "pc", "game game"]},
+      {"topic_id": 3, "name": "运行与联机", "share": 0.3846, "top_words": ["play", "play game", "work", "windows", "game play", "want", "want play", "doesnt", "wont", "fix"]},
+      {"topic_id": 0, "name": "综合体验与剧情", "share": 0.0769, "top_words": ["just", "like", "really", "story", "games", "time", "way", "people", "im", "gameplay"]},
+      {"topic_id": 2, "name": "劝退与购买建议", "share": 0.0769, "top_words": ["buy", "dont", "dont buy", "buy game", "game dont", "work", "dont like", "just dont", "want", "windows"]},
+      {"topic_id": 4, "name": "价格与性价比", "share": 0.0769, "top_words": ["money", "waste", "waste money", "time", "waste time", "dont waste", "time money", "want money", "worth", "worth money"]},
+      {"topic_id": 5, "name": "性能与优化", "share": 0.0, "top_words": ["bad", "sucks", "bad game", "game bad", "game sucks", "graphics", "port", "just bad", "servers", "really bad"]},
+      {"topic_id": 6, "name": "内购与付费", "share": 0.0, "top_words": ["pay", "win", "pay win", "win game", "free", "dlc", "game pay", "weapons", "money", "used"]},
+      {"topic_id": 7, "name": "内容与定价", "share": 0.0, "top_words": ["good", "good game", "game good", "price", "really good", "pretty good", "graphics", "really", "short", "story"]},
+      {"topic_id": 8, "name": "玩法与重复性", "share": 0.0, "top_words": ["boring", "gets", "fun", "gets boring", "really", "boring game", "fast", "repetitive", "pretty", "game gets"]},
+      {"topic_id": 9, "name": "DLC与内容更新", "share": 0.0, "top_words": ["war", "total", "total war", "rome", "dlc", "shogun", "warhammer", "war game", "games", "empire"]}
+    ],
+    "vader_agreement": {
+      "n": 50000, "strict_accuracy": 0.7401, "lenient_accuracy": 0.7521,
+      "note": "VADER 词典法与玩家点赞的一致率（严格口径：中性算未命中），仅供参考"
+    },
     "length_distribution": [
       {"bucket": "<50字", "reviews": 119, "positive_rate": 0.9748},
       {"bucket": "50-149字", "reviews": 188, "positive_rate": 0.9787},
@@ -599,7 +709,7 @@
 }
 ```
 
-另一款（长评更偏差评的例子）`GET /api/analytics/reviews?appid=218620`（PAYDAY 2，仅列关键字段）：
+另一款（长评更偏差评的例子）`GET /api/analytics/reviews?appid=218620`（PAYDAY 2，仅列关键字段，`topics` 仅列前 2 个）：
 
 ```json
 {
@@ -608,10 +718,19 @@
     "appid": 218620, "name": "PAYDAY 2",
     "sentiment_distribution": {"positive": 353, "negative": 147},
     "avg_sentiment_score": 0.453, "trend": [],
-    "top_keywords": [{"keyword": "dlc", "count": 1}, {"keyword": "dont", "count": 1}, {"keyword": "game", "count": 1},
-                     {"keyword": "good", "count": 1}, {"keyword": "like", "count": 1}, {"keyword": "microtransactions", "count": 1},
-                     {"keyword": "money", "count": 1}, {"keyword": "overkill", "count": 1}, {"keyword": "payday", "count": 1},
-                     {"keyword": "play", "count": 1}],
+    "top_keywords": [{"keyword": "game", "count": 1}, {"keyword": "microtransactions", "count": 1},
+                     {"keyword": "dlc", "count": 1}, {"keyword": "overkill", "count": 1},
+                     {"keyword": "good", "count": 1}, {"keyword": "dont", "count": 1},
+                     {"keyword": "money", "count": 1}, {"keyword": "payday", "count": 1},
+                     {"keyword": "play", "count": 1}, {"keyword": "like", "count": 1}],
+    "positive_keywords": ["game", "fun", "good", "great", "play", "friends", "like", "best", "great game", "played"],
+    "topics": [
+      {"topic_id": 1, "name": "Bug与崩溃", "share": 0.2245, "top_words": ["game", "great", "recommend", "great game", "played", "run", "recommend game", "issues", "pc", "game game"]},
+      {"topic_id": 4, "name": "价格与性价比", "share": 0.1497, "top_words": ["money", "waste", "waste money", "time", "waste time", "dont waste", "time money", "want money", "worth", "worth money"]},
+      "... 其余 8 个主题省略（按 share 降序）"
+    ],
+    "vader_agreement": {"n": 50000, "strict_accuracy": 0.7401, "lenient_accuracy": 0.7521,
+                        "note": "VADER 词典法与玩家点赞的一致率（严格口径：中性算未命中），仅供参考"},
     "length_distribution": [
       {"bucket": "<50字", "reviews": 107, "positive_rate": 0.8318},
       {"bucket": "50-149字", "reviews": 180, "positive_rate": 0.7278},
@@ -629,31 +748,39 @@
 | `appid` / `name` | int / str | `games` | — |
 | `sentiment_distribution` | `{"positive": int, "negative": int}` | **`reviews.voted_up`** | 真实推荐/不推荐票数（`voted_up=1` 计 positive，`=0` 计 negative），**不是** VADER 分类结果；两数之和 = 该游戏 `reviews` 表条数（当前每款 500） |
 | `avg_sentiment_score` | float\|null | **`review_summary.sentiment_score`** | VADER compound 均值（[-1, 1]，round 4）；**需先跑 `scripts/analyze_reviews_baseline.py`** 写入 `review_summary`，未跑时为 `null` |
-| `top_keywords` | `[{"keyword": str, "count": int}]` | **`review_summary.negative_keywords`** | 每款游戏的差评 TF-IDF 关键词/短语 Top10（`voted_up=0` 的评论文本，`ngram_range=(1,2)`）；接口把 `review_summary.negative_keywords`（JSON 数组字符串）解析后按出现次数聚合，最多返回 15 个，按 `count` 降序、`keyword` 升序。当前每款仅 1 行汇总（`date='all'`），故每个关键词 `count` 均为 1，**列表顺序不代表权重排序**（权重顺序见 `data/processed/review_analysis_summary.json`）；未跑脚本时为 `[]` |
+| `top_keywords` | `[{"keyword": str, "count": int}]` | **`review_summary.negative_keywords`** | 每款游戏的差评 TF-IDF 关键词/短语 Top10（`voted_up=0` 的评论文本，`ngram_range=(1,2)`）；接口把 `review_summary.negative_keywords`（JSON 数组字符串）解析后按出现次数聚合，最多返回 15 个，按 `count` 降序、同分保持原始顺序（即 TF-IDF 权重顺序）。当前每款仅 1 行汇总（`date='all'`），故每个关键词 `count` 均为 1；未跑脚本时为 `[]` |
+| `positive_keywords` | list[str] | **`review_summary.positive_keywords`（v2.0 新列）** | 好评（`voted_up=1`）TF-IDF 关键词/短语 Top10，按权重顺序；原样解析 JSON 数组返回，未跑脚本时为 `[]` |
+| `topics` | `[{"topic_id": int, "name": str, "share": float, "top_words": list[str]}]` | **`review_summary.topics`（v2.0 新列）** + `data/processed/review_topics.json` | 差评主题分布（K=10 个主题）；`topic_id`/`name`/`share` 来自 `review_summary.topics`，`top_words`（每个主题代表词 Top10）来自 `review_topics.json` 的全局主题元信息；按 `share` 降序、`topic_id` 升序，每款 `share` 合计 ≈ 1（round 4 误差），该游戏无评论落入的主题 `share=0.0` 仍保留；未跑脚本时为 `[]` |
+| `vader_agreement` | `{"n": int, "strict_accuracy": float, "lenient_accuracy": float, "note": str}` | **`data/processed/vader_validation.json`** | 全局（非单款）VADER 词典法与玩家点赞一致率：`n=50000` 条评论，严格口径（中性算未命中）0.7401，宽松口径（仅看是否 `compound>=0.05`）0.7521；文件缺失时为 `null` |
 | `trend` | list | — | **恒为 `[]`**：评论数据无时间戳，`review_summary.date` 固定 `'all'`，接口不把 `'all'` 当时间点返回。时间趋势待有带时间戳数据后再做（需求底稿 v1.1） |
 | `length_distribution` | list[4] | **`reviews.review_text` 字符数** | 固定 4 档、固定顺序：`<50字`（`len<50`）、`50-149字`（`50≤len<150`）、`150-499字`（`150≤len<500`）、`500字+`（`len≥500`）；每档 `{"bucket": str, "reviews": int, "positive_rate": float\|null}`，`positive_rate` 为该档 `voted_up` 均值（round 4），0 条为 `null`；4 档 `reviews` 之和 = 该游戏 `reviews` 表条数 |
 
-> 解读提示：`sentiment_distribution` 是真实标签口径；`avg_sentiment_score` 是 VADER 文本情感口径，两者可能不一致（如反讽/玩梗）；`length_distribution` 显示长评更偏差评，属抽样偏差，见 `docs/需求底稿.md` §10。
+> 解读提示：`sentiment_distribution` 是真实标签口径；`avg_sentiment_score` 是 VADER 文本情感口径，两者可能不一致（如反讽/玩梗）；`vader_agreement` 给出全局一致率作参考（约 74%–75%）；`topics` 仅基于差评文本聚类，反映差评关注点而非全部评论；`length_distribution` 显示长评更偏差评，属抽样偏差，见 `docs/需求底稿.md` §10。
 
 错误：缺 `appid` → 422；`appid=abc` → 422 `参数错误：appid: Input should be a valid integer, unable to parse string as an integer`；`appid=999999999` → 404 `游戏 999999999 不存在`。
 
 ### 7.2 `GET /api/analytics/reviews/games` 有评论的游戏列表
 
-无参数。返回 `reviews` 表中出现过的游戏（当前 30 款），`positive_rate` 取 `games.positive_rate`（**全量口径**，不是抽样好评率）。按 `reviews` 降序、`appid` 升序。供口碑页下拉选择。
+| 参数 | 位置 | 类型 | 默认 | 说明 |
+|---|---|---|---|---|
+| `limit` | query | int | `100` | **v2.0 新增**：返回条数，静默截断到 1–100；非整数 → 422 |
+
+返回 `reviews` 表中出现过的游戏（当前 **100 款**，每款 500 条评论），`positive_rate` 取 `games.positive_rate`（**全量口径**，不是抽样好评率）。按 `reviews` 降序、`appid` 升序（当前每款均为 500 条，故等价于 `appid` 升序）。供口碑页下拉选择。
+
+请求：`GET /api/analytics/reviews/games?limit=3`
 
 ```json
 {
   "code": 0, "message": "ok",
   "data": [
-    {"appid": 550, "name": "Left 4 Dead 2", "reviews": 500, "positive_rate": 0.9754},
-    {"appid": 570, "name": "Dota 2", "reviews": 500, "positive_rate": 0.8033},
-    {"appid": 620, "name": "Portal 2", "reviews": 500, "positive_rate": 0.9869},
-    "... 共 30 条（每款 500 条评论，按 appid 升序排列）",
-    {"appid": 333930, "name": "Dirty Bomb®", "reviews": 500, "positive_rate": 0.8128},
-    {"appid": 391540, "name": "Undertale", "reviews": 500, "positive_rate": 0.9676}
+    {"appid": 10, "name": "Counter-Strike", "reviews": 500, "positive_rate": 0.9743},
+    {"appid": 240, "name": "Counter-Strike: Source", "reviews": 500, "positive_rate": 0.9626},
+    {"appid": 400, "name": "Portal", "reviews": 500, "positive_rate": 0.9847}
   ]
 }
 ```
+
+默认（`GET /api/analytics/reviews/games`，不传 `limit`）返回全部 **100** 条，首尾示例：`{"appid": 10, "name": "Counter-Strike", "reviews": 500, "positive_rate": 0.9743}` … `{"appid": 417860, "name": "Emily is Away", "reviews": 500, "positive_rate": 0.886}`（每款 500 条评论，按 appid 升序）。
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
@@ -662,7 +789,7 @@
 | `reviews` | int | `reviews` 表中的评论条数 |
 | `positive_rate` | float\|null | `games.positive_rate`（全量好评率） |
 
-错误：无（不依赖 `review_summary`，D1 未跑也可用）。
+错误：`limit=abc` → 422；无（不依赖 `review_summary`，D1 未跑也可用）。
 
 ---
 
@@ -676,14 +803,16 @@
 
 模型：LightGBM 二分类，目标 `y = 1 if positive_rate >= 0.8 else 0`；76 维特征（价格/折扣/游玩时长/在线人数/销量/发行年份/名称长度 + genres 多热前 15 + tags 多热前 50），不使用 `positive`/`negative`/`positive_rate` 及其派生（防泄漏）。5 折 CV AUC 0.8137 / F1 0.8639，留出 AUC 0.8247 / F1 0.8630。
 
-请求：`GET /api/predict/730`
+**v2.0 新增 `pre_release`**：仅使用**发售前可得信息**（价格/类型/标签/发行年份/成就/平台/分类/语言数/年龄分级 + 开发商历史口碑等）训练的 LightGBM 模型（`data/processed/model_pre_release.joblib`），与全特征模型并列返回、互不影响。全特征模型文件缺失 → 500 `模型未训练：…`；仅发售前模型文件缺失时 `pre_release` 为 `null`（不报 500）。
+
+请求：`GET /api/predict/105600`
 
 ```json
 {
   "code": 0, "message": "ok",
   "data": {
-    "appid": 730, "name": "Counter-Strike 2",
-    "probability": 0.8933, "threshold": 0.8, "label": "高口碑", "predicted_class": 1,
+    "appid": 105600, "name": "Terraria",
+    "probability": 0.9944, "threshold": 0.8, "label": "高口碑", "predicted_class": 1,
     "feature_importance": [
       {"feature": "average_forever", "importance": 0.4591},
       {"feature": "ccu_log", "importance": 0.1099},
@@ -695,21 +824,26 @@
       {"feature": "owners_mid_log", "importance": 0.034},
       {"feature": "genre_Indie", "importance": 0.0147},
       {"feature": "tag_Open_World", "importance": 0.0117}
-    ]
+    ],
+    "pre_release": {
+      "appid": 105600, "name": "Terraria",
+      "probability": 0.9677, "threshold": 0.8, "label": "高口碑", "predicted_class": 1
+    }
   }
 }
 ```
 
-另一例：`GET /api/predict/105600` → `probability: 0.9944, label: "高口碑", predicted_class: 1`（特征重要性与上例相同，为全局重要性前 10）。
+另一例：`GET /api/predict/730` → 全特征 `probability: 0.8933, label: "高口碑", predicted_class: 1`；`pre_release: {"appid": 730, "name": "Counter-Strike 2", "probability": 0.9604, "threshold": 0.8, "label": "高口碑", "predicted_class": 1}`（`feature_importance` 为全局重要性前 10，对所有游戏相同）。
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
 | `appid` / `name` | int / str | 游戏 |
-| `probability` | float | 预测为“高口碑”（`positive_rate ≥ 0.8`）的概率，0–1，round 4 |
+| `probability` | float | 全特征模型预测为“高口碑”（`positive_rate ≥ 0.8`）的概率，0–1，round 4 |
 | `threshold` | float | 正类阈值，恒为 `0.8`（对应好评率 80%） |
 | `label` | str | `probability >= 0.5` → `"高口碑"`，否则 `"一般"` |
 | `predicted_class` | int | `1`（高口碑）/ `0`（一般） |
 | `feature_importance` | list | 模型全局特征重要性前 10：`{"feature": str, "importance": float}`（归一化和为 1，降序；对同一模型所有游戏相同） |
+| `pre_release` | object\|null | **v2.0 新增**：发售前模型预测结果，字段 `appid`/`name`/`probability`/`threshold`/`label`/`predicted_class`（含义同上，但只依赖发售前特征；不含 `feature_importance`）；模型文件缺失时为 `null` |
 
 错误：`appid` 不存在 → 404 `游戏 999999999 不存在`；`appid=abc` → 422；模型文件缺失 → 500 `模型未训练：…`（先跑 `python -m src.model.train`）；模块未就绪 → 500 `模型模块未就绪：…`。
 
@@ -734,8 +868,12 @@ curl -X POST http://127.0.0.1:8000/api/recommend/preference \
 
 # 口碑与预测
 curl "http://127.0.0.1:8000/api/analytics/reviews?appid=105600"
-curl "http://127.0.0.1:8000/api/analytics/reviews/games"
+curl "http://127.0.0.1:8000/api/analytics/reviews/games?limit=100"
 curl "http://127.0.0.1:8000/api/predict/730"
+
+# 市场洞察（v2.0 新增）
+curl "http://127.0.0.1:8000/api/analytics/metacritic"
+curl "http://127.0.0.1:8000/api/analytics/publishers"
 ```
 
 Python（httpx）：
@@ -757,3 +895,4 @@ print(body["data"]["total_games"], body["data"]["avg_positive_rate"])
 |---|---|---|
 | 2026-12-23 | v1.0 | 初版：14 条路由（health / games / similar / preference / overview / tags / price / year / genre / positive-rate / top-games / reviews / predict） |
 | 2026-12-23 | v1.1 | ① `/api/analytics/reviews` 新增 `length_distribution`（4 档），`trend` 恒为 `[]`（`date='all'` 不作趋势返回）；② 新增 `/api/analytics/reviews/games`（有评论的 30 款）；③ 422 统一为 `{code, message, data}` 返回包（全局 `RequestValidationError` 处理器）；共 15 条路由 |
+| 2026-12-24 | v2.0 | ① 新增 `GET /api/analytics/metacritic`（媒体评分 vs 好评率）与 `GET /api/analytics/publishers`（发行商集中度），共 17 条路由；② `games` 新增 8 列（metacritic/achievements/windows/mac/linux/categories/languages_count/required_age），详情自动返回；③ `/api/analytics/reviews` 新增 `positive_keywords`、`topics`（K=10）、`vader_agreement`；④ `/api/analytics/reviews/games` 扩至 100 款并新增 `limit`（1–100）；⑤ `/api/predict/{appid}` 新增 `pre_release` 发售前模型预测；⑥ 相似推荐新增 `shared_tags`、`reason` 文案改为顿号且无共同标签为“标签相似度较低”；⑦ 偏好推荐新增 `score_breakdown`；数据规模 reviews 50,000 条 / 100 款 |

@@ -18,6 +18,8 @@ from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).resolve().parents[2]
 DB_PATH = ROOT / "data" / "steam.db"
+REVIEW_TOPICS_PATH = ROOT / "data" / "processed" / "review_topics.json"
+VADER_VALIDATION_PATH = ROOT / "data" / "processed" / "vader_validation.json"
 
 app = FastAPI(title="Steam 游戏市场分析与智能推荐系统 API", version="0.1.0")
 app.add_middleware(
@@ -259,6 +261,26 @@ def analytics_top_games(top: int = 10, by: str = "reviews"):
     return ok(market.top_games(top=min(max(top, 1), 50), by=by))
 
 
+@app.get("/api/analytics/metacritic")
+def analytics_metacritic():
+    """Metacritic 专业评分 vs Steam 玩家好评率（仅统计有媒体评分的游戏）。"""
+    try:
+        from src.analysis import market
+    except Exception as exc:  # noqa: BLE001
+        return fail(500, f"分析模块未就绪：{exc}")
+    return ok(market.metacritic_vs_positive_rate())
+
+
+@app.get("/api/analytics/publishers")
+def analytics_publishers():
+    """发行商集中度（按评论量份额，Top20 + CR5/CR10/CR20 + HHI）。"""
+    try:
+        from src.analysis import market
+    except Exception as exc:  # noqa: BLE001
+        return fail(500, f"分析模块未就绪：{exc}")
+    return ok(market.publisher_concentration())
+
+
 # ---------------------------------------------------------------- 评论口碑（读 review_summary，B 产出）
 def _parse_keywords(value: Any) -> list[str]:
     if not value:
@@ -278,6 +300,67 @@ def _parse_keywords(value: Any) -> list[str]:
 
 
 _LENGTH_BUCKETS = ("<50字", "50-149字", "150-499字", "500字+")
+
+
+def _load_topics_meta() -> dict[int, dict]:
+    """读取 review_topics.json 的全局主题元信息（名称、代表词、全局占比）。"""
+    if not REVIEW_TOPICS_PATH.is_file():
+        return {}
+    try:
+        payload = json.loads(REVIEW_TOPICS_PATH.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return {}
+    return {
+        int(t.get("topic_id", i)): {
+            "name": t.get("name", ""),
+            "top_words": t.get("top_words", []),
+            "share": t.get("share"),
+        }
+        for i, t in enumerate(payload.get("topics") or [])
+    }
+
+
+def _parse_topics(value: Any, meta: dict[int, dict]) -> list[dict]:
+    if not value:
+        return []
+    try:
+        items = json.loads(value) if isinstance(value, str) else value
+    except Exception:  # noqa: BLE001
+        return []
+    if not isinstance(items, list):
+        return []
+    out = []
+    for i, it in enumerate(items):
+        if not isinstance(it, dict):
+            continue
+        tid = int(it.get("topic_id", i))
+        m = meta.get(tid, {})
+        out.append(
+            {
+                "topic_id": tid,
+                "name": it.get("name") or m.get("name", ""),
+                "share": _round(it.get("share")),
+                "top_words": m.get("top_words", []),
+            }
+        )
+    out.sort(key=lambda x: (-(x["share"] or 0), x["topic_id"]))
+    return out
+
+
+def _vader_agreement() -> dict | None:
+    """全局 VADER 与玩家点赞一致率（来自 data/processed/vader_validation.json）。"""
+    if not VADER_VALIDATION_PATH.is_file():
+        return None
+    try:
+        payload = json.loads(VADER_VALIDATION_PATH.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return None
+    return {
+        "n": payload.get("n"),
+        "strict_accuracy": _round((payload.get("strict") or {}).get("accuracy")),
+        "lenient_accuracy": _round((payload.get("lenient") or {}).get("accuracy")),
+        "note": "VADER 词典法与玩家点赞的一致率（严格口径：中性算未命中），仅供参考",
+    }
 
 
 def _length_distribution(conn: sqlite3.Connection, appid: int) -> list[dict]:
@@ -326,7 +409,8 @@ def analytics_reviews(appid: int):
             (appid,),
         ).fetchone()
         summary_rows = conn.execute(
-            """SELECT date, review_count, positive_rate, sentiment_score, negative_keywords
+            """SELECT date, review_count, positive_rate, sentiment_score,
+                      negative_keywords, positive_keywords, topics
                FROM review_summary WHERE appid = ? ORDER BY date ASC""",
             (appid,),
         ).fetchall()
@@ -338,6 +422,9 @@ def analytics_reviews(appid: int):
     keyword_counter: dict[str, int] = {}
     keyword_order: dict[str, int] = {}
     sentiments: list[float] = []
+    positive_keywords: list[str] = []
+    topics: list[dict] = []
+    topics_meta = _load_topics_meta()
     for r in summary_rows:
         # 评论数据无时间戳：review_summary 的 date 固定为 'all'，不作为时间趋势返回
         if str(r["date"]) != "all":
@@ -354,6 +441,10 @@ def analytics_reviews(appid: int):
         for kw in _parse_keywords(r["negative_keywords"]):
             keyword_counter[kw] = keyword_counter.get(kw, 0) + 1
             keyword_order.setdefault(kw, len(keyword_order))
+        if not positive_keywords:
+            positive_keywords = _parse_keywords(r["positive_keywords"])
+        if not topics:
+            topics = _parse_topics(r["topics"], topics_meta)
 
     # 同分时保持 review_summary 中关键词的原始顺序（即 TF-IDF 权重顺序），不按字母排
     top_keywords = [
@@ -374,13 +465,16 @@ def analytics_reviews(appid: int):
             else None,
             "trend": trend,
             "top_keywords": top_keywords,
+            "positive_keywords": positive_keywords,
+            "topics": topics,
+            "vader_agreement": _vader_agreement(),
             "length_distribution": length_distribution,
         }
     )
 
 
 @app.get("/api/analytics/reviews/games")
-def analytics_reviews_games():
+def analytics_reviews_games(limit: int = 100):
     conn = get_conn()
     try:
         rows = conn.execute(
@@ -391,7 +485,9 @@ def analytics_reviews_games():
                FROM reviews r
                JOIN games g ON g.appid = r.appid
                GROUP BY r.appid, g.name, g.positive_rate
-               ORDER BY reviews DESC, r.appid ASC"""
+               ORDER BY reviews DESC, r.appid ASC
+               LIMIT ?""",
+            (min(max(limit, 1), 100),),
         ).fetchall()
     finally:
         conn.close()
@@ -421,6 +517,11 @@ def predict(appid: int):
         return fail(500, f"模型未训练：{exc}")
     if result is None:
         return fail(404, f"游戏 {appid} 不存在")
+    # 发售前模型：只用发售前可得信息（价格/类型/标签/年份/成就等 + 开发商历史口碑）
+    try:
+        result["pre_release"] = predict_mod.predict_pre_release(appid)
+    except FileNotFoundError:
+        result["pre_release"] = None
     return ok(result)
 
 

@@ -166,6 +166,11 @@ def recommend_by_preference(
             owners_norm = 0.0
 
         score = round(0.5 * tag_ratio + 0.3 * pr_for_score + 0.2 * owners_norm, 4)
+        score_breakdown = {
+            "tag_match": round(0.5 * tag_ratio, 4),
+            "positive_rate": round(0.3 * pr_for_score, 4),
+            "owners": round(0.2 * owners_norm, 4),
+        }
 
         reviews_total = int(positive or 0) + int(negative or 0)
 
@@ -184,6 +189,7 @@ def recommend_by_preference(
                 "appid": appid,
                 "name": str(name),
                 "score": score,
+                "score_breakdown": score_breakdown,
                 "matched_tags": matched_tags,
                 "reason": reason,
                 "positive_rate": round(pr, 4) if pr is not None else None,
@@ -219,13 +225,14 @@ if __name__ == "__main__":
         for it in items[:3]:
             print(
                 f"  appid={it['appid']} name={it['name']!r} score={it['score']} "
+                f"breakdown={it['score_breakdown']} "
                 f"matched_tags={it['matched_tags']} reason={it['reason']}"
             )
         # 纯 Python 可 JSON 序列化 + 字段齐全检查
         json.dumps(result, ensure_ascii=False)
         for it in items:
             assert set(it.keys()) == {
-                "appid", "name", "score", "matched_tags", "reason",
+                "appid", "name", "score", "score_breakdown", "matched_tags", "reason",
                 "positive_rate", "price", "release_year", "genres", "owners_mid",
             }, it.keys()
             assert it["reason"], "reason 不能为空"

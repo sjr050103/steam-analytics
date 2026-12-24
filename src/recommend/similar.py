@@ -18,6 +18,7 @@ import numpy as np
 _DEFAULT_DB_PATH = Path(__file__).resolve().parents[2] / "data" / "steam.db"
 _MAX_TOP = 50
 _COMMON_TAG_LIMIT = 3
+_SHARED_TAG_LIMIT = 5
 
 _cache_lock = threading.Lock()
 _cache: dict = {"key": None, "data": None}
@@ -125,23 +126,18 @@ def _get_model(db_path: Path) -> dict:
     return data
 
 
-def _first_genre(genres: str | None) -> str | None:
-    if not genres:
-        return None
-    for part in genres.split(","):
-        part = part.strip()
-        if part:
-            return part
-    return None
-
-
-def _build_item(idx: int, score: float, common_tags: list[str], model: dict) -> dict:
+def _build_item(
+    idx: int,
+    score: float,
+    common_tags: list[str],
+    shared_tags: list[str],
+    model: dict,
+) -> dict:
     genres = model["genres"][idx]
-    if common_tags:
-        reason = "共同标签：" + " / ".join(common_tags)
+    if shared_tags:
+        reason = "共同标签：" + "、".join(shared_tags)
     else:
-        first_genre = _first_genre(genres)
-        reason = f"品类相近：{first_genre}" if first_genre else "口碑与热度相近"
+        reason = "标签相似度较低"
 
     pr = model["positive_rate"][idx]
     positive_rate = None if math.isnan(pr) else round(float(pr), 4)
@@ -151,6 +147,7 @@ def _build_item(idx: int, score: float, common_tags: list[str], model: dict) -> 
         "name": model["names"][idx],
         "score": round(float(score), 4),
         "common_tags": common_tags,
+        "shared_tags": shared_tags,
         "reason": reason,
         "positive_rate": positive_rate,
         "price": round(float(model["price"][idx]), 2),
@@ -204,12 +201,15 @@ def similar_games(appid: int, top: int = 10, db_path=None) -> dict | None:
         if src_tags:
             cand_counts = model["tag_count_per_game"][idx]
             common = [t for t in cand_tags if t in src_tags]
+            # shared_tags：全部共同标签按标签名升序，取最多 5 个（确定性）
+            shared_tags = sorted(common)[:_SHARED_TAG_LIMIT]
             # 按候选游戏 tag_count 降序，tag 升序保证确定性；取最多 3 个
             common.sort(key=lambda t: (-cand_counts.get(t, 0), t))
             common = common[:_COMMON_TAG_LIMIT]
         else:
             common = []
-        items.append(_build_item(idx, float(scores[idx]), common, model))
+            shared_tags = []
+        items.append(_build_item(idx, float(scores[idx]), common, shared_tags, model))
 
     return {
         "appid": appid_int,
@@ -232,7 +232,8 @@ if __name__ == "__main__":
         for item in res["items"][:3]:
             print(
                 f"  {item['appid']} {item['name']} | score={item['score']} "
-                f"| common_tags={item['common_tags']} | reason={item['reason']} "
+                f"| common_tags={item['common_tags']} | shared_tags={item['shared_tags']} "
+                f"| reason={item['reason']} "
                 f"| pr={item['positive_rate']} price={item['price']} "
                 f"year={item['release_year']} genres={item['genres']}"
             )

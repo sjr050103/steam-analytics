@@ -12,6 +12,7 @@
     python scripts/collect_dataset.py --input data/raw/steam_dataset/games.csv
 """
 import argparse
+import ast
 import json
 import re
 import sys
@@ -44,6 +45,15 @@ WANT = [
     "publishers",
     "genres",
     "tags",
+    # v2 扩展字段：Metacritic 评分（市场分析）、成就/平台/类别/语言/年龄（发售前模型特征）
+    "metacritic_score",
+    "achievements",
+    "windows",
+    "mac",
+    "linux",
+    "categories",
+    "supported_languages",
+    "required_age",
 ]
 
 
@@ -136,6 +146,38 @@ def to_float(value, default=0.0):
         return default
 
 
+def to_bool(value, default=0):
+    """CSV 里 Windows/Mac/Linux 是 True/False 或 'True'/'False'，统一成 1/0。"""
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return 1 if value else 0
+    text = str(value).strip().lower()
+    if text in ("true", "1", "yes", "y"):
+        return 1
+    if text in ("false", "0", "no", "n", ""):
+        return 0
+    return default
+
+
+def count_languages(value) -> int:
+    """'Supported languages' 是字符串化的列表，如 \"['English', 'French']\"；空为 '[]'。"""
+    if value is None:
+        return 0
+    if isinstance(value, (list, tuple, set)):
+        return len(value)
+    text = str(value).strip()
+    if not text or text == "[]":
+        return 0
+    try:
+        parsed = ast.literal_eval(text)
+        if isinstance(parsed, (list, tuple, set)):
+            return len(parsed)
+    except (ValueError, SyntaxError):
+        pass
+    return len([x for x in text.split(",") if x.strip()])
+
+
 def cell(row, key, default=None):
     if key not in row.index:
         return default
@@ -225,6 +267,15 @@ def main() -> None:
                 "genre": join_list(cell(row, "genres")),
                 "tags": to_tags(cell(row, "tags")),
                 "release_year": parse_year(cell(row, "release_date")),
+                # v2 扩展字段
+                "metacritic": to_int(cell(row, "metacritic_score")),
+                "achievements": to_int(cell(row, "achievements")),
+                "windows": to_bool(cell(row, "windows")),
+                "mac": to_bool(cell(row, "mac")),
+                "linux": to_bool(cell(row, "linux")),
+                "categories": join_list(cell(row, "categories")),
+                "languages_count": count_languages(cell(row, "supported_languages")),
+                "required_age": to_int(cell(row, "required_age")),
             }
         path_out = out_dir / f"page_{page:03d}.json"
         path_out.write_text(json.dumps(batch, ensure_ascii=False, indent=2), encoding="utf-8")

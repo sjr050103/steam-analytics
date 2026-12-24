@@ -370,7 +370,8 @@ def test_analytics_reviews_ok():
     data = _get_ok(f"/api/analytics/reviews?appid={appid}")
     assert set(data.keys()) == {
         "appid", "name", "sentiment_distribution", "avg_sentiment_score",
-        "trend", "top_keywords", "length_distribution",
+        "trend", "top_keywords", "positive_keywords", "topics",
+        "vader_agreement", "length_distribution",
     }
     assert data["appid"] == appid
     assert data["name"] == "Terraria"
@@ -405,6 +406,24 @@ def test_analytics_reviews_ok():
     assert data["avg_sentiment_score"] is not None
     assert -1 <= data["avg_sentiment_score"] <= 1
 
+    # v2：好评关键词、差评主题、VADER 一致率
+    assert isinstance(data["positive_keywords"], list) and len(data["positive_keywords"]) > 0
+    assert all(isinstance(k, str) and k for k in data["positive_keywords"])
+    assert isinstance(data["topics"], list) and len(data["topics"]) > 0
+    for t in data["topics"]:
+        assert {"topic_id", "name", "share", "top_words"} <= set(t.keys())
+        assert isinstance(t["topic_id"], int)
+        assert isinstance(t["name"], str) and t["name"]
+        assert 0 <= t["share"] <= 1
+        assert isinstance(t["top_words"], list)
+    shares = [t["share"] for t in data["topics"]]
+    assert abs(sum(shares) - 1.0) <= 0.01
+    assert shares == sorted(shares, reverse=True)
+    va = data["vader_agreement"]
+    assert va is not None
+    assert va["n"] == 50000
+    assert 0 <= va["strict_accuracy"] <= 1 and 0 <= va["lenient_accuracy"] <= 1
+
 
 def test_analytics_reviews_not_found_404():
     _assert_error(client.get("/api/analytics/reviews?appid=99999999"), 404, 404)
@@ -420,7 +439,7 @@ def test_analytics_reviews_invalid_appid_422():
 
 def test_analytics_reviews_games():
     data = _get_ok("/api/analytics/reviews/games")
-    assert isinstance(data, list) and len(data) == 30
+    assert isinstance(data, list) and len(data) == 100
     for it in data:
         assert set(it.keys()) == {"appid", "name", "reviews", "positive_rate"}
         assert isinstance(it["appid"], int)
@@ -432,16 +451,21 @@ def test_analytics_reviews_games():
     keys = [(-it["reviews"], it["appid"]) for it in data]
     assert keys == sorted(keys)
 
-    # 与 reviews 表口径一致：仅含有评论的游戏，条数一致，合计 = 15000
+    # 与 reviews 表口径一致：仅含有评论的游戏，条数一致，合计 = 50000
     db_rows = _db_query(
         "SELECT appid, COUNT(*) FROM reviews GROUP BY appid"
     )
     db_counts = {int(a): int(n) for a, n in db_rows}
-    assert len(db_counts) == 30
+    assert len(db_counts) == 100
     assert {it["appid"] for it in data} == set(db_counts.keys())
     for it in data:
         assert it["reviews"] == db_counts[it["appid"]]
-    assert sum(it["reviews"] for it in data) == 15000
+    assert sum(it["reviews"] for it in data) == 50000
+
+
+def test_analytics_reviews_games_limit():
+    data = _get_ok("/api/analytics/reviews/games?limit=5")
+    assert isinstance(data, list) and len(data) == 5
 
 
 # ---------------------------------------------------------------- 预测
@@ -466,6 +490,15 @@ def test_predict_ok():
         assert isinstance(fi["feature"], str) and fi["feature"]
         assert 0 <= fi["importance"] <= 1
 
+    # v2：发售前模型预测（只用发售前可得信息）
+    pre = data["pre_release"]
+    assert pre is not None
+    assert pre["appid"] == 105600
+    assert 0 <= pre["probability"] <= 1
+    assert pre["predicted_class"] in (0, 1)
+    assert pre["label"] in ("高口碑", "一般")
+    assert pre["threshold"] == 0.8
+
 
 def test_predict_not_found_404():
     _assert_error(client.get("/api/predict/99999999"), 404, 404)
@@ -473,3 +506,49 @@ def test_predict_not_found_404():
 
 def test_predict_invalid_appid_422():
     _assert_error(client.get("/api/predict/abc"), 422, 422)
+
+
+# ---------------------------------------------------------------- v2 新增：市场扩展
+def test_analytics_metacritic():
+    data = _get_ok("/api/analytics/metacritic")
+    assert data["n"] > 0 and data["n"] == 1930
+    assert 0 < data["coverage_rate"] < 1
+    assert -1 <= data["pearson"] <= 1 and -1 <= data["spearman"] <= 1
+    assert data["mean_abs_diff_pp"] >= 0
+    bands = [b["metacritic_band"] for b in data["buckets"]]
+    assert bands == ["<60", "60-69", "70-79", "80-89", "90+"]
+    assert sum(b["n"] for b in data["buckets"]) == data["n"]
+    assert len(data["top_divergences"]) == 10
+    for it in data["top_divergences"]:
+        assert {"appid", "name", "metacritic", "positive_rate", "diff_pp"} <= set(it.keys())
+
+
+def test_analytics_publishers():
+    data = _get_ok("/api/analytics/publishers")
+    assert data["total_publishers"] > 0 and data["total_reviews"] > 0
+    assert len(data["top_publishers"]) == 20
+    shares = [p["share"] for p in data["top_publishers"]]
+    assert shares == sorted(shares, reverse=True)
+    assert abs(sum(shares) - data["cr20"]) <= 0.001
+    assert data["cr5"] <= data["cr10"] <= data["cr20"] <= 1
+    assert data["hhi"] >= 0
+    for p in data["top_publishers"]:
+        assert {"publisher", "games", "reviews", "share"} <= set(p.keys())
+
+
+# ---------------------------------------------------------------- v2 新增：推荐可解释字段
+def test_similar_explainability_fields():
+    data = _get_ok("/api/recommend/similar/105600?top=3")
+    for it in data["items"]:
+        assert isinstance(it["shared_tags"], list) and len(it["shared_tags"]) <= 5
+        assert isinstance(it["reason"], str) and it["reason"]
+
+
+def test_preference_explainability_fields():
+    payload = {"tags": ["Action", "Indie"], "price_max": 20, "top": 5}
+    resp = client.post("/api/recommend/preference", json=payload)
+    data = _assert_envelope(resp.json(), 0)
+    for it in data["items"]:
+        sb = it["score_breakdown"]
+        assert set(sb.keys()) == {"tag_match", "positive_rate", "owners"}
+        assert abs(sum(sb.values()) - it["score"]) <= 0.0002

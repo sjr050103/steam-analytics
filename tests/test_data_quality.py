@@ -20,8 +20,8 @@ DB_PATH = ROOT / "data" / "steam.db"
 
 EXPECTED_GAMES = 5000
 EXPECTED_GAME_TAGS = 95130
-EXPECTED_REVIEWS = 15000
-EXPECTED_REVIEW_SUMMARY = 30
+EXPECTED_REVIEWS = 50000
+EXPECTED_REVIEW_SUMMARY = 100
 
 
 def _connect_ro() -> sqlite3.Connection:
@@ -225,3 +225,91 @@ def test_review_summary_matches_reviews(conn):
 def test_readonly_connection_rejects_write(conn):
     with pytest.raises(sqlite3.OperationalError):
         conn.execute("CREATE TABLE __d3_should_not_exist__ (id INTEGER)")
+
+
+# ---------------------------------------------------------------- v2 扩展字段
+def test_games_v2_columns_populated(conn):
+    """v2 新增的 8 个游戏字段已入库且取值合理。"""
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(games)")}
+    for col in (
+        "metacritic", "achievements", "windows", "mac", "linux",
+        "categories", "languages_count", "required_age",
+    ):
+        assert col in cols, col
+    # Metacritic 只有部分游戏有分（实测 1930 款）
+    assert _scalar(conn, "SELECT COUNT(*) FROM games WHERE metacritic > 0") == 1930
+    assert _scalar(conn, "SELECT COUNT(*) FROM games WHERE metacritic < 0 OR metacritic > 100") == 0
+    # 平台字段是 0/1；Windows 全部为 1
+    for col in ("windows", "mac", "linux"):
+        assert _scalar(conn, f"SELECT COUNT(*) FROM games WHERE {col} NOT IN (0, 1)") == 0
+    assert _scalar(conn, "SELECT COUNT(*) FROM games WHERE windows = 1") == EXPECTED_GAMES
+    # 类别：实测仅 11 款为空（占 0.2%），允许极少量缺失
+    assert _scalar(conn, "SELECT COUNT(*) FROM games WHERE categories IS NULL OR TRIM(categories) = ''") <= 50
+    assert _scalar(conn, "SELECT COUNT(*) FROM games WHERE languages_count < 0") == 0
+    assert _scalar(conn, "SELECT COUNT(*) FROM games WHERE achievements < 0") == 0
+    assert _scalar(conn, "SELECT COUNT(*) FROM games WHERE required_age < 0") == 0
+
+
+def test_reviews_per_app_is_500(conn):
+    rows = conn.execute(
+        "SELECT appid, COUNT(*) FROM reviews GROUP BY appid"
+    ).fetchall()
+    assert len(rows) == EXPECTED_REVIEW_SUMMARY
+    assert all(cnt == 500 for _appid, cnt in rows)
+    assert sum(cnt for _appid, cnt in rows) == EXPECTED_REVIEWS
+
+
+def test_review_summary_v2_fields(conn):
+    """positive_keywords / topics 均已写入；主题占比每款合计≈1（无差评游戏除外）。"""
+    rows = conn.execute(
+        "SELECT appid, negative_keywords, positive_keywords, topics FROM review_summary"
+    ).fetchall()
+    assert len(rows) == EXPECTED_REVIEW_SUMMARY
+    for appid, neg, pos, topics in rows:
+        assert neg is not None and pos is not None, appid
+        parsed_pos = json.loads(pos)
+        assert isinstance(parsed_pos, list), appid
+        assert all(isinstance(k, str) and k for k in parsed_pos), appid
+        assert topics is not None, appid
+        parsed_topics = json.loads(topics)
+        assert isinstance(parsed_topics, list) and len(parsed_topics) == 10, appid
+        for t in parsed_topics:
+            assert {"topic_id", "name", "share"} <= set(t.keys()), appid
+            assert isinstance(t["name"], str) and t["name"], appid
+            assert 0 <= t["share"] <= 1, appid
+        shares = [t["share"] for t in parsed_topics]
+        assert shares == sorted(shares, reverse=True), appid
+        neg_count = _scalar(
+            conn, "SELECT COUNT(*) FROM reviews WHERE appid = ? AND voted_up = 0", (appid,)
+        )
+        if neg_count > 0:
+            assert abs(sum(shares) - 1.0) <= 0.01, appid
+        else:
+            assert sum(shares) == 0, appid
+
+
+def test_processed_v2_artifacts():
+    """v2 处理产物齐全且结构符合约定。"""
+    processed = ROOT / "data" / "processed"
+    topics = json.loads((processed / "review_topics.json").read_text(encoding="utf-8"))
+    assert topics["k"] == 10 and len(topics["topics"]) == 10
+    assert len(topics["by_app"]) == EXPECTED_REVIEW_SUMMARY
+    assert abs(sum(t["share"] for t in topics["topics"]) - 1.0) <= 0.01
+
+    vader = json.loads((processed / "vader_validation.json").read_text(encoding="utf-8"))
+    assert vader["n"] == EXPECTED_REVIEWS
+    assert 0 <= vader["strict"]["accuracy"] <= 1
+    assert 0 <= vader["lenient"]["accuracy"] <= 1
+    assert len(vader["by_app"]) == EXPECTED_REVIEW_SUMMARY
+
+    metrics = json.loads((processed / "model_metrics.json").read_text(encoding="utf-8"))
+    pre = metrics["pre_release"]
+    assert pre["n_samples"] == EXPECTED_GAMES
+    assert {"cv", "temporal_2023", "rolling", "model_comparison"} <= set(pre.keys())
+    assert pre["temporal_2023"]["train_n"] == 3987
+    assert pre["temporal_2023"]["test_n"] == 1013
+    assert [r["test_year"] for r in pre["rolling"]] == [2022, 2023, 2024, 2025]
+
+    ev = json.loads((processed / "recommend_eval.json").read_text(encoding="utf-8"))
+    assert {"hit_rate_at_10", "random_baseline", "genre_jaccard", "rare_genre_hit"} <= set(ev.keys())
+    assert ev["n_games_evaluated"] > 0

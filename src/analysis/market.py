@@ -24,6 +24,8 @@ __all__ = [
     "positive_rate_distribution",
     "top_tags",
     "top_games",
+    "metacritic_vs_positive_rate",
+    "publisher_concentration",
 ]
 
 _DEFAULT_DB = Path(__file__).resolve().parents[2] / "data" / "steam.db"
@@ -315,6 +317,216 @@ def top_games(
         }
         for appid, name, pr, price, release_year, ccu, reviews_total, owners_mid in rows
     ]
+
+
+_META_BUCKETS = ["<60", "60-69", "70-79", "80-89", "90+"]
+
+
+def _metacritic_empty() -> dict:
+    return {
+        "n": 0,
+        "coverage_rate": 0.0,
+        "pearson": None,
+        "spearman": None,
+        "mean_abs_diff_pp": None,
+        "median_abs_diff_pp": None,
+        "buckets": [
+            {"metacritic_band": b, "n": 0, "avg_positive_rate": None}
+            for b in _META_BUCKETS
+        ],
+        "top_divergences": [],
+    }
+
+
+def metacritic_vs_positive_rate(db_path: str | Path | None = None) -> dict:
+    """媒体评分（metacritic）与玩家好评率（positive_rate）的一致性与分歧。
+
+    - 仅统计 metacritic > 0 且 positive_rate 非 NULL 的游戏；
+    - coverage_rate = n / 游戏总数，保留 4 位；
+    - pearson / spearman 基于 metacritic/100 与 positive_rate 计算（不依赖 scipy，
+      spearman 为 rank 后的 pearson）；
+    - diff_pp = (positive_rate - metacritic/100) * 100，单位百分点；
+    - buckets 固定 5 档（<60, 60-69, 70-79, 80-89, 90+），空档保留 n=0；
+    - top_divergences 按 abs(diff_pp) 降序取前 10（同值按 appid 升序）。
+    """
+    try:
+        with closing(_connect(db_path)) as conn:
+            total_games = int(conn.execute("SELECT COUNT(*) FROM games").fetchone()[0])
+            rows = conn.execute(
+                "SELECT appid, name, metacritic, positive_rate FROM games "
+                "WHERE metacritic > 0 AND positive_rate IS NOT NULL"
+            ).fetchall()
+    except sqlite3.Error:
+        return _metacritic_empty()
+
+    if not rows:
+        empty = _metacritic_empty()
+        empty["coverage_rate"] = 0.0
+        return empty
+
+    import numpy as np
+    import pandas as pd
+
+    df = pd.DataFrame(rows, columns=["appid", "name", "metacritic", "positive_rate"])
+    df["metacritic"] = df["metacritic"].astype(float)
+    df["positive_rate"] = df["positive_rate"].astype(float)
+    df["meta_rate"] = df["metacritic"] / 100.0
+    df["diff_pp"] = (df["positive_rate"] - df["meta_rate"]) * 100.0
+
+    n = int(len(df))
+
+    def _pearson(x: pd.Series, y: pd.Series) -> float | None:
+        if len(x) < 2 or x.nunique() < 2 or y.nunique() < 2:
+            return None
+        val = float(np.corrcoef(x.to_numpy(dtype=float), y.to_numpy(dtype=float))[0, 1])
+        return _r(val, 4)
+
+    pearson = _pearson(df["meta_rate"], df["positive_rate"])
+    spearman = _pearson(
+        df["meta_rate"].rank(method="average"), df["positive_rate"].rank(method="average")
+    )
+
+    abs_diff = df["diff_pp"].abs()
+    mean_abs = _r(float(abs_diff.mean()), 4)
+    median_abs = _r(float(abs_diff.median()), 4)
+
+    bands = [
+        ("<60", df["metacritic"] < 60),
+        ("60-69", (df["metacritic"] >= 60) & (df["metacritic"] < 70)),
+        ("70-79", (df["metacritic"] >= 70) & (df["metacritic"] < 80)),
+        ("80-89", (df["metacritic"] >= 80) & (df["metacritic"] < 90)),
+        ("90+", df["metacritic"] >= 90),
+    ]
+    buckets = []
+    for label, mask in bands:
+        sub = df.loc[mask, "positive_rate"]
+        buckets.append(
+            {
+                "metacritic_band": label,
+                "n": int(len(sub)),
+                "avg_positive_rate": _r(float(sub.mean()), 4) if len(sub) else None,
+            }
+        )
+
+    div = df.assign(_abs=abs_diff).sort_values(
+        ["_abs", "appid"], ascending=[False, True]
+    ).head(10)
+    top_divergences = [
+        {
+            "appid": int(r.appid),
+            "name": r.name,
+            "metacritic": int(r.metacritic),
+            "positive_rate": _r(float(r.positive_rate), 4),
+            "diff_pp": _r(float(r.diff_pp), 4),
+        }
+        for r in div.itertuples(index=False)
+    ]
+
+    return {
+        "n": n,
+        "coverage_rate": _r(n / total_games, 4) if total_games else 0.0,
+        "pearson": pearson,
+        "spearman": spearman,
+        "mean_abs_diff_pp": mean_abs,
+        "median_abs_diff_pp": median_abs,
+        "buckets": buckets,
+        "top_divergences": top_divergences,
+    }
+
+
+def _publisher_empty() -> dict:
+    return {
+        "total_publishers": 0,
+        "total_reviews": 0,
+        "top_publishers": [],
+        "cr5": 0.0,
+        "cr10": 0.0,
+        "cr20": 0.0,
+        "hhi": 0.0,
+    }
+
+
+def publisher_concentration(db_path: str | Path | None = None) -> dict:
+    """发行商评论量集中度。
+
+    - 过滤 publisher 为 NULL / 空串 / 纯空白的行；按 publisher 原字符串分组
+      （publisher 含逗号的多发行商按原字符串视为同一发行商，不做拆分）；
+    - reviews = SUM(positive + negative)，games = COUNT(*)；
+    - share = reviews / 全部有效行评论总量；
+    - top_publishers 按 reviews 降序取前 20（同值按 publisher 升序）；
+    - cr5/cr10/cr20 为前 5/10/20 发行商评论量份额（0–1，保留 4 位）；
+    - hhi = SUM(share^2) * 10000（保留 1 位）。
+    """
+    try:
+        with closing(_connect(db_path)) as conn:
+            rows = conn.execute(
+                "SELECT publisher, COUNT(*) AS games, "
+                "COALESCE(SUM(COALESCE(positive, 0) + COALESCE(negative, 0)), 0) AS reviews "
+                "FROM games WHERE publisher IS NOT NULL AND TRIM(publisher) <> '' "
+                "GROUP BY publisher"
+            ).fetchall()
+    except sqlite3.Error:
+        return _publisher_empty()
+
+    if not rows:
+        return _publisher_empty()
+
+    items = [
+        {"publisher": str(pub), "games": int(games), "reviews": int(reviews or 0)}
+        for pub, games, reviews in rows
+    ]
+    total_reviews = sum(it["reviews"] for it in items)
+    if total_reviews <= 0:
+        return {
+            "total_publishers": len(items),
+            "total_reviews": 0,
+            "top_publishers": [
+                {
+                    "publisher": it["publisher"],
+                    "games": it["games"],
+                    "reviews": it["reviews"],
+                    "share": 0.0,
+                }
+                for it in sorted(
+                    items, key=lambda d: (-d["reviews"], d["publisher"])
+                )[:20]
+            ],
+            "cr5": 0.0,
+            "cr10": 0.0,
+            "cr20": 0.0,
+            "hhi": 0.0,
+        }
+
+    for it in items:
+        it["share_raw"] = it["reviews"] / total_reviews
+    items.sort(key=lambda d: (-d["reviews"], d["publisher"]))
+
+    shares_desc = [it["share_raw"] for it in items]
+
+    def _cr(k: int) -> float:
+        return _r(sum(shares_desc[:k]), 4) or 0.0
+
+    hhi = _r(sum(s * s for s in shares_desc) * 10000.0, 1) or 0.0
+
+    top_publishers = [
+        {
+            "publisher": it["publisher"],
+            "games": it["games"],
+            "reviews": it["reviews"],
+            "share": _r(it["share_raw"], 4),
+        }
+        for it in items[:20]
+    ]
+
+    return {
+        "total_publishers": len(items),
+        "total_reviews": int(total_reviews),
+        "top_publishers": top_publishers,
+        "cr5": _cr(5),
+        "cr10": _cr(10),
+        "cr20": _cr(20),
+        "hhi": hhi,
+    }
 
 
 if __name__ == "__main__":
