@@ -54,7 +54,7 @@
 | 评论分析 | 评论 baseline / 差评主题 / 质量报告脚本 | 情感 + TF-IDF 差评主题 + `review_summary` 表口径 |
 | 推荐 | 相似推荐 + 偏好推荐 + 推荐理由 | — |
 | 模型 | LightGBM 双模型（全特征 76 维 + 发售前 90 维）+ 评测 | — |
-| 接口 | FastAPI 19 条路由 + 契约（统一返回包 + 404/405/500 错误包） | 前端 API 封装 + 接口测试 |
+| 接口 | FastAPI 19 条路由 + 契约（统一返回包 + 404/405/422/500 错误包） | 前端 API 封装 + 接口测试 |
 | 页面 | 接口联调支持，不写页面 | 4 页看板（Vue3 + ECharts） |
 | 部署 | 后端 Dockerfile | docker-compose、README |
 | 测试 | 数据质量脚本、接口自测 | 功能用例、UI 自动化 |
@@ -98,7 +98,7 @@
 
 **口径**：好评率 = positive/(positive+negative)，无评论记空；owners 取区间中值；price 为美分除以 100；评论按 `review_id` 去重（`ev_{appid}_{文本哈希}`）；预测特征不含 positive/negative/positive_rate。
 
-### 5.2 接口清单（19 条路由，服务版本 0.3.0；统一返回 `{code, message, data}`，统一错误包 404/405/500）
+### 5.2 接口清单（19 条路由，服务版本 0.3.0；统一返回 `{code, message, data}`，统一错误包 404/405/422/500）
 
 - `GET /api/health`
 - `GET /api/games?q=&tag=&developer=&publisher=&uses_ai=&has_dlc=&min_metacritic=&min_price=&max_price=&min_score=&sort=&order=&page=&page_size=`
@@ -120,7 +120,7 @@
 - `GET /api/analytics/reviews/samples`
 - `GET /api/predict/{appid}`
 
-（完整参数、响应示例与错误码见 `docs/API文档.md` v3.4 与 `docs/接口契约.md` v3.3。）
+（完整参数、响应示例与错误码见 `docs/API文档.md` v3.4 与 `docs/接口契约.md` v3.4。）
 
 ### 5.3 交接点
 
@@ -136,9 +136,9 @@
 - 模型有 5 折 AUC/F1；评论页能显示情感分布和差评关键词。
 - 周日 18:00 前提交代码和 PPT。
 
-**v1.3 实际达成核对**（`pytest tests -q` → 175 passed；`scripts/validate.py` → 30 项 PASS、warnings=0）：
+**v1.3 实际达成核对**（`pytest tests -q` → 177 passed；`scripts/validate.py` → 30 项 PASS、warnings=0）：
 - 数据：`games` 5,000 行 / 31 列、`game_tags` 95,130 行、`reviews` 50,000 行（100 款 × 500 条）、`review_summary` 100 行。
-- 接口：19 条路由，版本 0.3.0，统一返回包 + 404/405/500 错误包。
+- 接口：19 条路由，版本 0.3.0，统一返回包 + 404/405/422/500 错误包。
 - 模型：全特征 76 维（5 折 CV AUC 0.8137 / 严格 holdout AUC 0.8247 / Brier 0.1437 / ECE 0.0373）；发售前 90 维（5 折 CV AUC 0.8048 / 时间外 ≤2022→≥2023 AUC 0.7882 / Brier 0.1623）。
 - 推荐：相似推荐（标签 Jaccard 等，`shared_tags`/`reason`）+ 偏好推荐（可解释 `reason`，文案用“玩家拥有”而非“销量”）。
 - 文档/数据包：需求底稿 v1.3、接口契约 v3.4、API 文档 v3.4、模型评估（含 §7 校准）、推荐评估、评论数据质量、实时性对比；数据包 `B数据包_steam数据与模型_v3.zip`。

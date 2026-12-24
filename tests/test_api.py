@@ -920,3 +920,86 @@ def test_preference_free_only_conflicts_with_price_min_422():
     data = ok_resp.json()["data"]
     assert len(data["items"]) == 5
     assert all(it["price"] == 0 for it in data["items"])
+
+
+# ---------------------------------------------------------------- reviews/games 列表缓存
+def test_reviews_games_cache_matches_sql_and_limits():
+    import src.api.main as main_mod
+
+    main_mod._REVIEWS_GAMES_CACHE["key"] = None
+    main_mod._REVIEWS_GAMES_CACHE["rows"] = None
+    try:
+        full = _get_ok("/api/analytics/reviews/games?limit=100")
+        assert len(full) == 100
+        expected = _db_query(
+            "SELECT r.appid, g.name, COUNT(*) AS c, g.positive_rate "
+            "FROM reviews r JOIN games g ON g.appid = r.appid "
+            "GROUP BY r.appid, g.name, g.positive_rate "
+            "ORDER BY c DESC, r.appid ASC LIMIT 100"
+        )
+        assert [it["appid"] for it in full] == [r[0] for r in expected]
+        assert [it["name"] for it in full] == [r[1] for r in expected]
+        assert [it["reviews"] for it in full] == [r[2] for r in expected]
+        assert [it["positive_rate"] for it in full] == [
+            None if r[3] is None else round(float(r[3]), 4) for r in expected
+        ]
+        assert main_mod._REVIEWS_GAMES_CACHE["key"] is not None
+
+        # 任意 limit 都等于全量列表切片（含越界静默收敛）
+        for limit in (0, 1, 5, 37, 100, 1000, -3):
+            data = _get_ok(f"/api/analytics/reviews/games?limit={limit}")
+            n = min(max(limit, 1), 100)
+            assert len(data) == n
+            assert data == full[:n]
+    finally:
+        main_mod._REVIEWS_GAMES_CACHE["key"] = None
+        main_mod._REVIEWS_GAMES_CACHE["rows"] = None
+
+
+def test_reviews_games_cache_invalidated_when_db_changes(tmp_path, monkeypatch):
+    import os
+
+    import src.api.main as main_mod
+
+    db = tmp_path / "mini.db"
+    conn = sqlite3.connect(db)
+    conn.executescript(
+        """
+        CREATE TABLE games (appid INTEGER PRIMARY KEY, name TEXT, positive_rate REAL);
+        CREATE TABLE reviews (appid INTEGER, review_id TEXT);
+        """
+    )
+    conn.executemany("INSERT INTO games VALUES (?, ?, ?)", [(1, "A", 0.9), (2, "B", 0.8)])
+    conn.executemany(
+        "INSERT INTO reviews VALUES (?, ?)",
+        [(1, "r1"), (1, "r2"), (2, "r3")],
+    )
+    conn.commit()
+    conn.close()
+
+    monkeypatch.setattr(main_mod, "DB_PATH", db)
+    main_mod._REVIEWS_GAMES_CACHE["key"] = None
+    main_mod._REVIEWS_GAMES_CACHE["rows"] = None
+    try:
+        first = _get_ok("/api/analytics/reviews/games?limit=10")
+        assert [(it["appid"], it["reviews"]) for it in first] == [(1, 2), (2, 1)]
+        key1 = main_mod._REVIEWS_GAMES_CACHE["key"]
+        assert key1 is not None
+
+        # 写库并显式推进 mtime，缓存应失效重建
+        conn = sqlite3.connect(db)
+        conn.executemany(
+            "INSERT INTO reviews VALUES (?, ?)",
+            [(2, "r4"), (2, "r5"), (2, "r6")],
+        )
+        conn.commit()
+        conn.close()
+        st = db.stat()
+        os.utime(db, ns=(st.st_atime_ns, st.st_mtime_ns + 1_000_000_000))
+
+        second = _get_ok("/api/analytics/reviews/games?limit=10")
+        assert main_mod._REVIEWS_GAMES_CACHE["key"] != key1
+        assert [(it["appid"], it["reviews"]) for it in second] == [(2, 4), (1, 2)]
+    finally:
+        main_mod._REVIEWS_GAMES_CACHE["key"] = None
+        main_mod._REVIEWS_GAMES_CACHE["rows"] = None

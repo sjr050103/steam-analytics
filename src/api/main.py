@@ -15,6 +15,7 @@ import json
 import logging
 import math
 import sqlite3
+import threading
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Optional
@@ -783,13 +784,21 @@ def analytics_reviews(appid: int):
     )
 
 
-@app.get(
-    "/api/analytics/reviews/games",
-    tags=["评论"],
-    summary="有评论的游戏列表",
-    description="按抽样评论数降序返回有评论的游戏，`limit` 静默收敛到 1–100。",
-)
-def analytics_reviews_games(limit: int = 100):
+_REVIEWS_GAMES_CACHE_LOCK = threading.Lock()
+_REVIEWS_GAMES_CACHE: dict = {"key": None, "rows": None}
+
+
+def _reviews_games_rows() -> list[tuple]:
+    """有评论游戏列表全量（最多 100 条），按 db 文件签名缓存。
+
+    列表按 ``reviews DESC, appid ASC`` 排好序并截到 100 条，任意 ``limit``（1–100）
+    直接切片即可，与逐次 SQL ``LIMIT ?`` 的结果逐项一致；db 文件更新后签名变化自动重建。
+    """
+    stat = DB_PATH.stat()
+    key = (str(DB_PATH.resolve()), stat.st_mtime_ns, stat.st_size)
+    with _REVIEWS_GAMES_CACHE_LOCK:
+        if _REVIEWS_GAMES_CACHE["key"] == key and _REVIEWS_GAMES_CACHE["rows"] is not None:
+            return _REVIEWS_GAMES_CACHE["rows"]
     conn = get_conn()
     try:
         rows = conn.execute(
@@ -801,20 +810,38 @@ def analytics_reviews_games(limit: int = 100):
                JOIN games g ON g.appid = r.appid
                GROUP BY r.appid, g.name, g.positive_rate
                ORDER BY reviews DESC, r.appid ASC
-               LIMIT ?""",
-            (min(max(limit, 1), 100),),
+               LIMIT 100"""
         ).fetchall()
     finally:
         conn.close()
+    cached = [
+        (int(r["appid"]), r["name"], int(r["reviews"]), r["positive_rate"])
+        for r in rows
+    ]
+    with _REVIEWS_GAMES_CACHE_LOCK:
+        _REVIEWS_GAMES_CACHE["key"] = key
+        _REVIEWS_GAMES_CACHE["rows"] = cached
+    return cached
+
+
+@app.get(
+    "/api/analytics/reviews/games",
+    tags=["评论"],
+    summary="有评论的游戏列表",
+    description="按抽样评论数降序返回有评论的游戏，`limit` 静默收敛到 1–100。",
+)
+def analytics_reviews_games(limit: int = 100):
+    n = min(max(limit, 1), 100)
+    rows = _reviews_games_rows()[:n]
     return ok(
         [
             {
-                "appid": int(r["appid"]),
-                "name": r["name"],
-                "reviews": int(r["reviews"]),
-                "positive_rate": _round(r["positive_rate"]),
+                "appid": appid,
+                "name": name,
+                "reviews": reviews,
+                "positive_rate": _round(positive_rate),
             }
-            for r in rows
+            for appid, name, reviews, positive_rate in rows
         ]
     )
 

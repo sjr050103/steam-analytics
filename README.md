@@ -5,7 +5,7 @@
 - 数据规模：**5,000 款游戏**（含 95,130 条游戏-标签关系、462 个标签；v3 补齐简介/官网/DLC 数/AI 披露）+ **50,000 条英文评论**（100 款游戏 × 500 条）
 - 模型：LightGBM 双模型——全特征模型（5 折 CV AUC 0.8137 / 留出 0.8247 / ECE 0.0373，解释现状）+ **发售前模型**（CV AUC 0.8048 / 时间外 0.7882 / ECE 0.0400，只用发售前可得信息）
 - 接口：FastAPI **19 条**路由，统一返回 `{code, message, data}`（含 404/405/500 兜底），详见 [`docs/API文档.md`](docs/API文档.md)
-- 测试：`pytest tests -q` → **175 passed**（含真实 uvicorn e2e）；`scripts/validate.py` 30 项全 PASS
+- 测试：`pytest tests -q` → **177 passed**（含真实 uvicorn e2e）；`scripts/validate.py` 30 项全 PASS
 
 ## 环境
 
@@ -128,7 +128,7 @@ D:/anaconda3/python.exe -m src.model.train
 D:/anaconda3/python.exe -m pytest tests -q
 ```
 
-- 当前 **175 passed**；`tests/` 按职责分为六类：接口（TestClient 覆盖 19 条路由、`{code,message,data}` 结构、404/422/405/500 分支、games 新筛选、OpenAPI 元数据）、模块（`market` / `similar`（含 `diversify` 重排）/ `diversity` / `preference` / `predict` 的签名、字段、确定性、缓存与性能）、数据质量（用真实 `data/steam.db` 断言行数、无孤儿/重复、取值范围、v2/v3 字段与产物）、校验脚本（`test_validate.py`）、环境自检（`test_verify_env.py`）与端到端（`tests/e2e/test_e2e.py`：真实起 uvicorn 进程跑完 19 条路由 + 错误包 + 8 并发）。
+- 当前 **177 passed**；`tests/` 按职责分为六类：接口（TestClient 覆盖 19 条路由、`{code,message,data}` 结构、404/422/405/500 分支、games 新筛选、OpenAPI 元数据）、模块（`market` / `similar`（含 `diversify` 重排）/ `diversity` / `preference` / `predict` 的签名、字段、确定性、缓存与性能）、数据质量（用真实 `data/steam.db` 断言行数、无孤儿/重复、取值范围、v2/v3 字段与产物）、校验脚本（`test_validate.py`）、环境自检（`test_verify_env.py`）与端到端（`tests/e2e/test_e2e.py`：真实起 uvicorn 进程跑完 19 条路由 + 错误包 + 8 并发）。
 - 测试只读数据库，不写库；前端 UI 自动化由 B 另行组织。
 
 ### 重新生成评论汇总与主题
@@ -225,6 +225,7 @@ steam-analytics/
 11. **DLC 与详情字段**：DLC 数量 5 档好评率 0.8381 / 0.8633 / 0.8329 / 0.8167 / 0.8155（0 / 1-2 / 3-5 / 6-20 / 21+），差异有限、仅作描述不作因果；`about_the_game` 覆盖 99.46%（4,973 款）、`website` 79.12%（3,956 款）。
 12. **推荐多样性重排（可选）**：`diversify=true` 的离线收益是全量均值（Top10 类型两两 Jaccard 0.5124 → 0.4534，−11.51%），**逐游戏不保证**（如 Terraria 105600 该值 0.6165 → 0.6469 略升）；相关性有真实代价（genre_jaccard 0.5483 → 0.5223）；标签数 ≤8 的冷启动组 genre_jaccard 降 0.0385，建议该场景不开启。默认关闭。
 13. **模型改进实验未集成**：贝叶斯平滑（m=5 ΔAUC +0.0010）、开发商别名归一（ΔAUC −0.0065~−0.0098）、简介文本 TF-IDF（单次 split +0.0078，5 个种子均值 −0.0022）均未达“AUC +0.005 且 Brier 不升”门槛，生产特征保持 76/90 维不变（详见 `docs/模型评估.md` §11–§12）。
+14. **分类阈值保持 0.5**：F1 最优阈值为发售前 0.40（F1 +0.0048）/ 全特征 0.35（+0.0058），0.35–0.55 区间 F1 平坦；误判成本比 1:1~1:0.5 时最优阈值 0.56–0.70、1:2~1:3 时 0.30–0.34，方向相反且为测试集内选择，分组阈值两 split 不一致，因此不改生产阈值（详见 `docs/模型评估.md` §14）。
 
 ## 协作
 
