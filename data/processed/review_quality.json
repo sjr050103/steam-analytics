@@ -1,0 +1,968 @@
+{
+  "generated_at": "2026-12-24T02:54:37+00:00",
+  "sources": {
+    "raw_parquet": "data/raw/steam_dataset/reviews_everyinfra.parquet",
+    "db": "data/steam.db"
+  },
+  "raw": {
+    "parquet_rows": 6393164,
+    "games_table_count": 5000,
+    "matched_rows": 5140428,
+    "score_distribution": {
+      "1": 4322520,
+      "-1": 802474,
+      "0": 5446,
+      "abnormal": 9988
+    },
+    "template": {
+      "text": "Early Access Review",
+      "count": 809626,
+      "share_of_matched_pct": 15.75,
+      "share_of_valid_score_pct": 15.8,
+      "share_of_valid_len_pct": 16.29,
+      "substring_count_matched": 809866
+    },
+    "filter_stats": {
+      "matched_rows": 5140428,
+      "score_1": 4322520,
+      "score_neg1": 802474,
+      "score_0": 5446,
+      "score_abnormal": 9988,
+      "template_matched": 809626,
+      "valid_score": 5124994,
+      "too_short": 153557,
+      "valid_len": 4971437,
+      "template_valid_len": 809626,
+      "non_ascii": 90635,
+      "base_rows": 4071176,
+      "template_substring_matched": 809866
+    },
+    "duplicates": {
+      "base_rule": "score∈{1,-1} 且 长度>=15 且 非模板 且 非ASCII占比<5%（与 collect_reviews_dataset.py 一致）",
+      "base_rows": 4071176,
+      "unique_texts": 3462657,
+      "duplicate_rows": 608519,
+      "duplicate_share_pct": 14.95,
+      "duplicate_groups": 522111,
+      "rows_in_duplicate_groups": 1130630,
+      "rows_in_duplicate_share_pct": 27.77,
+      "noascii_base_rows": 4161811,
+      "noascii_duplicate_rows": 622521,
+      "noascii_duplicate_share_pct": 14.96,
+      "top10": [
+        {
+          "appid": 322500,
+          "name": "SUPERHOT",
+          "count": 219,
+          "text_prefix": "SUPERHOT IS THE MOST INNOVATIVE SHOOTER IVE P"
+        },
+        {
+          "appid": 400,
+          "name": "Portal",
+          "count": 196,
+          "text_prefix": "I really like the game, but I couldn’t find t"
+        },
+        {
+          "appid": 322500,
+          "name": "SUPERHOT",
+          "count": 159,
+          "text_prefix": "Its the most innovative shooter Ive played in"
+        },
+        {
+          "appid": 34900,
+          "name": "Bad Rats: the Rats' Revenge",
+          "count": 127,
+          "text_prefix": "For the Best Use Of A Farm Animal Award"
+        },
+        {
+          "appid": 265630,
+          "name": "Fistful of Frags",
+          "count": 87,
+          "text_prefix": "Pass the whiskey"
+        },
+        {
+          "appid": 570,
+          "name": "Dota 2",
+          "count": 82,
+          "text_prefix": "i love this game"
+        },
+        {
+          "appid": 420,
+          "name": "Half-Life 2: Episode Two",
+          "count": 71,
+          "text_prefix": "GAME THAT DESERVES A SEQUEL"
+        },
+        {
+          "appid": 620,
+          "name": "Portal 2",
+          "count": 70,
+          "text_prefix": "I really like the game, but I couldn’t find t"
+        },
+        {
+          "appid": 265630,
+          "name": "Fistful of Frags",
+          "count": 63,
+          "text_prefix": "Pass the whiskey."
+        },
+        {
+          "appid": 265630,
+          "name": "Fistful of Frags",
+          "count": 61,
+          "text_prefix": "pass the whiskey"
+        }
+      ]
+    }
+  },
+  "sample": {
+    "reviews_total": 50000,
+    "apps": 100,
+    "min_length": 15,
+    "max_length": 8000,
+    "median_length": 135.0,
+    "template_remaining": 0,
+    "within_game_duplicate_rows": 0,
+    "cross_game_duplicate_texts": 75,
+    "cross_game_duplicate_rows": 168,
+    "length_buckets": [
+      {
+        "bucket": "<50字",
+        "reviews": 10073,
+        "positive_rate": 0.9166
+      },
+      {
+        "bucket": "50-149字",
+        "reviews": 16474,
+        "positive_rate": 0.8946
+      },
+      {
+        "bucket": "150-499字",
+        "reviews": 15113,
+        "positive_rate": 0.8496
+      },
+      {
+        "bucket": "500字+",
+        "reviews": 8340,
+        "positive_rate": 0.7928
+      }
+    ],
+    "positive_rate_overall": 0.8685
+  },
+  "consistency": {
+    "apps": [
+      {
+        "appid": 10,
+        "name": "Counter-Strike",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.956,
+        "games_positive_rate": 0.9743,
+        "diff_pp": -1.83
+      },
+      {
+        "appid": 240,
+        "name": "Counter-Strike: Source",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.964,
+        "games_positive_rate": 0.9626,
+        "diff_pp": 0.14
+      },
+      {
+        "appid": 400,
+        "name": "Portal",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.986,
+        "games_positive_rate": 0.9847,
+        "diff_pp": 0.13
+      },
+      {
+        "appid": 440,
+        "name": "Team Fortress 2",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.87,
+        "games_positive_rate": 0.8991,
+        "diff_pp": -2.91
+      },
+      {
+        "appid": 550,
+        "name": "Left 4 Dead 2",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.944,
+        "games_positive_rate": 0.9754,
+        "diff_pp": -3.14
+      },
+      {
+        "appid": 570,
+        "name": "Dota 2",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.864,
+        "games_positive_rate": 0.8033,
+        "diff_pp": 6.07
+      },
+      {
+        "appid": 620,
+        "name": "Portal 2",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.978,
+        "games_positive_rate": 0.9869,
+        "diff_pp": -0.89
+      },
+      {
+        "appid": 1250,
+        "name": "Killing Floor",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.966,
+        "games_positive_rate": 0.9586,
+        "diff_pp": 0.74
+      },
+      {
+        "appid": 4000,
+        "name": "Garry's Mod",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.818,
+        "games_positive_rate": 0.968,
+        "diff_pp": -15.0
+      },
+      {
+        "appid": 7670,
+        "name": "BioShock™",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.91,
+        "games_positive_rate": 0.9417,
+        "diff_pp": -3.17
+      },
+      {
+        "appid": 8190,
+        "name": "Just Cause 2",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.938,
+        "games_positive_rate": 0.9066,
+        "diff_pp": 3.14
+      },
+      {
+        "appid": 8870,
+        "name": "BioShock Infinite: Legacy Edition",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.926,
+        "games_positive_rate": 0.934,
+        "diff_pp": -0.8
+      },
+      {
+        "appid": 8930,
+        "name": "Sid Meier's Civilization® V",
+        "sample_reviews": 500,
+        "sample_positive_rate": 1.0,
+        "games_positive_rate": 0.9548,
+        "diff_pp": 4.52
+      },
+      {
+        "appid": 10090,
+        "name": "Call of Duty: World at War",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.944,
+        "games_positive_rate": 0.9232,
+        "diff_pp": 2.08
+      },
+      {
+        "appid": 12210,
+        "name": "Grand Theft Auto IV: The Complete Edition",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.602,
+        "games_positive_rate": 0.8248,
+        "diff_pp": -22.28
+      },
+      {
+        "appid": 22370,
+        "name": "Fallout 3: Game of the Year Edition",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.834,
+        "games_positive_rate": 0.8107,
+        "diff_pp": 2.33
+      },
+      {
+        "appid": 22380,
+        "name": "Fallout: New Vegas",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.954,
+        "games_positive_rate": 0.9608,
+        "diff_pp": -0.68
+      },
+      {
+        "appid": 24240,
+        "name": "PAYDAY™ The Heist",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.942,
+        "games_positive_rate": 0.934,
+        "diff_pp": 0.8
+      },
+      {
+        "appid": 34330,
+        "name": "Total War: SHOGUN 2",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.922,
+        "games_positive_rate": 0.9065,
+        "diff_pp": 1.55
+      },
+      {
+        "appid": 48700,
+        "name": "Mount & Blade: Warband",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.976,
+        "games_positive_rate": 0.9773,
+        "diff_pp": -0.13
+      },
+      {
+        "appid": 49520,
+        "name": "Borderlands 2",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.924,
+        "games_positive_rate": 0.9244,
+        "diff_pp": -0.04
+      },
+      {
+        "appid": 65980,
+        "name": "Sid Meier's Civilization®: Beyond Earth™",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.548,
+        "games_positive_rate": 0.6112,
+        "diff_pp": -6.32
+      },
+      {
+        "appid": 104900,
+        "name": "ORION: Prelude",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.73,
+        "games_positive_rate": 0.7533,
+        "diff_pp": -2.33
+      },
+      {
+        "appid": 105600,
+        "name": "Terraria",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.974,
+        "games_positive_rate": 0.9754,
+        "diff_pp": -0.14
+      },
+      {
+        "appid": 107100,
+        "name": "Bastion",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.966,
+        "games_positive_rate": 0.9498,
+        "diff_pp": 1.62
+      },
+      {
+        "appid": 107410,
+        "name": "Arma 3",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.864,
+        "games_positive_rate": 0.9042,
+        "diff_pp": -4.02
+      },
+      {
+        "appid": 113200,
+        "name": "The Binding of Isaac",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.958,
+        "games_positive_rate": 0.9444,
+        "diff_pp": 1.36
+      },
+      {
+        "appid": 113400,
+        "name": "APB Reloaded",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.602,
+        "games_positive_rate": 0.6353,
+        "diff_pp": -3.33
+      },
+      {
+        "appid": 200210,
+        "name": "Realm of the Mad God Exalt",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.812,
+        "games_positive_rate": 0.8306,
+        "diff_pp": -1.86
+      },
+      {
+        "appid": 200510,
+        "name": "XCOM: Enemy Unknown",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.938,
+        "games_positive_rate": 0.9345,
+        "diff_pp": 0.35
+      },
+      {
+        "appid": 200710,
+        "name": "Torchlight II",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.954,
+        "games_positive_rate": 0.9276,
+        "diff_pp": 2.64
+      },
+      {
+        "appid": 201810,
+        "name": "Wolfenstein: The New Order",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.868,
+        "games_positive_rate": 0.9154,
+        "diff_pp": -4.74
+      },
+      {
+        "appid": 203160,
+        "name": "Tomb Raider Game of the Year",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.958,
+        "games_positive_rate": 0.9609,
+        "diff_pp": -0.29
+      },
+      {
+        "appid": 203770,
+        "name": "Crusader Kings II",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.926,
+        "games_positive_rate": 0.8991,
+        "diff_pp": 2.69
+      },
+      {
+        "appid": 204360,
+        "name": "Castle Crashers®",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.964,
+        "games_positive_rate": 0.9613,
+        "diff_pp": 0.27
+      },
+      {
+        "appid": 205100,
+        "name": "Dishonored",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.97,
+        "games_positive_rate": 0.9764,
+        "diff_pp": -0.64
+      },
+      {
+        "appid": 206420,
+        "name": "Saints Row IV: Re-Elected",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.894,
+        "games_positive_rate": 0.8759,
+        "diff_pp": 1.81
+      },
+      {
+        "appid": 206440,
+        "name": "To the Moon",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.958,
+        "games_positive_rate": 0.9624,
+        "diff_pp": -0.44
+      },
+      {
+        "appid": 208650,
+        "name": "Batman™: Arkham Knight",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.572,
+        "games_positive_rate": 0.8865,
+        "diff_pp": -31.45
+      },
+      {
+        "appid": 212680,
+        "name": "FTL: Faster Than Light",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.954,
+        "games_positive_rate": 0.9535,
+        "diff_pp": 0.05
+      },
+      {
+        "appid": 214490,
+        "name": "Alien: Isolation",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.914,
+        "games_positive_rate": 0.9324,
+        "diff_pp": -1.84
+      },
+      {
+        "appid": 214950,
+        "name": "Total War: ROME II - Emperor Edition",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.712,
+        "games_positive_rate": 0.8724,
+        "diff_pp": -16.04
+      },
+      {
+        "appid": 218230,
+        "name": "PlanetSide 2",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.87,
+        "games_positive_rate": 0.8087,
+        "diff_pp": 6.13
+      },
+      {
+        "appid": 218620,
+        "name": "PAYDAY 2",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.706,
+        "games_positive_rate": 0.8991,
+        "diff_pp": -19.31
+      },
+      {
+        "appid": 219150,
+        "name": "Hotline Miami",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.962,
+        "games_positive_rate": 0.9713,
+        "diff_pp": -0.93
+      },
+      {
+        "appid": 219640,
+        "name": "Chivalry: Medieval Warfare",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.812,
+        "games_positive_rate": 0.8254,
+        "diff_pp": -1.34
+      },
+      {
+        "appid": 219740,
+        "name": "Don't Starve",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.968,
+        "games_positive_rate": 0.9663,
+        "diff_pp": 0.17
+      },
+      {
+        "appid": 220200,
+        "name": "Kerbal Space Program",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.926,
+        "games_positive_rate": 0.9522,
+        "diff_pp": -2.62
+      },
+      {
+        "appid": 220240,
+        "name": "Far Cry 3",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.856,
+        "games_positive_rate": 0.8938,
+        "diff_pp": -3.78
+      },
+      {
+        "appid": 221380,
+        "name": "Age of Empires II (Retired)",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.934,
+        "games_positive_rate": 0.9579,
+        "diff_pp": -2.39
+      },
+      {
+        "appid": 221640,
+        "name": "Super Hexagon",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.966,
+        "games_positive_rate": 0.9688,
+        "diff_pp": -0.28
+      },
+      {
+        "appid": 222880,
+        "name": "Insurgency",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.912,
+        "games_positive_rate": 0.9194,
+        "diff_pp": -0.74
+      },
+      {
+        "appid": 224260,
+        "name": "No More Room in Hell",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.922,
+        "games_positive_rate": 0.8987,
+        "diff_pp": 2.33
+      },
+      {
+        "appid": 225080,
+        "name": "Brothers - A Tale of Two Sons",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.964,
+        "games_positive_rate": 0.9443,
+        "diff_pp": 1.97
+      },
+      {
+        "appid": 227300,
+        "name": "Euro Truck Simulator 2",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.958,
+        "games_positive_rate": 0.9739,
+        "diff_pp": -1.59
+      },
+      {
+        "appid": 230410,
+        "name": "Warframe",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.916,
+        "games_positive_rate": 0.8705,
+        "diff_pp": 4.55
+      },
+      {
+        "appid": 231430,
+        "name": "Company of Heroes 2",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.716,
+        "games_positive_rate": 0.7896,
+        "diff_pp": -7.36
+      },
+      {
+        "appid": 232430,
+        "name": "Gone Home",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.77,
+        "games_positive_rate": 0.7706,
+        "diff_pp": -0.06
+      },
+      {
+        "appid": 234140,
+        "name": "Mad Max",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.892,
+        "games_positive_rate": 0.9222,
+        "diff_pp": -3.02
+      },
+      {
+        "appid": 237930,
+        "name": "Transistor",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.954,
+        "games_positive_rate": 0.941,
+        "diff_pp": 1.3
+      },
+      {
+        "appid": 238320,
+        "name": "Outlast",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.972,
+        "games_positive_rate": 0.9645,
+        "diff_pp": 0.75
+      },
+      {
+        "appid": 238460,
+        "name": "BattleBlock Theater®",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.978,
+        "games_positive_rate": 0.9721,
+        "diff_pp": 0.59
+      },
+      {
+        "appid": 238960,
+        "name": "Path of Exile",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.914,
+        "games_positive_rate": 0.8925,
+        "diff_pp": 2.15
+      },
+      {
+        "appid": 239030,
+        "name": "Papers, Please",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.966,
+        "games_positive_rate": 0.9728,
+        "diff_pp": -0.68
+      },
+      {
+        "appid": 239140,
+        "name": "Dying Light",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.884,
+        "games_positive_rate": 0.952,
+        "diff_pp": -6.8
+      },
+      {
+        "appid": 239820,
+        "name": "Game Dev Tycoon",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.94,
+        "games_positive_rate": 0.9537,
+        "diff_pp": -1.37
+      },
+      {
+        "appid": 241540,
+        "name": "State of Decay",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.838,
+        "games_positive_rate": 0.8453,
+        "diff_pp": -0.73
+      },
+      {
+        "appid": 241930,
+        "name": "Middle-earth™: Shadow of Mordor™",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.924,
+        "games_positive_rate": 0.9243,
+        "diff_pp": -0.03
+      },
+      {
+        "appid": 242920,
+        "name": "Banished",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.886,
+        "games_positive_rate": 0.9036,
+        "diff_pp": -1.76
+      },
+      {
+        "appid": 250600,
+        "name": "The Plan",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.924,
+        "games_positive_rate": 0.9228,
+        "diff_pp": 0.12
+      },
+      {
+        "appid": 250900,
+        "name": "The Binding of Isaac: Rebirth",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.974,
+        "games_positive_rate": 0.9731,
+        "diff_pp": 0.09
+      },
+      {
+        "appid": 252950,
+        "name": "Rocket League®",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.946,
+        "games_positive_rate": 0.8735,
+        "diff_pp": 7.25
+      },
+      {
+        "appid": 255710,
+        "name": "Cities: Skylines",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.926,
+        "games_positive_rate": 0.9296,
+        "diff_pp": -0.36
+      },
+      {
+        "appid": 261030,
+        "name": "The Walking Dead: Season Two",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.964,
+        "games_positive_rate": 0.9648,
+        "diff_pp": -0.08
+      },
+      {
+        "appid": 265630,
+        "name": "Fistful of Frags",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.936,
+        "games_positive_rate": 0.9136,
+        "diff_pp": 2.24
+      },
+      {
+        "appid": 265930,
+        "name": "Goat Simulator",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.88,
+        "games_positive_rate": 0.9077,
+        "diff_pp": -2.77
+      },
+      {
+        "appid": 268500,
+        "name": "XCOM® 2",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.71,
+        "games_positive_rate": 0.8475,
+        "diff_pp": -13.75
+      },
+      {
+        "appid": 271590,
+        "name": "Grand Theft Auto V Legacy",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.676,
+        "games_positive_rate": 0.8741,
+        "diff_pp": -19.81
+      },
+      {
+        "appid": 273350,
+        "name": "Evolve Stage 2",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.638,
+        "games_positive_rate": 0.6998,
+        "diff_pp": -6.18
+      },
+      {
+        "appid": 275850,
+        "name": "No Man's Sky",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.676,
+        "games_positive_rate": 0.8313,
+        "diff_pp": -15.53
+      },
+      {
+        "appid": 282070,
+        "name": "This War of Mine",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.93,
+        "games_positive_rate": 0.9287,
+        "diff_pp": 0.13
+      },
+      {
+        "appid": 287700,
+        "name": "METAL GEAR SOLID V: THE PHANTOM PAIN",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.816,
+        "games_positive_rate": 0.9175,
+        "diff_pp": -10.15
+      },
+      {
+        "appid": 291480,
+        "name": "Warface: Clutch",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.648,
+        "games_positive_rate": 0.6637,
+        "diff_pp": -1.57
+      },
+      {
+        "appid": 292030,
+        "name": "The Witcher 3: Wild Hunt",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.974,
+        "games_positive_rate": 0.9613,
+        "diff_pp": 1.27
+      },
+      {
+        "appid": 304050,
+        "name": "Trove",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.75,
+        "games_positive_rate": 0.7975,
+        "diff_pp": -4.75
+      },
+      {
+        "appid": 311210,
+        "name": "Call of Duty®: Black Ops III",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.556,
+        "games_positive_rate": 0.8432,
+        "diff_pp": -28.72
+      },
+      {
+        "appid": 322170,
+        "name": "Geometry Dash",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.984,
+        "games_positive_rate": 0.9328,
+        "diff_pp": 5.12
+      },
+      {
+        "appid": 333930,
+        "name": "Dirty Bomb®",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.786,
+        "games_positive_rate": 0.8128,
+        "diff_pp": -2.68
+      },
+      {
+        "appid": 346900,
+        "name": "AdVenture Capitalist",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.868,
+        "games_positive_rate": 0.8783,
+        "diff_pp": -1.03
+      },
+      {
+        "appid": 359320,
+        "name": "Elite Dangerous",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.652,
+        "games_positive_rate": 0.7737,
+        "diff_pp": -12.17
+      },
+      {
+        "appid": 359550,
+        "name": "Tom Clancy's Rainbow Six® Siege X",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.788,
+        "games_positive_rate": 0.8386,
+        "diff_pp": -5.06
+      },
+      {
+        "appid": 363970,
+        "name": "Clicker Heroes",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.9,
+        "games_positive_rate": 0.897,
+        "diff_pp": 0.3
+      },
+      {
+        "appid": 364360,
+        "name": "Total War: WARHAMMER",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.76,
+        "games_positive_rate": 0.78,
+        "diff_pp": -2.0
+      },
+      {
+        "appid": 365590,
+        "name": "Tom Clancy’s The Division™",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.584,
+        "games_positive_rate": 0.7044,
+        "diff_pp": -12.04
+      },
+      {
+        "appid": 374320,
+        "name": "DARK SOULS™ III",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.852,
+        "games_positive_rate": 0.9433,
+        "diff_pp": -9.13
+      },
+      {
+        "appid": 379720,
+        "name": "DOOM",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.882,
+        "games_positive_rate": 0.9566,
+        "diff_pp": -7.46
+      },
+      {
+        "appid": 381210,
+        "name": "Dead by Daylight",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.64,
+        "games_positive_rate": 0.7905,
+        "diff_pp": -15.05
+      },
+      {
+        "appid": 383870,
+        "name": "Firewatch",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.83,
+        "games_positive_rate": 0.9042,
+        "diff_pp": -7.42
+      },
+      {
+        "appid": 391540,
+        "name": "Undertale",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.964,
+        "games_positive_rate": 0.9676,
+        "diff_pp": -0.36
+      },
+      {
+        "appid": 417860,
+        "name": "Emily is Away",
+        "sample_reviews": 500,
+        "sample_positive_rate": 0.872,
+        "games_positive_rate": 0.886,
+        "diff_pp": -1.4
+      }
+    ],
+    "mean_abs_diff_pp": 4.27,
+    "max_abs_diff": {
+      "appid": 208650,
+      "name": "Batman™: Arkham Knight",
+      "sample_positive_rate": 0.572,
+      "games_positive_rate": 0.8865,
+      "diff_pp": -31.45
+    },
+    "negative_diff_apps": 65,
+    "positive_diff_apps": 35
+  },
+  "notes": [
+    "review_votes 列数据损坏，未使用",
+    "数据缺少 steamid/时间戳/票数，不能做用户级检测，结论只写疑似复读/模板污染/样本偏差，不断言刷评"
+  ]
+}

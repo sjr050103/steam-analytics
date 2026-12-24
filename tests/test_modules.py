@@ -9,6 +9,7 @@ from __future__ import annotations
 import inspect
 import json
 import math
+import os
 import sqlite3
 import sys
 import time
@@ -241,6 +242,8 @@ def test_similar_signature():
         ("appid", inspect.Parameter.empty),
         ("top", 10),
         ("db_path", None),
+        ("diversify", False),
+        ("lambda_", 0.7),
     ]
 
 
@@ -248,13 +251,14 @@ def test_similar_structure():
     appid = 105600
     result = similar.similar_games(appid, top=5)
     assert result is not None
-    assert set(result.keys()) == {"appid", "name", "items"}
+    assert set(result.keys()) == {"appid", "name", "items", "diversify", "lambda"}
+    assert result["diversify"] is False and result["lambda"] is None
     assert result["appid"] == appid
     assert result["name"] == "Terraria"
     assert isinstance(result["items"], list) and len(result["items"]) == 5
 
     item_keys = {
-        "appid", "name", "score", "common_tags", "reason",
+        "appid", "name", "score", "common_tags", "shared_tags", "reason",
         "positive_rate", "price", "release_year", "genres",
     }
     for it in result["items"]:
@@ -264,7 +268,13 @@ def test_similar_structure():
         assert 0 <= it["score"] <= 1
         assert isinstance(it["common_tags"], list) and len(it["common_tags"]) <= 3
         assert all(isinstance(t, str) for t in it["common_tags"])
+        assert isinstance(it["shared_tags"], list) and len(it["shared_tags"]) <= 5
+        assert all(isinstance(t, str) for t in it["shared_tags"])
+        # shared_tags 是全部共同标签（最多 5 个），common_tags 是其中按热度取的前 3 个
+        assert set(it["common_tags"]) <= set(it["shared_tags"])
         assert isinstance(it["reason"], str) and it["reason"].strip()
+        if it["shared_tags"]:
+            assert "共同标签" in it["reason"]
         assert it["positive_rate"] is None or 0 <= it["positive_rate"] <= 1
         assert it["price"] >= 0
         assert it["release_year"] is None or isinstance(it["release_year"], int)
@@ -312,6 +322,59 @@ def test_similar_single_call_under_one_second():
     assert elapsed < 1.0, f"similar_games 单次耗时 {elapsed:.3f}s，超过 1s"
 
 
+def _pairwise_genre_jaccard(items):
+    """Top10 列表内部两两类型 Jaccard 的均值（越低越多样）。"""
+    sets = [
+        {g.strip() for g in (it["genres"] or "").split(",") if g.strip()}
+        for it in items
+    ]
+    vals = []
+    for i in range(len(sets)):
+        for j in range(i + 1, len(sets)):
+            union = sets[i] | sets[j]
+            vals.append(len(sets[i] & sets[j]) / len(union) if union else 0.0)
+    return sum(vals) / len(vals) if vals else 0.0
+
+
+def test_similar_diversify_structure_and_determinism():
+    div = similar.similar_games(105600, top=10, diversify=True)
+    assert div is not None
+    assert div["diversify"] is True and div["lambda"] == 0.7
+    assert len(div["items"]) == 10
+    assert len({it["appid"] for it in div["items"]}) == 10
+    assert all(it["appid"] != 105600 for it in div["items"])
+    assert div == similar.similar_games(105600, top=10, diversify=True)
+    _assert_jsonable(div)
+
+
+def test_similar_diversify_lambda_one_equals_plain():
+    for appid in (730, 105600, 1145360):
+        plain = similar.similar_games(appid, top=10)
+        same = similar.similar_games(appid, top=10, diversify=True, lambda_=1.0)
+        assert [it["appid"] for it in same["items"]] == [it["appid"] for it in plain["items"]]
+        assert [it["score"] for it in same["items"]] == [it["score"] for it in plain["items"]]
+
+
+def test_similar_diversify_lowers_genre_overlap():
+    # 取 20 款游戏分别作为源，比较默认 Top10 与 diversify=True 的列表内类型两两 Jaccard 均值
+    appids = [it["appid"] for it in similar.similar_games(730, top=20)["items"]]
+    base, div = [], []
+    for aid in appids:
+        base.append(_pairwise_genre_jaccard(similar.similar_games(aid, top=10)["items"]))
+        div.append(_pairwise_genre_jaccard(similar.similar_games(aid, top=10, diversify=True)["items"]))
+    assert sum(div) / len(div) < sum(base) / len(base)
+
+
+def test_similar_diversify_edge_cases():
+    assert similar.similar_games(730, top=0, diversify=True)["items"] == []
+    assert len(similar.similar_games(730, top=3, diversify=True)["items"]) == 3
+    assert len(similar.similar_games(730, top=999, diversify=True)["items"]) == 50
+    # 越界 lambda 收敛到 [0, 1]
+    assert similar.similar_games(730, top=5, diversify=True, lambda_=5)["lambda"] == 1.0
+    assert similar.similar_games(730, top=5, diversify=True, lambda_=-1)["lambda"] == 0.0
+    assert similar.similar_games(99999999, diversify=True) is None
+
+
 # ================================================================ preference
 def test_preference_signature():
     params = list(
@@ -335,7 +398,7 @@ def test_preference_structure_and_no_filter():
     assert isinstance(result["items"], list) and len(result["items"]) == 20
 
     item_keys = {
-        "appid", "name", "score", "matched_tags", "reason",
+        "appid", "name", "score", "score_breakdown", "matched_tags", "reason",
         "positive_rate", "price", "release_year", "genres", "owners_mid",
     }
     for it in result["items"]:
@@ -348,7 +411,12 @@ def test_preference_structure_and_no_filter():
         assert isinstance(it["reason"], str) and it["reason"].strip()
         assert "匹配标签" not in it["reason"]
         assert "好评率" in it["reason"]
-        assert "销量" in it["reason"]
+        assert "玩家拥有" in it["reason"]
+        # score_breakdown 三项加权贡献之和 ≈ score
+        sb = it["score_breakdown"]
+        assert set(sb.keys()) == {"tag_match", "positive_rate", "owners"}
+        assert all(isinstance(v, (int, float)) and v >= 0 for v in sb.values())
+        assert abs(sum(sb.values()) - it["score"]) <= 0.0002
     scores = [it["score"] for it in result["items"]]
     assert scores == sorted(scores, reverse=True)
     _assert_jsonable(result)
@@ -470,6 +538,127 @@ def test_preference_missing_db_raises(tmp_path):
         preference.recommend_by_preference(db_path=tmp_path / "not_exists.db")
 
 
+# ---------------------------------------------------------------- 快照缓存与两阶段打分
+def _reset_pref_cache():
+    preference._snapshot_cache["key"] = None
+    preference._snapshot_cache["data"] = None
+
+
+def test_preference_cache_snapshot_reuse_and_isolated_results():
+    _reset_pref_cache()
+    try:
+        kwargs = dict(tags=["Action", "Indie"], price_max=20, top=30)
+        first = preference.recommend_by_preference(**kwargs)
+        key1 = preference._snapshot_cache["key"]
+        assert key1 is not None and preference._snapshot_cache["data"] is not None
+
+        # 第二次调用命中同一快照，结果一致
+        second = preference.recommend_by_preference(**kwargs)
+        assert preference._snapshot_cache["key"] == key1
+        assert second == first
+
+        # 修改返回结果（含嵌套 list）不污染快照与后续结果
+        first["items"][0]["score"] = -1
+        first["items"][0]["matched_tags"].append("__x__")
+        third = preference.recommend_by_preference(**kwargs)
+        assert third == second
+
+        # 清空缓存后重建快照，结果逐字节一致
+        _reset_pref_cache()
+        fresh = preference.recommend_by_preference(**kwargs)
+        assert fresh == second
+        assert preference._snapshot_cache["key"] == key1
+    finally:
+        _reset_pref_cache()
+
+
+def test_preference_cache_invalidated_when_db_changes(tmp_path):
+    db = tmp_path / "mini.db"
+    conn = sqlite3.connect(db)
+    conn.executescript(
+        """
+        CREATE TABLE games (
+            appid INTEGER PRIMARY KEY, name TEXT, positive_rate REAL, price REAL,
+            release_year INTEGER, genres TEXT, owners_mid INTEGER,
+            positive INTEGER, negative INTEGER
+        );
+        CREATE TABLE game_tags (appid INTEGER, tag TEXT, tag_count INTEGER);
+        """
+    )
+    conn.executemany(
+        "INSERT INTO games VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [
+            (1, "Alpha", 0.80, 0.0, 2020, "Action", 1000, 80, 20),
+            (2, "Beta", 0.95, 9.99, 2021, "Indie", 5000, 190, 10),
+        ],
+    )
+    conn.executemany(
+        "INSERT INTO game_tags VALUES (?, ?, ?)",
+        [(1, "Indie", 10), (2, "Indie", 500)],
+    )
+    conn.commit()
+    conn.close()
+
+    _reset_pref_cache()
+    try:
+        before = preference.recommend_by_preference(
+            tags=["Indie"], top=10, db_path=db
+        )
+        assert before["total_candidates"] == 2
+        assert [it["appid"] for it in before["items"]] == [2, 1]
+        key_before = preference._snapshot_cache["key"]
+
+        # 写入新游戏并显式推进 mtime，确保文件签名变化
+        conn = sqlite3.connect(db)
+        conn.execute(
+            "INSERT INTO games VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (3, "Gamma", 0.99, 4.99, 2024, "Indie", 9999, 990, 10),
+        )
+        conn.execute("INSERT INTO game_tags VALUES (?, ?, ?)", (3, "Indie", 900))
+        conn.commit()
+        conn.close()
+        st = db.stat()
+        os.utime(db, ns=(st.st_atime_ns, st.st_mtime_ns + 1_000_000_000))
+
+        after = preference.recommend_by_preference(
+            tags=["Indie"], top=10, db_path=db
+        )
+        assert preference._snapshot_cache["key"] != key_before
+        assert after["total_candidates"] == 3
+        assert [it["appid"] for it in after["items"]] == [3, 2, 1]
+    finally:
+        _reset_pref_cache()
+
+
+def test_preference_combined_filters_and_tiebreak():
+    result = preference.recommend_by_preference(
+        tags=["Action"], price_max=15, min_positive_rate=0.8, top=50
+    )
+    expected = _db_scalar(
+        "SELECT COUNT(*) FROM games g WHERE g.price <= 15 AND g.positive_rate >= 0.8 "
+        "AND EXISTS (SELECT 1 FROM game_tags t WHERE t.appid = g.appid AND t.tag = 'Action')"
+    )
+    assert result["total_candidates"] == expected
+    assert all(
+        it["price"] <= 15
+        and it["positive_rate"] is not None
+        and it["positive_rate"] >= 0.8
+        and it["matched_tags"] == ["Action"]
+        for it in result["items"]
+    )
+
+    # 排序键：score 降序、评论总数降序、appid 升序
+    def _sort_key(it):
+        rev = _db_scalar(
+            "SELECT COALESCE(positive, 0) + COALESCE(negative, 0) FROM games WHERE appid = ?",
+            (it["appid"],),
+        )
+        return (-it["score"], -rev, it["appid"])
+
+    keys = [_sort_key(it) for it in result["items"]]
+    assert keys == sorted(keys)
+
+
 # ================================================================ predict
 def test_predict_signatures():
     params = list(
@@ -564,3 +753,126 @@ def test_get_model_metrics_fields():
 def test_get_model_metrics_missing_raises(tmp_path):
     with pytest.raises(FileNotFoundError):
         predict_mod.get_model_metrics(model_path=tmp_path / "not_trained.joblib")
+
+
+# ================================================================ v2：发售前模型
+def test_predict_pre_release_ok():
+    result = predict_mod.predict_pre_release(105600)
+    assert result is not None
+    assert {"appid", "name", "probability", "threshold", "label", "predicted_class"} <= set(result.keys())
+    assert result["appid"] == 105600
+    assert result["name"] == "Terraria"
+    assert 0 <= result["probability"] <= 1
+    assert result["threshold"] == 0.8
+    assert result["predicted_class"] == (1 if result["probability"] >= 0.5 else 0)
+    assert result["label"] == ("高口碑" if result["predicted_class"] == 1 else "一般")
+    _assert_jsonable(result)
+
+
+def test_predict_pre_release_nonexistent_returns_none():
+    assert predict_mod.predict_pre_release(99999999) is None
+
+
+def test_predict_pre_release_missing_model_raises(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        predict_mod.predict_pre_release(730, model_path=tmp_path / "not_trained.joblib")
+
+
+def test_pre_release_metrics_fields():
+    metrics = predict_mod.get_model_metrics()
+    pre = metrics["pre_release"]
+    assert pre["n_samples"] == 5000
+    assert pre["n_features"] >= 80
+    assert pre["temporal_2023"]["train_n"] == 3987
+    assert pre["temporal_2023"]["test_n"] == 1013
+    for key in ("auc", "f1", "accuracy"):
+        assert 0 <= pre["temporal_2023"][key] <= 1
+    assert [r["test_year"] for r in pre["rolling"]] == [2022, 2023, 2024, 2025]
+    for r in pre["rolling"]:
+        assert r["train_n"] > 0 and r["test_n"] > 0
+        assert 0 <= r["auc"] <= 1
+    cmp_ = pre["model_comparison"]
+    assert set(cmp_.keys()) == {"logistic_regression", "random_forest", "lightgbm"}
+    for m in cmp_.values():
+        assert {"auc_mean", "f1_mean", "accuracy_mean"} <= set(m.keys())
+        for key in ("auc_mean", "f1_mean", "accuracy_mean"):
+            assert 0 <= m[key] <= 1
+    # 发售前模型不应使用任何发售后字段
+    names = set(pre["feature_names"])
+    forbidden = {
+        "positive", "negative", "positive_rate", "ccu", "owners_mid",
+        "average_forever", "median_forever", "discount", "metacritic",
+    }
+    assert not (names & forbidden), names & forbidden
+    assert "developer_prior_positive_rate" in names
+
+
+# ================================================================ v2：市场扩展
+def test_market_metacritic_vs_positive_rate():
+    data = market.metacritic_vs_positive_rate()
+    assert data["n"] == 1930
+    assert 0 < data["coverage_rate"] < 1
+    assert -1 <= data["pearson"] <= 1 and -1 <= data["spearman"] <= 1
+    assert data["mean_abs_diff_pp"] >= 0
+    assert [b["metacritic_band"] for b in data["buckets"]] == ["<60", "60-69", "70-79", "80-89", "90+"]
+    assert sum(b["n"] for b in data["buckets"]) == data["n"]
+    assert len(data["top_divergences"]) == 10
+    _assert_jsonable(data)
+
+
+def test_market_publisher_concentration():
+    data = market.publisher_concentration()
+    assert data["total_publishers"] > 0 and data["total_reviews"] > 0
+    assert len(data["top_publishers"]) == 20
+    assert data["cr5"] <= data["cr10"] <= data["cr20"] <= 1
+    assert data["hhi"] >= 0
+    shares = [p["share"] for p in data["top_publishers"]]
+    assert shares == sorted(shares, reverse=True)
+    assert sum(shares) == pytest.approx(data["cr20"], abs=1e-3)
+    _assert_jsonable(data)
+
+
+# ---------------------------------------------------------------- v3 新增：AI 披露 / DLC / 缓存
+def test_market_v3_functions():
+    ai = market.ai_disclosure()
+    assert ai["total_games"] == 5000 and ai["disclosed"] == 109
+    assert ai["review_rate"]["disclosed"]["n"] == 109
+    assert ai["review_rate"]["not_disclosed"]["n"] == 4891
+    assert ai["by_year"] == sorted(ai["by_year"], key=lambda r: r["year"])
+    assert len(ai["by_genre"]) == 10
+    assert len(ai["disclosed_games"]) == 10
+    _assert_jsonable(ai)
+
+    dlc = market.dlc_structure()
+    assert [b["bucket"] for b in dlc["buckets"]] == ["0", "1-2", "3-5", "6-20", "21+"]
+    assert sum(b["games"] for b in dlc["buckets"]) == 5000
+    assert dlc["games_with_dlc"] == 2907
+    _assert_jsonable(dlc)
+
+    cov = market.detail_coverage()
+    assert cov["about_non_empty"] == 4973 and cov["website_non_empty"] == 3956
+    assert cov["ai_disclosure_non_empty"] == 109
+    _assert_jsonable(cov)
+
+
+def test_market_cache_returns_copy_and_matches_sql():
+    market._clear_cache()
+    a = market.overview()
+    a["total_games"] = -1
+    b = market.overview()
+    assert b["total_games"] == 5000  # 修改返回值不污染缓存
+
+    conn = sqlite3.connect(DB_STR)
+    try:
+        rows = conn.execute(
+            "SELECT t.tag, COUNT(DISTINCT t.appid), AVG(g.positive_rate) "
+            "FROM game_tags t LEFT JOIN games g ON g.appid = t.appid "
+            "GROUP BY t.tag ORDER BY 2 DESC, 1 ASC LIMIT 20"
+        ).fetchall()
+    finally:
+        conn.close()
+    tags = market.top_tags(top=20)
+    assert [t["tag"] for t in tags] == [r[0] for r in rows]
+    assert [t["games"] for t in tags] == [r[1] for r in rows]
+    for t, r in zip(tags, rows):
+        assert abs(t["avg_positive_rate"] - round(r[2], 4)) <= 1e-9

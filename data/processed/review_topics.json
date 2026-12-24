@@ -1,0 +1,5790 @@
+{
+  "generated_at": "2026-12-24T02:53:29.537941+00:00",
+  "method": "tfidf+nmf",
+  "k": 10,
+  "n_negative_reviews": 6577,
+  "topics": [
+    {
+      "topic_id": 0,
+      "name": "综合体验与剧情",
+      "top_words": [
+        "just",
+        "like",
+        "really",
+        "story",
+        "games",
+        "time",
+        "way",
+        "people",
+        "im",
+        "gameplay"
+      ],
+      "share": 0.2791,
+      "reviews": 1835
+    },
+    {
+      "topic_id": 1,
+      "name": "Bug与崩溃",
+      "top_words": [
+        "game",
+        "great",
+        "recommend",
+        "great game",
+        "played",
+        "run",
+        "recommend game",
+        "issues",
+        "pc",
+        "game game"
+      ],
+      "share": 0.2332,
+      "reviews": 1534
+    },
+    {
+      "topic_id": 2,
+      "name": "劝退与购买建议",
+      "top_words": [
+        "buy",
+        "dont",
+        "dont buy",
+        "buy game",
+        "game dont",
+        "work",
+        "dont like",
+        "just dont",
+        "want",
+        "windows"
+      ],
+      "share": 0.062,
+      "reviews": 408
+    },
+    {
+      "topic_id": 3,
+      "name": "运行与联机",
+      "top_words": [
+        "play",
+        "play game",
+        "work",
+        "windows",
+        "game play",
+        "want",
+        "want play",
+        "doesnt",
+        "wont",
+        "fix"
+      ],
+      "share": 0.1321,
+      "reviews": 869
+    },
+    {
+      "topic_id": 4,
+      "name": "价格与性价比",
+      "top_words": [
+        "money",
+        "waste",
+        "waste money",
+        "time",
+        "waste time",
+        "dont waste",
+        "time money",
+        "want money",
+        "worth",
+        "worth money"
+      ],
+      "share": 0.0684,
+      "reviews": 450
+    },
+    {
+      "topic_id": 5,
+      "name": "性能与优化",
+      "top_words": [
+        "bad",
+        "sucks",
+        "bad game",
+        "game bad",
+        "game sucks",
+        "graphics",
+        "port",
+        "just bad",
+        "servers",
+        "really bad"
+      ],
+      "share": 0.0327,
+      "reviews": 215
+    },
+    {
+      "topic_id": 6,
+      "name": "内购与付费",
+      "top_words": [
+        "pay",
+        "win",
+        "pay win",
+        "win game",
+        "free",
+        "dlc",
+        "game pay",
+        "weapons",
+        "money",
+        "used"
+      ],
+      "share": 0.0365,
+      "reviews": 240
+    },
+    {
+      "topic_id": 7,
+      "name": "内容与定价",
+      "top_words": [
+        "good",
+        "good game",
+        "game good",
+        "price",
+        "really good",
+        "pretty good",
+        "graphics",
+        "really",
+        "short",
+        "story"
+      ],
+      "share": 0.0669,
+      "reviews": 440
+    },
+    {
+      "topic_id": 8,
+      "name": "玩法与重复性",
+      "top_words": [
+        "boring",
+        "gets",
+        "fun",
+        "gets boring",
+        "really",
+        "boring game",
+        "fast",
+        "repetitive",
+        "pretty",
+        "game gets"
+      ],
+      "share": 0.05,
+      "reviews": 329
+    },
+    {
+      "topic_id": 9,
+      "name": "DLC与内容更新",
+      "top_words": [
+        "war",
+        "total",
+        "total war",
+        "rome",
+        "dlc",
+        "shogun",
+        "warhammer",
+        "war game",
+        "games",
+        "empire"
+      ],
+      "share": 0.0391,
+      "reviews": 257
+    }
+  ],
+  "by_app": {
+    "10": {
+      "name": "Counter-Strike",
+      "negative_reviews": 22,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.227
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2273
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.1364
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.1364
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.1364
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0455
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0455
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0455
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "240": {
+      "name": "Counter-Strike: Source",
+      "negative_reviews": 18,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.4444
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1111
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.1111
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.1111
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.1111
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0556
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0556
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "400": {
+      "name": "Portal",
+      "negative_reviews": 7,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.4285
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.2857
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1429
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.1429
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "440": {
+      "name": "Team Fortress 2",
+      "negative_reviews": 65,
+      "topics": [
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.3229
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2308
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2154
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0615
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0462
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0308
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0308
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0308
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0154
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0154
+        }
+      ]
+    },
+    "550": {
+      "name": "Left 4 Dead 2",
+      "negative_reviews": 28,
+      "topics": [
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.25
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.25
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.1786
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.1429
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0714
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0714
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0357
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "570": {
+      "name": "Dota 2",
+      "negative_reviews": 68,
+      "topics": [
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2942
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.2794
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2059
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0735
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0441
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0441
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0294
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0147
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0147
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        }
+      ]
+    },
+    "620": {
+      "name": "Portal 2",
+      "negative_reviews": 11,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2728
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1818
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1818
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0909
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0909
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0909
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0909
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "1250": {
+      "name": "Killing Floor",
+      "negative_reviews": 17,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2942
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1765
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.1765
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1176
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.1176
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0588
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0588
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "4000": {
+      "name": "Garry's Mod",
+      "negative_reviews": 91,
+      "topics": [
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.3076
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2418
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1209
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0879
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0769
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0659
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.044
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.033
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.011
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.011
+        }
+      ]
+    },
+    "7670": {
+      "name": "BioShock™",
+      "negative_reviews": 45,
+      "topics": [
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.3335
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2444
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.2
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.1111
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0444
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0222
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0222
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0222
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "8190": {
+      "name": "Just Cause 2",
+      "negative_reviews": 31,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.258
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1935
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1613
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.129
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0968
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0645
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0323
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0323
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0323
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "8870": {
+      "name": "BioShock Infinite: Legacy Edition",
+      "negative_reviews": 37,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.5945
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0811
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0811
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0811
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.0541
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0541
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.027
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.027
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        }
+      ]
+    },
+    "8930": {
+      "name": "Sid Meier's Civilization® V",
+      "negative_reviews": 0,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.0
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.0
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "10090": {
+      "name": "Call of Duty: World at War",
+      "negative_reviews": 28,
+      "topics": [
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.3216
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1786
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.1071
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.1071
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.1071
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0714
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0357
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0357
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0357
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0
+        }
+      ]
+    },
+    "12210": {
+      "name": "Grand Theft Auto IV: The Complete Edition",
+      "negative_reviews": 199,
+      "topics": [
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.3666
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2111
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.1307
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.1156
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.0704
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0503
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0251
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0151
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0101
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.005
+        }
+      ]
+    },
+    "22370": {
+      "name": "Fallout 3: Game of the Year Edition",
+      "negative_reviews": 83,
+      "topics": [
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.3135
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.3012
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.1325
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.1084
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0723
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0361
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.012
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.012
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.012
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        }
+      ]
+    },
+    "22380": {
+      "name": "Fallout: New Vegas",
+      "negative_reviews": 23,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2608
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.2174
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1739
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.1304
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.087
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.087
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0435
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0
+        }
+      ]
+    },
+    "24240": {
+      "name": "PAYDAY™ The Heist",
+      "negative_reviews": 29,
+      "topics": [
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.3447
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.1724
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1034
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.069
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.069
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.069
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.069
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.069
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0345
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0
+        }
+      ]
+    },
+    "34330": {
+      "name": "Total War: SHOGUN 2",
+      "negative_reviews": 39,
+      "topics": [
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2821
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.2051
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.1538
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.1282
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.1026
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.1026
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0256
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0
+        }
+      ]
+    },
+    "48700": {
+      "name": "Mount & Blade: Warband",
+      "negative_reviews": 12,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.6667
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1667
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.0833
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0833
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "49520": {
+      "name": "Borderlands 2",
+      "negative_reviews": 38,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2897
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2105
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1053
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0789
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0789
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0789
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0526
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0526
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0263
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0263
+        }
+      ]
+    },
+    "65980": {
+      "name": "Sid Meier's Civilization®: Beyond Earth™",
+      "negative_reviews": 226,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.4868
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1991
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0664
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0664
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0575
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0487
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0398
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0221
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0088
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0044
+        }
+      ]
+    },
+    "104900": {
+      "name": "ORION: Prelude",
+      "negative_reviews": 135,
+      "topics": [
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2741
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2222
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.1259
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1185
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0741
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0593
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0519
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0444
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0222
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0074
+        }
+      ]
+    },
+    "105600": {
+      "name": "Terraria",
+      "negative_reviews": 13,
+      "topics": [
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.3847
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.3846
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.0769
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0769
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0769
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "107100": {
+      "name": "Bastion",
+      "negative_reviews": 17,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.5294
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1765
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.1765
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1176
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "107410": {
+      "name": "Arma 3",
+      "negative_reviews": 68,
+      "topics": [
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2794
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1912
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.1765
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.1324
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0882
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0588
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0441
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0294
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0
+        }
+      ]
+    },
+    "113200": {
+      "name": "The Binding of Isaac",
+      "negative_reviews": 21,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.381
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2857
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.1429
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0952
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0952
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "113400": {
+      "name": "APB Reloaded",
+      "negative_reviews": 199,
+      "topics": [
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2108
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.201
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.191
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1357
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0704
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0653
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0503
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0302
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0302
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0151
+        }
+      ]
+    },
+    "200210": {
+      "name": "Realm of the Mad God Exalt",
+      "negative_reviews": 94,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2234
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1809
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.1809
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1596
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0957
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0851
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0319
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0213
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0106
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0106
+        }
+      ]
+    },
+    "200510": {
+      "name": "XCOM: Enemy Unknown",
+      "negative_reviews": 31,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.6129
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2258
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.129
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0323
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "200710": {
+      "name": "Torchlight II",
+      "negative_reviews": 23,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.3912
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.1739
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1304
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.087
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0435
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0435
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0435
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0435
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0435
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        }
+      ]
+    },
+    "201810": {
+      "name": "Wolfenstein: The New Order",
+      "negative_reviews": 66,
+      "topics": [
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.3484
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.303
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.1212
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0909
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0758
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0455
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0152
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "203160": {
+      "name": "Tomb Raider Game of the Year",
+      "negative_reviews": 21,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.619
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1429
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.1429
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0952
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "203770": {
+      "name": "Crusader Kings II",
+      "negative_reviews": 37,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2432
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1622
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.1622
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1351
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0811
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0811
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0541
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.027
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.027
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.027
+        }
+      ]
+    },
+    "204360": {
+      "name": "Castle Crashers®",
+      "negative_reviews": 18,
+      "topics": [
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.3331
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2778
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.1667
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0556
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0556
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0556
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0556
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "205100": {
+      "name": "Dishonored",
+      "negative_reviews": 15,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2666
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2667
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.2
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.1333
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0667
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0667
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "206420": {
+      "name": "Saints Row IV: Re-Elected",
+      "negative_reviews": 53,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.3207
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1887
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1321
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0943
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0943
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0755
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0566
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0189
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0189
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        }
+      ]
+    },
+    "206440": {
+      "name": "To the Moon",
+      "negative_reviews": 21,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.762
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.0476
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0476
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0476
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0476
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0476
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "208650": {
+      "name": "Batman™: Arkham Knight",
+      "negative_reviews": 214,
+      "topics": [
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.3926
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2243
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0981
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0935
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0607
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0514
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0421
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0187
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0093
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0093
+        }
+      ]
+    },
+    "212680": {
+      "name": "FTL: Faster Than Light",
+      "negative_reviews": 23,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.4347
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1304
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.1304
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.087
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.087
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.0435
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0435
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0435
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "214490": {
+      "name": "Alien: Isolation",
+      "negative_reviews": 43,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.558
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2558
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.093
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0233
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0233
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0233
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0233
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "214950": {
+      "name": "Total War: ROME II - Emperor Edition",
+      "negative_reviews": 144,
+      "topics": [
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.5208
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2153
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0625
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0556
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0347
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.0278
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0278
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0208
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0208
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0139
+        }
+      ]
+    },
+    "218230": {
+      "name": "PlanetSide 2",
+      "negative_reviews": 65,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.3229
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.2308
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1385
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.1077
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.1077
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0308
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0308
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0154
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0154
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0
+        }
+      ]
+    },
+    "218620": {
+      "name": "PAYDAY 2",
+      "negative_reviews": 147,
+      "topics": [
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2245
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.1497
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.1497
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.1429
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.1224
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0748
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0544
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0476
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0272
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0068
+        }
+      ]
+    },
+    "219150": {
+      "name": "Hotline Miami",
+      "negative_reviews": 19,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.5789
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1053
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.1053
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.1053
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0526
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0526
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "219640": {
+      "name": "Chivalry: Medieval Warfare",
+      "negative_reviews": 94,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.3297
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.266
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.1064
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0957
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0638
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0426
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0426
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0213
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0213
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0106
+        }
+      ]
+    },
+    "219740": {
+      "name": "Don't Starve",
+      "negative_reviews": 16,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.3125
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.25
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.125
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.125
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.0625
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0625
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0625
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "220200": {
+      "name": "Kerbal Space Program",
+      "negative_reviews": 37,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.3514
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2703
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.1622
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1081
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.027
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.027
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.027
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.027
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "220240": {
+      "name": "Far Cry 3",
+      "negative_reviews": 72,
+      "topics": [
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.2777
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.25
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1806
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0833
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0694
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0556
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0556
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0278
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "221380": {
+      "name": "Age of Empires II (Retired)",
+      "negative_reviews": 33,
+      "topics": [
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.3334
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.303
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.1212
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0909
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0606
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0303
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0303
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0303
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0
+        }
+      ]
+    },
+    "221640": {
+      "name": "Super Hexagon",
+      "negative_reviews": 17,
+      "topics": [
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.5295
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.3529
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0588
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0588
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "222880": {
+      "name": "Insurgency",
+      "negative_reviews": 44,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.3864
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2727
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0909
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0909
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0455
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0455
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0227
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0227
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0227
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0
+        }
+      ]
+    },
+    "224260": {
+      "name": "No More Room in Hell",
+      "negative_reviews": 39,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.3334
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2051
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1795
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0769
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0769
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0513
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0513
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0256
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "225080": {
+      "name": "Brothers - A Tale of Two Sons",
+      "negative_reviews": 18,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.4444
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.1667
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1111
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.1111
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.1111
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0556
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "227300": {
+      "name": "Euro Truck Simulator 2",
+      "negative_reviews": 21,
+      "topics": [
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2382
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.1429
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.1429
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0952
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0952
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0952
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0952
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0476
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0476
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "230410": {
+      "name": "Warframe",
+      "negative_reviews": 42,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2382
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2143
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1905
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.119
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0714
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0476
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0476
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0238
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0238
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0238
+        }
+      ]
+    },
+    "231430": {
+      "name": "Company of Heroes 2",
+      "negative_reviews": 142,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2113
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2113
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.169
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.1056
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0775
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0704
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0563
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0563
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0282
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0141
+        }
+      ]
+    },
+    "232430": {
+      "name": "Gone Home",
+      "negative_reviews": 115,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.4434
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2087
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.1043
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0783
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0696
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0348
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0261
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0174
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0087
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0087
+        }
+      ]
+    },
+    "234140": {
+      "name": "Mad Max",
+      "negative_reviews": 54,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2964
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.2222
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1667
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.1296
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0926
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.037
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.037
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0185
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "237930": {
+      "name": "Transistor",
+      "negative_reviews": 23,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.5652
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.1739
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.1304
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.0435
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0435
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0435
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "238320": {
+      "name": "Outlast",
+      "negative_reviews": 14,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2143
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.2143
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1429
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.1429
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0714
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0714
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0714
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0714
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0
+        }
+      ]
+    },
+    "238460": {
+      "name": "BattleBlock Theater®",
+      "negative_reviews": 11,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.4546
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1818
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.1818
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.0909
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0909
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "238960": {
+      "name": "Path of Exile",
+      "negative_reviews": 43,
+      "topics": [
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.3022
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2558
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1395
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0698
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0698
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0698
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0465
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0233
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0233
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0
+        }
+      ]
+    },
+    "239030": {
+      "name": "Papers, Please",
+      "negative_reviews": 17,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.4119
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.1765
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1176
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0588
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0588
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0588
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0588
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0588
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "239140": {
+      "name": "Dying Light",
+      "negative_reviews": 58,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.4138
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2414
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.1207
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.069
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.069
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0345
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0172
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0172
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0172
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        }
+      ]
+    },
+    "239820": {
+      "name": "Game Dev Tycoon",
+      "negative_reviews": 30,
+      "topics": [
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.4333
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.1667
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.1
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.1
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0667
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0667
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0333
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0333
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "241540": {
+      "name": "State of Decay",
+      "negative_reviews": 81,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.3582
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1728
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0988
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0988
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0864
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0617
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0617
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.037
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0123
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0123
+        }
+      ]
+    },
+    "241930": {
+      "name": "Middle-earth™: Shadow of Mordor™",
+      "negative_reviews": 38,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.3685
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1842
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1053
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.1053
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0526
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0526
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0526
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0263
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0263
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0263
+        }
+      ]
+    },
+    "242920": {
+      "name": "Banished",
+      "negative_reviews": 57,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2631
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2456
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.1579
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1053
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0702
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0702
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0702
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0175
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "250600": {
+      "name": "The Plan",
+      "negative_reviews": 38,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.3949
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2632
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0789
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0789
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0526
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0526
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0263
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0263
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0263
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "250900": {
+      "name": "The Binding of Isaac: Rebirth",
+      "negative_reviews": 13,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.3847
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2308
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1538
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0769
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0769
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0769
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0
+        }
+      ]
+    },
+    "252950": {
+      "name": "Rocket League®",
+      "negative_reviews": 27,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2594
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2593
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1481
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.1111
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.1111
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.037
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.037
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.037
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "255710": {
+      "name": "Cities: Skylines",
+      "negative_reviews": 37,
+      "topics": [
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.3784
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2432
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.2162
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0541
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0541
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.027
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.027
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "261030": {
+      "name": "The Walking Dead: Season Two",
+      "negative_reviews": 18,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.7221
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1667
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0556
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0556
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.0
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "265630": {
+      "name": "Fistful of Frags",
+      "negative_reviews": 32,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.3124
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1562
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.125
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0938
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0938
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0938
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0625
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0625
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "265930": {
+      "name": "Goat Simulator",
+      "negative_reviews": 60,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2832
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.25
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1167
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0667
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0667
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0667
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0667
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.05
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0333
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        }
+      ]
+    },
+    "268500": {
+      "name": "XCOM® 2",
+      "negative_reviews": 145,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.3585
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.3034
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0897
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0828
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0414
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0414
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0345
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0276
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0207
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        }
+      ]
+    },
+    "271590": {
+      "name": "Grand Theft Auto V Legacy",
+      "negative_reviews": 162,
+      "topics": [
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2531
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2037
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1728
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.1049
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0988
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0679
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0309
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0309
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0247
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0123
+        }
+      ]
+    },
+    "273350": {
+      "name": "Evolve Stage 2",
+      "negative_reviews": 181,
+      "topics": [
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2819
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2597
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1271
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0552
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0552
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0552
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0497
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0442
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0442
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0276
+        }
+      ]
+    },
+    "275850": {
+      "name": "No Man's Sky",
+      "negative_reviews": 162,
+      "topics": [
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.29
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.284
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.1111
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0988
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0679
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0679
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0309
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0247
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0185
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0062
+        }
+      ]
+    },
+    "282070": {
+      "name": "This War of Mine",
+      "negative_reviews": 35,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.4285
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1429
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.1143
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0857
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0857
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0571
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0286
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0286
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0286
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        }
+      ]
+    },
+    "287700": {
+      "name": "METAL GEAR SOLID V: THE PHANTOM PAIN",
+      "negative_reviews": 92,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.5652
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1413
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0543
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0435
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0435
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0435
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0326
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0326
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0326
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0109
+        }
+      ]
+    },
+    "291480": {
+      "name": "Warface: Clutch",
+      "negative_reviews": 176,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2442
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1875
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1818
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.1193
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0739
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0739
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0511
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0455
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0114
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0114
+        }
+      ]
+    },
+    "292030": {
+      "name": "The Witcher 3: Wild Hunt",
+      "negative_reviews": 13,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.5386
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1538
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.1538
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0769
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0769
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.0
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "304050": {
+      "name": "Trove",
+      "negative_reviews": 125,
+      "topics": [
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.192
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.192
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.176
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.136
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.104
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.048
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.048
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.04
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.04
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.024
+        }
+      ]
+    },
+    "311210": {
+      "name": "Call of Duty®: Black Ops III",
+      "negative_reviews": 222,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2478
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2207
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1306
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.1171
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.1036
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0541
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0541
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.036
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0225
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0135
+        }
+      ]
+    },
+    "322170": {
+      "name": "Geometry Dash",
+      "negative_reviews": 8,
+      "topics": [
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.5
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.25
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.25
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "333930": {
+      "name": "Dirty Bomb®",
+      "negative_reviews": 107,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2524
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.215
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1308
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.1121
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0748
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0654
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0467
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0467
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0374
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0187
+        }
+      ]
+    },
+    "346900": {
+      "name": "AdVenture Capitalist",
+      "negative_reviews": 66,
+      "topics": [
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2879
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.197
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.1515
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1515
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0909
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0606
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0303
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0303
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "359320": {
+      "name": "Elite Dangerous",
+      "negative_reviews": 174,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.3449
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2816
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.1437
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0632
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0517
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0345
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0287
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.023
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0172
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0115
+        }
+      ]
+    },
+    "359550": {
+      "name": "Tom Clancy's Rainbow Six® Siege X",
+      "negative_reviews": 106,
+      "topics": [
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2641
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2264
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1604
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0849
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0849
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0755
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0377
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0283
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0189
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0189
+        }
+      ]
+    },
+    "363970": {
+      "name": "Clicker Heroes",
+      "negative_reviews": 50,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.22
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.18
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.16
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.16
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.12
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.12
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.02
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.02
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "364360": {
+      "name": "Total War: WARHAMMER",
+      "negative_reviews": 120,
+      "topics": [
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.4834
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.125
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.0667
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0667
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0583
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0583
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0583
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0417
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0333
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0083
+        }
+      ]
+    },
+    "365590": {
+      "name": "Tom Clancy’s The Division™",
+      "negative_reviews": 208,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.3222
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2885
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0865
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0721
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0673
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0625
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0577
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.024
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0144
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0048
+        }
+      ]
+    },
+    "374320": {
+      "name": "DARK SOULS™ III",
+      "negative_reviews": 74,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.3649
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2297
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1216
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0946
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0946
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0676
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0135
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0135
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "379720": {
+      "name": "DOOM",
+      "negative_reviews": 59,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.3561
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2203
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1356
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0847
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0678
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0508
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0339
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0339
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0169
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        }
+      ]
+    },
+    "381210": {
+      "name": "Dead by Daylight",
+      "negative_reviews": 180,
+      "topics": [
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.361
+        },
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.2056
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1667
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0833
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0556
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.05
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0278
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0278
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0111
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0111
+        }
+      ]
+    },
+    "383870": {
+      "name": "Firewatch",
+      "negative_reviews": 85,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.5529
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1647
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.1294
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0471
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0353
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0353
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0235
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0118
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "391540": {
+      "name": "Undertale",
+      "negative_reviews": 18,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.4444
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.2222
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.1667
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.1111
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0556
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.0
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0
+        }
+      ]
+    },
+    "417860": {
+      "name": "Emily is Away",
+      "negative_reviews": 64,
+      "topics": [
+        {
+          "topic_id": 0,
+          "name": "综合体验与剧情",
+          "share": 0.469
+        },
+        {
+          "topic_id": 1,
+          "name": "Bug与崩溃",
+          "share": 0.1562
+        },
+        {
+          "topic_id": 7,
+          "name": "内容与定价",
+          "share": 0.125
+        },
+        {
+          "topic_id": 3,
+          "name": "运行与联机",
+          "share": 0.0625
+        },
+        {
+          "topic_id": 4,
+          "name": "价格与性价比",
+          "share": 0.0625
+        },
+        {
+          "topic_id": 2,
+          "name": "劝退与购买建议",
+          "share": 0.0312
+        },
+        {
+          "topic_id": 6,
+          "name": "内购与付费",
+          "share": 0.0312
+        },
+        {
+          "topic_id": 8,
+          "name": "玩法与重复性",
+          "share": 0.0312
+        },
+        {
+          "topic_id": 5,
+          "name": "性能与优化",
+          "share": 0.0156
+        },
+        {
+          "topic_id": 9,
+          "name": "DLC与内容更新",
+          "share": 0.0156
+        }
+      ]
+    }
+  }
+}

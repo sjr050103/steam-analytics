@@ -1,0 +1,241 @@
+{
+  "generated_at": "2026-12-24T03:04:55.897796+00:00",
+  "note": "MMR 口径：候选集=similar_games 同口径 TF-IDF 余弦分数（clip[0,1]、round4、排除自身、同分按 reviews_total 降序/appid 升序）前 50 个候选；relevance 直接用原始余弦分数（已在 [0,1]，无需归一化）；冗余度用 game_tags 标签集合 Jaccard（实际调用 src/recommend/diversity.py 的 mmr_rerank）；MMR score=lambda*relevance-(1-lambda)*max_sim_to_selected，贪心逐条选 10 条，同分取候选原始顺序靠前者，故 lambda=1.0 与现有 Top10 完全一致。全量 5000 款源游戏评估，无抽样、无随机种子；质量指标（hit@10、genre_jaccard、rare_genre_hit）与 v3 同口径跳过 13 款无 genres 源（n_evaluated=4987）；diversity 基于全部 5000 个列表。rare_genre_hit：主类型在全量 4987 款有主类型游戏中的占比 <10%。cold_start_le8：源游戏标签数 <=8（与 v3 的 <=6 不同，按本次任务口径）。pairwise_tag_jaccard_mean：每个 top10 列表内部 45 对推荐项 game_tags 集合 Jaccard 的均值。hot_bias_ratio=推荐项 reviews_total 中位数 / 全量 5000 款中位数(5688.5)。耗时：candidate_ms=生成 top50 候选平均耗时；rerank_ms=仅 MMR 重排平均耗时；total_ms=candidate_ms+rerank_ms。",
+  "sample": {
+    "type": "full",
+    "n_games_total": 5000,
+    "n_evaluated_with_genre": 4987,
+    "seed": null
+  },
+  "candidate_pool_size": 50,
+  "top_k": 10,
+  "lambdas": [
+    1.0,
+    0.9,
+    0.8,
+    0.7,
+    0.5
+  ],
+  "redundancy_metric": "game_tags set Jaccard",
+  "relevance_normalization": "relevance 直接使用 TF-IDF 余弦相似度（已 clip 到 [0,1] 并 round 4），与 Jaccard 冗余度同量纲，无需额外归一化；lambda=1.0 时 score=relevance，按候选原始顺序打破同分，与现有 similar_games Top10 完全一致。",
+  "consistency": {
+    "lambda1_vs_similar_games_checked": 5000,
+    "lambda1_vs_similar_games_mismatches": 0
+  },
+  "comparison_to_v3": {
+    "v3_hit_at_10": 0.9856,
+    "exp_baseline_hit_at_10": 0.9856,
+    "v3_genre_jaccard_mean": 0.5483,
+    "exp_baseline_genre_jaccard_mean": 0.5483,
+    "v3_pairwise_genre_jaccard_mean": 0.5124,
+    "exp_baseline_pairwise_genre_jaccard_mean": 0.5124,
+    "v3_distinct_genres_mean": 6.2052,
+    "exp_baseline_distinct_genres_mean": 6.2052,
+    "v3_hot_bias_ratio": 1.0774,
+    "exp_baseline_hot_bias_ratio": 1.0774
+  },
+  "results": {
+    "1.0": {
+      "n_evaluated": 4987,
+      "hit_at_10": 0.9856,
+      "genre_jaccard_mean": 0.5483,
+      "rare_n": 1429,
+      "rare_genre_hit": 0.9748,
+      "diversity": {
+        "n_lists": 5000,
+        "pairwise_genre_jaccard_mean": 0.5124,
+        "pairwise_tag_jaccard_mean": 0.3787,
+        "distinct_genres_mean": 6.2052,
+        "distinct_tags_mean": 57.4624,
+        "rec_reviews_median": 6129.0,
+        "global_reviews_median": 5688.5,
+        "hot_bias_ratio": 1.0774
+      },
+      "cold_start_le8": {
+        "n": 75,
+        "hit_at_10": 0.9333,
+        "genre_jaccard": 0.4958,
+        "n_lists": 75,
+        "pairwise_genre_jaccard_mean": 0.4746,
+        "distinct_genres_mean": 7.3733
+      },
+      "timing_ms": {
+        "candidate_ms": 1.6215,
+        "rerank_ms": 2.6219,
+        "total_ms": 4.2435
+      }
+    },
+    "0.9": {
+      "n_evaluated": 4987,
+      "hit_at_10": 0.9886,
+      "genre_jaccard_mean": 0.5436,
+      "rare_n": 1429,
+      "rare_genre_hit": 0.9811,
+      "diversity": {
+        "n_lists": 5000,
+        "pairwise_genre_jaccard_mean": 0.4972,
+        "pairwise_tag_jaccard_mean": 0.3592,
+        "distinct_genres_mean": 6.3818,
+        "distinct_tags_mean": 59.9076,
+        "rec_reviews_median": 5968.0,
+        "global_reviews_median": 5688.5,
+        "hot_bias_ratio": 1.0491
+      },
+      "cold_start_le8": {
+        "n": 75,
+        "hit_at_10": 0.9333,
+        "genre_jaccard": 0.4879,
+        "n_lists": 75,
+        "pairwise_genre_jaccard_mean": 0.4539,
+        "distinct_genres_mean": 7.6533
+      },
+      "timing_ms": {
+        "candidate_ms": 1.6215,
+        "rerank_ms": 2.4942,
+        "total_ms": 4.1158
+      }
+    },
+    "0.8": {
+      "n_evaluated": 4987,
+      "hit_at_10": 0.9906,
+      "genre_jaccard_mean": 0.5361,
+      "rare_n": 1429,
+      "rare_genre_hit": 0.9846,
+      "diversity": {
+        "n_lists": 5000,
+        "pairwise_genre_jaccard_mean": 0.4788,
+        "pairwise_tag_jaccard_mean": 0.3368,
+        "distinct_genres_mean": 6.5996,
+        "distinct_tags_mean": 62.6482,
+        "rec_reviews_median": 5811.0,
+        "global_reviews_median": 5688.5,
+        "hot_bias_ratio": 1.0215
+      },
+      "cold_start_le8": {
+        "n": 75,
+        "hit_at_10": 0.9467,
+        "genre_jaccard": 0.4776,
+        "n_lists": 75,
+        "pairwise_genre_jaccard_mean": 0.4323,
+        "distinct_genres_mean": 7.96
+      },
+      "timing_ms": {
+        "candidate_ms": 1.6215,
+        "rerank_ms": 2.4657,
+        "total_ms": 4.0872
+      }
+    },
+    "0.7": {
+      "n_evaluated": 4987,
+      "hit_at_10": 0.991,
+      "genre_jaccard_mean": 0.5223,
+      "rare_n": 1429,
+      "rare_genre_hit": 0.9853,
+      "diversity": {
+        "n_lists": 5000,
+        "pairwise_genre_jaccard_mean": 0.4534,
+        "pairwise_tag_jaccard_mean": 0.3088,
+        "distinct_genres_mean": 6.8942,
+        "distinct_tags_mean": 66.1284,
+        "rec_reviews_median": 5580.0,
+        "global_reviews_median": 5688.5,
+        "hot_bias_ratio": 0.9809
+      },
+      "cold_start_le8": {
+        "n": 75,
+        "hit_at_10": 0.9467,
+        "genre_jaccard": 0.4573,
+        "n_lists": 75,
+        "pairwise_genre_jaccard_mean": 0.3875,
+        "distinct_genres_mean": 8.4533
+      },
+      "timing_ms": {
+        "candidate_ms": 1.6215,
+        "rerank_ms": 2.4627,
+        "total_ms": 4.0842
+      }
+    },
+    "0.5": {
+      "n_evaluated": 4987,
+      "hit_at_10": 0.9928,
+      "genre_jaccard_mean": 0.4852,
+      "rare_n": 1429,
+      "rare_genre_hit": 0.9853,
+      "diversity": {
+        "n_lists": 5000,
+        "pairwise_genre_jaccard_mean": 0.4018,
+        "pairwise_tag_jaccard_mean": 0.2489,
+        "distinct_genres_mean": 7.4346,
+        "distinct_tags_mean": 73.7588,
+        "rec_reviews_median": 5217.0,
+        "global_reviews_median": 5688.5,
+        "hot_bias_ratio": 0.9171
+      },
+      "cold_start_le8": {
+        "n": 75,
+        "hit_at_10": 1.0,
+        "genre_jaccard": 0.407,
+        "n_lists": 75,
+        "pairwise_genre_jaccard_mean": 0.3077,
+        "distinct_genres_mean": 9.1733
+      },
+      "timing_ms": {
+        "candidate_ms": 1.6215,
+        "rerank_ms": 2.4423,
+        "total_ms": 4.0638
+      }
+    }
+  },
+  "conclusion": {
+    "thresholds": {
+      "min_pairwise_genre_rel_drop": 0.1,
+      "min_distinct_genres_gain": 0.5,
+      "max_hit_drop": 0.01,
+      "max_genre_jaccard_drop": 0.03
+    },
+    "per_lambda_checks": {
+      "0.9": {
+        "pairwise_genre_rel_drop": 0.0297,
+        "distinct_genres_gain": 0.1766,
+        "hit_drop": -0.003,
+        "genre_jaccard_drop": 0.0047,
+        "diversity_ok": false,
+        "relevance_ok": true,
+        "qualifies": false
+      },
+      "0.8": {
+        "pairwise_genre_rel_drop": 0.0656,
+        "distinct_genres_gain": 0.3944,
+        "hit_drop": -0.005,
+        "genre_jaccard_drop": 0.0122,
+        "diversity_ok": false,
+        "relevance_ok": true,
+        "qualifies": false
+      },
+      "0.7": {
+        "pairwise_genre_rel_drop": 0.1151,
+        "distinct_genres_gain": 0.689,
+        "hit_drop": -0.0054,
+        "genre_jaccard_drop": 0.026,
+        "diversity_ok": true,
+        "relevance_ok": true,
+        "qualifies": true
+      },
+      "0.5": {
+        "pairwise_genre_rel_drop": 0.2158,
+        "distinct_genres_gain": 1.2294,
+        "hit_drop": -0.0072,
+        "genre_jaccard_drop": 0.0631,
+        "diversity_ok": true,
+        "relevance_ok": false,
+        "qualifies": false
+      }
+    },
+    "qualifying_lambdas": [
+      0.7
+    ],
+    "recommended_lambda": 0.7,
+    "recommend_integration": true,
+    "summary": "存在达标 lambda=0.7：pairwise_genre_jaccard 相对降 11.51%、distinct_genres +0.6890，hit@10 降 -0.0054、genre_jaccard 降 0.0260，均在阈值内，建议以可选参数方式集成。"
+  }
+}

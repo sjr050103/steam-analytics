@@ -1,5 +1,7 @@
 # 后端与脚本运行依赖（Python 3.10+）
 fastapi
+pydantic
+starlette
 uvicorn[standard]
 pandas
 numpy
@@ -11,3 +13,4 @@ vaderSentiment
 requests
 pytest
 httpx
+# 注：scipy 仅 scripts/exp_model_*.py 实验脚本直接 import（由 scikit-learn 传递安装，未显式固定）

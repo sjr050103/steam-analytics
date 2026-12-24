@@ -96,6 +96,19 @@ def load_games(raw_dir: Path, details_dir: Path):
                 to_int(item.get("ccu")),
                 detail.get("genre") or item.get("genre"),
                 to_int(item.get("release_year"), None),
+                to_int(item.get("metacritic")),
+                to_int(item.get("achievements")),
+                to_int(item.get("windows")),
+                to_int(item.get("mac")),
+                to_int(item.get("linux")),
+                item.get("categories") or "",
+                to_int(item.get("languages_count")),
+                to_int(item.get("required_age")),
+                item.get("about_the_game") or "",
+                item.get("website") or "",
+                to_int(item.get("dlc_count")),
+                to_int(item.get("uses_ai")),
+                item.get("ai_disclosure") or "",
             )
             tags = detail.get("tags") or item.get("tags") or {}
             if isinstance(tags, dict):
@@ -156,8 +169,11 @@ def main() -> None:
         """INSERT OR REPLACE INTO games (
             appid, name, developer, publisher, positive, negative, positive_rate,
             owners_min, owners_max, owners_mid, price, initial_price, discount,
-            average_forever, median_forever, ccu, genres, release_year
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            average_forever, median_forever, ccu, genres, release_year,
+            metacritic, achievements, windows, mac, linux, categories,
+            languages_count, required_age,
+            about_the_game, website, dlc_count, uses_ai, ai_disclosure
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         games,
     )
     conn.execute("DELETE FROM game_tags")

@@ -19,7 +19,22 @@ CREATE TABLE IF NOT EXISTS games (
     median_forever INTEGER,
     ccu INTEGER,
     genres TEXT,
-    release_year INTEGER
+    release_year INTEGER,
+    -- v2：Metacritic 评分（市场分析）与发售前可得特征（模型）
+    metacritic INTEGER DEFAULT 0,
+    achievements INTEGER DEFAULT 0,
+    windows INTEGER DEFAULT 0,
+    mac INTEGER DEFAULT 0,
+    linux INTEGER DEFAULT 0,
+    categories TEXT,
+    languages_count INTEGER DEFAULT 0,
+    required_age INTEGER DEFAULT 0,
+    -- v3：详情展示（简介/官网/DLC 数）与 AI 披露分析（uses_ai=1 表示开发商披露使用 AI）
+    about_the_game TEXT,
+    website TEXT,
+    dlc_count INTEGER DEFAULT 0,
+    uses_ai INTEGER DEFAULT 0,
+    ai_disclosure TEXT
 );
 
 CREATE TABLE IF NOT EXISTS game_tags (
@@ -47,6 +62,8 @@ CREATE TABLE IF NOT EXISTS review_summary (
     positive_rate REAL,
     sentiment_score REAL,
     negative_keywords TEXT,
+    positive_keywords TEXT,
+    topics TEXT,
     PRIMARY KEY (appid, date)
 );
 

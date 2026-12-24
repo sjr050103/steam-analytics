@@ -1,0 +1,627 @@
+{
+  "meta": {
+    "live_source": "SteamSpy (steamspy.com/api.php, 浏览器 Edge/CDP 采集)",
+    "snapshot_source": "FronkonGames/steam-games-dataset games.csv",
+    "snapshot_at": "2026-12-20T06:16:25Z",
+    "live_at": "2026-12-23",
+    "caveats": [
+      "两侧数据源不同：实时侧为 SteamSpy 估算值（positive/negative/owners 为估算），快照侧为官方商店页抓取值，差异同时包含来源差异与 3 天时间差。",
+      "CCU 为采集时刻的瞬时值，受采集时间（时区/时段）影响大，不能当作同一口径的同比。",
+      "owners 为区间估算，只比较区间档位是否变化。",
+      "price 实时侧单位为分，已换算为元后与快照比较；折扣率受采集时刻促销活动影响。"
+    ]
+  },
+  "coverage": {
+    "live_list_count": 1824,
+    "live_detail_count": 1501,
+    "live_total": 1824,
+    "snapshot_count": 5000,
+    "matched": 1214,
+    "only_live": 610,
+    "only_snapshot": 3786,
+    "live_list_in_snapshot": 1214
+  },
+  "positive_rate": {
+    "n": 1214,
+    "mean_abs_diff_pp": 0.62,
+    "median_abs_diff_pp": 0.22,
+    "p90_abs_diff_pp": 1.52,
+    "p95_abs_diff_pp": 2.73,
+    "max_abs_diff_pp": 13.8,
+    "mean_signed_diff_pp": -0.01,
+    "live_higher": 535,
+    "live_lower": 679,
+    "equal": 0,
+    "pearson": 0.9903,
+    "spearman": 0.9887
+  },
+  "review_counts": {
+    "n": 1214,
+    "positive_delta_sum": 179019,
+    "negative_delta_sum": 144074,
+    "total_delta_sum": 323093,
+    "total_delta_median": 36.0,
+    "total_growth_median_pct": 0.12,
+    "games_total_grew": 752,
+    "games_total_shrank": 460,
+    "games_negative_grew": 722
+  },
+  "ccu": {
+    "n": 1213,
+    "live_median": 518,
+    "snapshot_median": 402,
+    "median_ratio_live_over_snap": 1.1836,
+    "spearman": 0.9328,
+    "live_higher": 741,
+    "live_lower": 457
+  },
+  "playtime": {
+    "n": 1214,
+    "average_forever_median_diff_min": -3.5,
+    "median_forever_median_diff_min": 0.0
+  },
+  "price": {
+    "n": 1214,
+    "equal": 661,
+    "equal_rate": 0.5445,
+    "changed": 553,
+    "discount_live": 1007,
+    "discount_snapshot": 124
+  },
+  "owners": {
+    "n": 1214,
+    "same_band": 954,
+    "same_band_rate": 0.7858,
+    "up": 213,
+    "down": 47
+  },
+  "top_rate_deviation": [
+    {
+      "appid": 555220,
+      "name": "Detention",
+      "live_rate": 0.9574,
+      "snap_rate": 0.8194,
+      "rate_diff_pp": 13.8,
+      "positive_delta": -1728,
+      "negative_delta": -2149
+    },
+    {
+      "appid": 1421250,
+      "name": "Tiny Bunny",
+      "live_rate": 0.8448,
+      "snap_rate": 0.9647,
+      "rate_diff_pp": -11.99,
+      "positive_delta": 6099,
+      "negative_delta": 3905
+    },
+    {
+      "appid": 1144200,
+      "name": "Ready or Not",
+      "live_rate": 0.7997,
+      "snap_rate": 0.8919,
+      "rate_diff_pp": -9.21,
+      "positive_delta": 7182,
+      "negative_delta": 29003
+    },
+    {
+      "appid": 2651280,
+      "name": "Marvel's Spider-Man 2",
+      "live_rate": 0.8419,
+      "snap_rate": 0.7586,
+      "rate_diff_pp": 8.33,
+      "positive_delta": 16133,
+      "negative_delta": 1148
+    },
+    {
+      "appid": 1859910,
+      "name": "Legend of Mortal",
+      "live_rate": 0.7877,
+      "snap_rate": 0.7063,
+      "rate_diff_pp": 8.14,
+      "positive_delta": 5037,
+      "negative_delta": -1952
+    },
+    {
+      "appid": 766570,
+      "name": "Russian Fishing 4",
+      "live_rate": 0.6181,
+      "snap_rate": 0.5389,
+      "rate_diff_pp": 7.93,
+      "positive_delta": 18797,
+      "negative_delta": 2188
+    },
+    {
+      "appid": 1583320,
+      "name": "Pro Soccer Online",
+      "live_rate": 0.8207,
+      "snap_rate": 0.8981,
+      "rate_diff_pp": -7.75,
+      "positive_delta": -2241,
+      "negative_delta": 1793
+    },
+    {
+      "appid": 2694490,
+      "name": "Path of Exile 2",
+      "live_rate": 0.7655,
+      "snap_rate": 0.7012,
+      "rate_diff_pp": 6.43,
+      "positive_delta": 76120,
+      "negative_delta": 9111
+    },
+    {
+      "appid": 1888930,
+      "name": "The Last of Us™ Part I",
+      "live_rate": 0.8581,
+      "snap_rate": 0.7979,
+      "rate_diff_pp": 6.02,
+      "positive_delta": -4152,
+      "negative_delta": -6292
+    },
+    {
+      "appid": 2429860,
+      "name": "Living With Sister: Monochrome Fantasy",
+      "live_rate": 0.9069,
+      "snap_rate": 0.9653,
+      "rate_diff_pp": -5.84,
+      "positive_delta": 301,
+      "negative_delta": 700
+    }
+  ],
+  "top_review_growth": [
+    {
+      "appid": 730,
+      "name": "Counter-Strike 2",
+      "live_rate": 0.8572,
+      "snap_rate": 0.8669,
+      "rate_diff_pp": -0.98,
+      "positive_delta": 961168,
+      "negative_delta": 260547
+    },
+    {
+      "appid": 322170,
+      "name": "Geometry Dash",
+      "live_rate": 0.9306,
+      "snap_rate": 0.9328,
+      "rate_diff_pp": -0.22,
+      "positive_delta": 180250,
+      "negative_delta": 14481
+    },
+    {
+      "appid": 3241660,
+      "name": "R.E.P.O.",
+      "live_rate": 0.9608,
+      "snap_rate": 0.9651,
+      "rate_diff_pp": -0.42,
+      "positive_delta": 168056,
+      "negative_delta": 7668
+    },
+    {
+      "appid": 1174180,
+      "name": "Red Dead Redemption 2",
+      "live_rate": 0.9278,
+      "snap_rate": 0.9225,
+      "rate_diff_pp": 0.54,
+      "positive_delta": 155723,
+      "negative_delta": 7857
+    },
+    {
+      "appid": 1671210,
+      "name": "DELTARUNE",
+      "live_rate": 0.9808,
+      "snap_rate": 0.9891,
+      "rate_diff_pp": -0.83,
+      "positive_delta": 128889,
+      "negative_delta": 2551
+    },
+    {
+      "appid": 359550,
+      "name": "Tom Clancy's Rainbow Six® Siege X",
+      "live_rate": 0.8198,
+      "snap_rate": 0.8386,
+      "rate_diff_pp": -1.88,
+      "positive_delta": 124602,
+      "negative_delta": 59394
+    },
+    {
+      "appid": 440,
+      "name": "Team Fortress 2",
+      "live_rate": 0.9113,
+      "snap_rate": 0.8991,
+      "rate_diff_pp": 1.22,
+      "positive_delta": 110618,
+      "negative_delta": -4831
+    },
+    {
+      "appid": 1091500,
+      "name": "Cyberpunk 2077",
+      "live_rate": 0.8786,
+      "snap_rate": 0.8439,
+      "rate_diff_pp": 3.47,
+      "positive_delta": 97380,
+      "negative_delta": -19881
+    },
+    {
+      "appid": 367520,
+      "name": "Hollow Knight",
+      "live_rate": 0.9697,
+      "snap_rate": 0.9704,
+      "rate_diff_pp": -0.07,
+      "positive_delta": 96124,
+      "negative_delta": 3292
+    },
+    {
+      "appid": 2767030,
+      "name": "Marvel Rivals",
+      "live_rate": 0.748,
+      "snap_rate": 0.7957,
+      "rate_diff_pp": -4.77,
+      "positive_delta": 95101,
+      "negative_delta": 50403
+    }
+  ],
+  "top_ccu_ratio": [
+    {
+      "appid": 2694490,
+      "name": "Path of Exile 2",
+      "live_ccu": 500435,
+      "snap_ccu": 19025,
+      "ratio": 26.3
+    },
+    {
+      "appid": 1782210,
+      "name": "Crab Game",
+      "live_ccu": 67976,
+      "snap_ccu": 2921,
+      "ratio": 23.27
+    },
+    {
+      "appid": 361420,
+      "name": "ASTRONEER",
+      "live_ccu": 17291,
+      "snap_ccu": 988,
+      "ratio": 17.5
+    },
+    {
+      "appid": 448510,
+      "name": "Overcooked",
+      "live_ccu": 862,
+      "snap_ccu": 61,
+      "ratio": 14.13
+    },
+    {
+      "appid": 204450,
+      "name": "Call of Juarez: Gunslinger",
+      "live_ccu": 1245,
+      "snap_ccu": 91,
+      "ratio": 13.68
+    },
+    {
+      "appid": 2567870,
+      "name": "Chained Together",
+      "live_ccu": 15148,
+      "snap_ccu": 1154,
+      "ratio": 13.13
+    },
+    {
+      "appid": 1371980,
+      "name": "No Rest for the Wicked",
+      "live_ccu": 12023,
+      "snap_ccu": 947,
+      "ratio": 12.7
+    },
+    {
+      "appid": 409710,
+      "name": "BioShock™ Remastered",
+      "live_ccu": 4438,
+      "snap_ccu": 364,
+      "ratio": 12.19
+    },
+    {
+      "appid": 1943950,
+      "name": "Escape the Backrooms",
+      "live_ccu": 18719,
+      "snap_ccu": 1756,
+      "ratio": 10.66
+    },
+    {
+      "appid": 1483870,
+      "name": "Draw & Guess",
+      "live_ccu": 3041,
+      "snap_ccu": 296,
+      "ratio": 10.27
+    }
+  ],
+  "probe_stats": {
+    "source": "steamspy-live",
+    "endpoint": "https://steamspy.com/api.php?request=appdetails&appid=N",
+    "probed_at": "2026-12-23T14:21:58.590Z",
+    "requested": 30,
+    "success": 30,
+    "success_rate": 1,
+    "interval_ms": 1500,
+    "total_elapsed_ms": 80228,
+    "latency_ms": {
+      "avg": 475,
+      "p50": 382,
+      "p95": 735,
+      "min": 216,
+      "max": 1801
+    },
+    "kinds": {
+      "ok": 30
+    },
+    "first_failure_index": -1,
+    "results": [
+      {
+        "i": 0,
+        "appid": "10",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 382,
+        "bytes": 778
+      },
+      {
+        "i": 1,
+        "appid": "50",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 1801,
+        "bytes": 709
+      },
+      {
+        "i": 2,
+        "appid": "70",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 465,
+        "bytes": 784
+      },
+      {
+        "i": 3,
+        "appid": "80",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 366,
+        "bytes": 787
+      },
+      {
+        "i": 4,
+        "appid": "130",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 372,
+        "bytes": 698
+      },
+      {
+        "i": 5,
+        "appid": "220",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 369,
+        "bytes": 1008
+      },
+      {
+        "i": 6,
+        "appid": "240",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 477,
+        "bytes": 820
+      },
+      {
+        "i": 7,
+        "appid": "300",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 381,
+        "bytes": 686
+      },
+      {
+        "i": 8,
+        "appid": "400",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 358,
+        "bytes": 995
+      },
+      {
+        "i": 9,
+        "appid": "440",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 368,
+        "bytes": 1029
+      },
+      {
+        "i": 10,
+        "appid": "500",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 366,
+        "bytes": 1015
+      },
+      {
+        "i": 11,
+        "appid": "550",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 370,
+        "bytes": 1032
+      },
+      {
+        "i": 12,
+        "appid": "570",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 369,
+        "bytes": 1056
+      },
+      {
+        "i": 13,
+        "appid": "620",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 671,
+        "bytes": 1030
+      },
+      {
+        "i": 14,
+        "appid": "630",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 468,
+        "bytes": 700
+      },
+      {
+        "i": 15,
+        "appid": "730",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 216,
+        "bytes": 1075
+      },
+      {
+        "i": 16,
+        "appid": "1250",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 488,
+        "bytes": 781
+      },
+      {
+        "i": 17,
+        "appid": "1840",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 472,
+        "bytes": 739
+      },
+      {
+        "i": 18,
+        "appid": "2280",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 360,
+        "bytes": 895
+      },
+      {
+        "i": 19,
+        "appid": "2310",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 477,
+        "bytes": 771
+      },
+      {
+        "i": 20,
+        "appid": "2990",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 367,
+        "bytes": 882
+      },
+      {
+        "i": 21,
+        "appid": "3590",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 475,
+        "bytes": 750
+      },
+      {
+        "i": 22,
+        "appid": "3830",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 735,
+        "bytes": 739
+      },
+      {
+        "i": 23,
+        "appid": "4000",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 352,
+        "bytes": 1065
+      },
+      {
+        "i": 24,
+        "appid": "4500",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 493,
+        "bytes": 843
+      },
+      {
+        "i": 25,
+        "appid": "4700",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 366,
+        "bytes": 926
+      },
+      {
+        "i": 26,
+        "appid": "6000",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 467,
+        "bytes": 730
+      },
+      {
+        "i": 27,
+        "appid": "6020",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 467,
+        "bytes": 795
+      },
+      {
+        "i": 28,
+        "appid": "6060",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 565,
+        "bytes": 741
+      },
+      {
+        "i": 29,
+        "appid": "6860",
+        "kind": "ok",
+        "status": 200,
+        "ct": "application/json",
+        "ms": 358,
+        "bytes": 714
+      }
+    ]
+  }
+}

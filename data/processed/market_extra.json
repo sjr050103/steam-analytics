@@ -1,0 +1,239 @@
+{
+  "metacritic_vs_positive_rate": {
+    "n": 1930,
+    "coverage_rate": 0.386,
+    "pearson": 0.5209,
+    "spearman": 0.4926,
+    "mean_abs_diff_pp": 10.4109,
+    "median_abs_diff_pp": 9.56,
+    "buckets": [
+      {
+        "metacritic_band": "<60",
+        "n": 64,
+        "avg_positive_rate": 0.6655
+      },
+      {
+        "metacritic_band": "60-69",
+        "n": 217,
+        "avg_positive_rate": 0.7832
+      },
+      {
+        "metacritic_band": "70-79",
+        "n": 756,
+        "avg_positive_rate": 0.8375
+      },
+      {
+        "metacritic_band": "80-89",
+        "n": 790,
+        "avg_positive_rate": 0.8945
+      },
+      {
+        "metacritic_band": "90+",
+        "n": 103,
+        "avg_positive_rate": 0.9268
+      }
+    ],
+    "top_divergences": [
+      {
+        "appid": 47700,
+        "name": "Command & Conquer™ 4 Tiberian Twilight",
+        "metacritic": 64,
+        "positive_rate": 0.1667,
+        "diff_pp": -47.33
+      },
+      {
+        "appid": 375950,
+        "name": "Viridi",
+        "metacritic": 46,
+        "positive_rate": 0.9199,
+        "diff_pp": 45.99
+      },
+      {
+        "appid": 388090,
+        "name": "Five Nights at Freddy's 4",
+        "metacritic": 51,
+        "positive_rate": 0.9334,
+        "diff_pp": 42.34
+      },
+      {
+        "appid": 341940,
+        "name": "Hatred",
+        "metacritic": 43,
+        "positive_rate": 0.8323,
+        "diff_pp": 40.23
+      },
+      {
+        "appid": 401680,
+        "name": "POSTAL Redux",
+        "metacritic": 54,
+        "positive_rate": 0.9188,
+        "diff_pp": 37.88
+      },
+      {
+        "appid": 223470,
+        "name": "POSTAL 2",
+        "metacritic": 59,
+        "positive_rate": 0.9686,
+        "diff_pp": 37.86
+      },
+      {
+        "appid": 1778820,
+        "name": "TEKKEN 8",
+        "metacritic": 91,
+        "positive_rate": 0.5407,
+        "diff_pp": -36.93
+      },
+      {
+        "appid": 17440,
+        "name": "SPORE™ Creepy & Cute Parts Pack",
+        "metacritic": 53,
+        "positive_rate": 0.8929,
+        "diff_pp": 36.29
+      },
+      {
+        "appid": 714120,
+        "name": "Little Misfortune",
+        "metacritic": 57,
+        "positive_rate": 0.9204,
+        "diff_pp": 35.04
+      },
+      {
+        "appid": 232770,
+        "name": "POSTAL",
+        "metacritic": 56,
+        "positive_rate": 0.9093,
+        "diff_pp": 34.93
+      }
+    ]
+  },
+  "publisher_concentration": {
+    "total_publishers": 2369,
+    "total_reviews": 137764372,
+    "top_publishers": [
+      {
+        "publisher": "Valve",
+        "games": 35,
+        "reviews": 17187983,
+        "share": 0.1248
+      },
+      {
+        "publisher": "Ubisoft",
+        "games": 93,
+        "reviews": 5480346,
+        "share": 0.0398
+      },
+      {
+        "publisher": "Electronic Arts",
+        "games": 84,
+        "reviews": 4619988,
+        "share": 0.0335
+      },
+      {
+        "publisher": "Rockstar Games",
+        "games": 16,
+        "reviews": 3408621,
+        "share": 0.0247
+      },
+      {
+        "publisher": "Bethesda Softworks",
+        "games": 55,
+        "reviews": 3059524,
+        "share": 0.0222
+      },
+      {
+        "publisher": "KRAFTON, Inc.",
+        "games": 7,
+        "reviews": 2878390,
+        "share": 0.0209
+      },
+      {
+        "publisher": "Xbox Game Studios",
+        "games": 45,
+        "reviews": 2253768,
+        "share": 0.0164
+      },
+      {
+        "publisher": "CAPCOM Co., Ltd.",
+        "games": 29,
+        "reviews": 2017296,
+        "share": 0.0146
+      },
+      {
+        "publisher": "PlayStation Publishing LLC",
+        "games": 19,
+        "reviews": 1895291,
+        "share": 0.0138
+      },
+      {
+        "publisher": "CD PROJEKT RED",
+        "games": 5,
+        "reviews": 1733438,
+        "share": 0.0126
+      },
+      {
+        "publisher": "FromSoftware, Inc.,Bandai Namco Entertainment",
+        "games": 4,
+        "reviews": 1730920,
+        "share": 0.0126
+      },
+      {
+        "publisher": "Paradox Interactive",
+        "games": 39,
+        "reviews": 1522523,
+        "share": 0.0111
+      },
+      {
+        "publisher": "Activision",
+        "games": 40,
+        "reviews": 1469661,
+        "share": 0.0107
+      },
+      {
+        "publisher": "Re-Logic",
+        "games": 1,
+        "reviews": 1254962,
+        "share": 0.0091
+      },
+      {
+        "publisher": "Coffee Stain Publishing",
+        "games": 11,
+        "reviews": 1229986,
+        "share": 0.0089
+      },
+      {
+        "publisher": "SEGA",
+        "games": 83,
+        "reviews": 1213636,
+        "share": 0.0088
+      },
+      {
+        "publisher": "Devolver Digital",
+        "games": 67,
+        "reviews": 1200327,
+        "share": 0.0087
+      },
+      {
+        "publisher": "Facepunch Studios",
+        "games": 1,
+        "reviews": 1187798,
+        "share": 0.0086
+      },
+      {
+        "publisher": "Game Science",
+        "games": 3,
+        "reviews": 1161914,
+        "share": 0.0084
+      },
+      {
+        "publisher": "Square Enix",
+        "games": 72,
+        "reviews": 1059810,
+        "share": 0.0077
+      }
+    ],
+    "cr5": 0.245,
+    "cr10": 0.3233,
+    "cr20": 0.4179,
+    "hhi": 228.2
+  }
+}

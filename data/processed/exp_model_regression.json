@@ -1,0 +1,1364 @@
+{
+  "meta": {
+    "script": "scripts/exp_model_regression.py",
+    "generated_at": "2026-12-24 11:41:48",
+    "lgb_params_classifier": {
+      "objective": "binary",
+      "n_estimators": 500,
+      "learning_rate": 0.03,
+      "num_leaves": 31,
+      "max_depth": -1,
+      "min_child_samples": 20,
+      "subsample": 0.8,
+      "subsample_freq": 1,
+      "colsample_bytree": 0.8,
+      "reg_lambda": 1.0,
+      "random_state": 42,
+      "n_jobs": -1,
+      "verbose": -1
+    },
+    "lgb_params_regressor": {
+      "n_estimators": 500,
+      "learning_rate": 0.03,
+      "num_leaves": 31,
+      "max_depth": -1,
+      "min_child_samples": 20,
+      "subsample": 0.8,
+      "subsample_freq": 1,
+      "colsample_bytree": 0.8,
+      "reg_lambda": 1.0,
+      "random_state": 42,
+      "n_jobs": -1,
+      "verbose": -1,
+      "objective": "regression"
+    },
+    "lgb_params_multiclass": {
+      "objective": "multiclass",
+      "n_estimators": 500,
+      "learning_rate": 0.03,
+      "num_leaves": 31,
+      "max_depth": -1,
+      "min_child_samples": 20,
+      "subsample": 0.8,
+      "subsample_freq": 1,
+      "colsample_bytree": 0.8,
+      "reg_lambda": 1.0,
+      "random_state": 42,
+      "n_jobs": -1,
+      "verbose": -1,
+      "num_class": 3
+    },
+    "random_state": 42,
+    "test_size": 0.2,
+    "baseline_threshold": 0.5,
+    "rate_threshold": 0.8,
+    "positive_definition": "y = 1 if positive_rate >= 0.8 else 0",
+    "regression_target": "positive_rate (continuous, from games.positive_rate, read-only)",
+    "three_class_A": "low: r<0.70; mid: 0.70<=r<0.85; high: r>=0.85",
+    "three_class_B": "low: r<0.70; mid: 0.70<=r<0.80; high: r>=0.80",
+    "full_model_split": "80/20 stratified holdout, random_state=42 (strict: fit on X_train only)",
+    "pre_release_split": "release_year<=2022 train (3987) / >=2023 test (1013), time-based",
+    "metric_note": "回归指标 raw 为模型原始输出，clipped 为截断到 [0,1] 后；AUC(pred_rate) 为以预测好评率连续值为打分、真实二分类标签为 y 的 ROC-AUC；三档 per_class / confusion_matrix 按标签 0=low,1=mid,2=high；binary_mapping 将三档预测还原为 >=0.8 二分类后与二分类基线对比；浮点 round 4 位（p 值 6 位），空值 None。",
+    "elapsed_seconds": 55.15
+  },
+  "baseline": {
+    "full_model": {
+      "n": 1000,
+      "positive_rate": 0.723,
+      "auc": 0.8247,
+      "brier": 0.1437,
+      "threshold_0_5": {
+        "threshold": 0.5,
+        "n": 1000,
+        "TP": 658,
+        "FP": 144,
+        "FN": 65,
+        "TN": 133,
+        "precision": 0.8204,
+        "recall": 0.9101,
+        "f1": 0.863,
+        "accuracy": 0.791,
+        "macro_f1": 0.7115,
+        "weighted_f1": 0.779
+      },
+      "reproducibility": {
+        "reference_source": "data/processed/model_error_analysis.json",
+        "reference": {
+          "auc": 0.8247,
+          "brier": 0.1437,
+          "f1": 0.863,
+          "accuracy": 0.791,
+          "TP": 658,
+          "FP": 144,
+          "FN": 65,
+          "TN": 133,
+          "precision": 0.8204,
+          "recall": 0.9101
+        },
+        "actual": {
+          "auc": 0.8247,
+          "brier": 0.1437,
+          "f1": 0.863,
+          "accuracy": 0.791,
+          "TP": 658,
+          "FP": 144,
+          "FN": 65,
+          "TN": 133,
+          "precision": 0.8204,
+          "recall": 0.9101
+        },
+        "all_match": true,
+        "mismatches": []
+      },
+      "rate_range": [
+        0.155,
+        0.9949
+      ]
+    },
+    "pre_release": {
+      "n": 1013,
+      "positive_rate": 0.7019,
+      "auc": 0.7882,
+      "brier": 0.1623,
+      "threshold_0_5": {
+        "threshold": 0.5,
+        "n": 1013,
+        "TP": 645,
+        "FP": 175,
+        "FN": 66,
+        "TN": 127,
+        "precision": 0.7866,
+        "recall": 0.9072,
+        "f1": 0.8426,
+        "accuracy": 0.7621,
+        "macro_f1": 0.6779,
+        "weighted_f1": 0.7444
+      },
+      "reproducibility": {
+        "reference_source": "data/processed/model_error_analysis.json",
+        "reference": {
+          "auc": 0.7882,
+          "brier": 0.1623,
+          "f1": 0.8426,
+          "accuracy": 0.7621,
+          "TP": 645,
+          "FP": 175,
+          "FN": 66,
+          "TN": 127,
+          "precision": 0.7866,
+          "recall": 0.9072
+        },
+        "actual": {
+          "auc": 0.7882,
+          "brier": 0.1623,
+          "f1": 0.8426,
+          "accuracy": 0.7621,
+          "TP": 645,
+          "FP": 175,
+          "FN": 66,
+          "TN": 127,
+          "precision": 0.7866,
+          "recall": 0.9072
+        },
+        "all_match": true,
+        "mismatches": []
+      },
+      "rate_range": [
+        0.2291,
+        0.9949
+      ]
+    }
+  },
+  "regression": {
+    "full_model": {
+      "target": "positive_rate (continuous 0-1)",
+      "raw": {
+        "mae": 0.0677,
+        "rmse": 0.096,
+        "pearson": 0.617,
+        "pearson_p": 0.0,
+        "spearman": 0.6301,
+        "spearman_p": 0.0,
+        "mean_pred": 0.8429,
+        "min_pred": 0.5468,
+        "max_pred": 0.997,
+        "n_out_of_0_1": 0
+      },
+      "clipped_0_1": {
+        "mae": 0.0677,
+        "rmse": 0.096,
+        "pearson": 0.617,
+        "pearson_p": 0.0,
+        "spearman": 0.6301,
+        "spearman_p": 0.0,
+        "mean_pred": 0.8429,
+        "min_pred": 0.5468,
+        "max_pred": 0.997,
+        "n_out_of_0_1": 0
+      },
+      "auc_pred_rate_as_score": 0.8316,
+      "auc_clipped_as_score": 0.8316,
+      "brier_clipped": 0.1833,
+      "binary_at_0_8_raw": {
+        "threshold": 0.8,
+        "n": 1000,
+        "TP": 624,
+        "FP": 113,
+        "FN": 99,
+        "TN": 164,
+        "precision": 0.8467,
+        "recall": 0.8631,
+        "f1": 0.8548,
+        "accuracy": 0.788,
+        "macro_f1": 0.7311,
+        "weighted_f1": 0.7863
+      },
+      "binary_at_0_8_clipped": {
+        "threshold": 0.8,
+        "n": 1000,
+        "TP": 624,
+        "FP": 113,
+        "FN": 99,
+        "TN": 164,
+        "precision": 0.8467,
+        "recall": 0.8631,
+        "f1": 0.8548,
+        "accuracy": 0.788,
+        "macro_f1": 0.7311,
+        "weighted_f1": 0.7863
+      },
+      "params": {
+        "n_estimators": 500,
+        "learning_rate": 0.03,
+        "num_leaves": 31,
+        "max_depth": -1,
+        "min_child_samples": 20,
+        "subsample": 0.8,
+        "subsample_freq": 1,
+        "colsample_bytree": 0.8,
+        "reg_lambda": 1.0,
+        "random_state": 42,
+        "n_jobs": -1,
+        "verbose": -1,
+        "objective": "regression"
+      }
+    },
+    "pre_release": {
+      "target": "positive_rate (continuous 0-1)",
+      "raw": {
+        "mae": 0.0817,
+        "rmse": 0.1127,
+        "pearson": 0.525,
+        "pearson_p": 0.0,
+        "spearman": 0.5624,
+        "spearman_p": 0.0,
+        "mean_pred": 0.8405,
+        "min_pred": 0.5428,
+        "max_pred": 0.9825,
+        "n_out_of_0_1": 0
+      },
+      "clipped_0_1": {
+        "mae": 0.0817,
+        "rmse": 0.1127,
+        "pearson": 0.525,
+        "pearson_p": 0.0,
+        "spearman": 0.5624,
+        "spearman_p": 0.0,
+        "mean_pred": 0.8405,
+        "min_pred": 0.5428,
+        "max_pred": 0.9825,
+        "n_out_of_0_1": 0
+      },
+      "auc_pred_rate_as_score": 0.7916,
+      "auc_clipped_as_score": 0.7916,
+      "brier_clipped": 0.2028,
+      "binary_at_0_8_raw": {
+        "threshold": 0.8,
+        "n": 1013,
+        "TP": 614,
+        "FP": 135,
+        "FN": 97,
+        "TN": 167,
+        "precision": 0.8198,
+        "recall": 0.8636,
+        "f1": 0.8411,
+        "accuracy": 0.771,
+        "macro_f1": 0.7156,
+        "weighted_f1": 0.7663
+      },
+      "binary_at_0_8_clipped": {
+        "threshold": 0.8,
+        "n": 1013,
+        "TP": 614,
+        "FP": 135,
+        "FN": 97,
+        "TN": 167,
+        "precision": 0.8198,
+        "recall": 0.8636,
+        "f1": 0.8411,
+        "accuracy": 0.771,
+        "macro_f1": 0.7156,
+        "weighted_f1": 0.7663
+      },
+      "params": {
+        "n_estimators": 500,
+        "learning_rate": 0.03,
+        "num_leaves": 31,
+        "max_depth": -1,
+        "min_child_samples": 20,
+        "subsample": 0.8,
+        "subsample_freq": 1,
+        "colsample_bytree": 0.8,
+        "reg_lambda": 1.0,
+        "random_state": 42,
+        "n_jobs": -1,
+        "verbose": -1,
+        "objective": "regression"
+      }
+    }
+  },
+  "three_class": {
+    "full_model": {
+      "A_070_085": {
+        "class_names": [
+          "low",
+          "mid",
+          "high"
+        ],
+        "edges": {
+          "low": "<0.7",
+          "mid": "0.7<=r<0.85",
+          "high": ">=0.85"
+        },
+        "class_counts_true": {
+          "low": 123,
+          "mid": 299,
+          "high": 578
+        },
+        "class_counts_pred": {
+          "low": 72,
+          "mid": 235,
+          "high": 693
+        },
+        "accuracy": 0.667,
+        "macro_f1": 0.5561,
+        "weighted_f1": 0.6465,
+        "per_class": {
+          "low": {
+            "precision": 0.5694,
+            "recall": 0.3333,
+            "f1": 0.4205,
+            "support": 123,
+            "predicted_n": 72
+          },
+          "mid": {
+            "precision": 0.5149,
+            "recall": 0.4047,
+            "f1": 0.4532,
+            "support": 299,
+            "predicted_n": 235
+          },
+          "high": {
+            "precision": 0.7287,
+            "recall": 0.8737,
+            "f1": 0.7946,
+            "support": 578,
+            "predicted_n": 693
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "low",
+            "mid",
+            "high"
+          ],
+          "rows_true_cols_pred": [
+            [
+              41,
+              50,
+              32
+            ],
+            [
+              22,
+              121,
+              156
+            ],
+            [
+              9,
+              64,
+              505
+            ]
+          ]
+        },
+        "binary_mapping": {
+          "high_only": {
+            "rule": "pred==high 判为正类（>=0.8 高口碑），low/mid 判为负类",
+            "threshold": 0.5,
+            "n": 1000,
+            "TP": 595,
+            "FP": 98,
+            "FN": 128,
+            "TN": 179,
+            "precision": 0.8586,
+            "recall": 0.823,
+            "f1": 0.8404,
+            "accuracy": 0.774,
+            "macro_f1": 0.7267,
+            "weighted_f1": 0.7774
+          },
+          "high_plus_mid": {
+            "rule": "pred∈{mid,high} 判为正类，low 判为负类",
+            "threshold": 0.5,
+            "n": 1000,
+            "TP": 705,
+            "FP": 223,
+            "FN": 18,
+            "TN": 54,
+            "precision": 0.7597,
+            "recall": 0.9751,
+            "f1": 0.854,
+            "accuracy": 0.759,
+            "macro_f1": 0.5817,
+            "weighted_f1": 0.7032
+          }
+        },
+        "name": "三档 A（主）：low<0.70 / 0.70<=mid<0.85 / high>=0.85",
+        "train_class_counts": {
+          "low": 476,
+          "mid": 1160,
+          "high": 2364
+        },
+        "prob_binary": {
+          "rule": "expected_rate = P(low)*mean_low + P(mid)*mean_mid + P(high)*mean_high（各类均值取自训练集），expected_rate >= 0.8 判正类",
+          "train_class_rate_means": [
+            0.5914,
+            0.7883,
+            0.9213
+          ],
+          "auc_expected_rate_as_score": 0.8329,
+          "auc_p_high_as_score": 0.8329,
+          "binary_at_0_8_expected_rate": {
+            "threshold": 0.8,
+            "n": 1000,
+            "TP": 655,
+            "FP": 136,
+            "FN": 68,
+            "TN": 141,
+            "precision": 0.8281,
+            "recall": 0.9059,
+            "f1": 0.8653,
+            "accuracy": 0.796,
+            "macro_f1": 0.7228,
+            "weighted_f1": 0.7863
+          }
+        },
+        "params": {
+          "objective": "multiclass",
+          "n_estimators": 500,
+          "learning_rate": 0.03,
+          "num_leaves": 31,
+          "max_depth": -1,
+          "min_child_samples": 20,
+          "subsample": 0.8,
+          "subsample_freq": 1,
+          "colsample_bytree": 0.8,
+          "reg_lambda": 1.0,
+          "random_state": 42,
+          "n_jobs": -1,
+          "verbose": -1,
+          "num_class": 3
+        }
+      },
+      "B_070_080": {
+        "class_names": [
+          "low",
+          "mid",
+          "high"
+        ],
+        "edges": {
+          "low": "<0.7",
+          "mid": "0.7<=r<0.8",
+          "high": ">=0.8"
+        },
+        "class_counts_true": {
+          "low": 123,
+          "mid": 154,
+          "high": 723
+        },
+        "class_counts_pred": {
+          "low": 71,
+          "mid": 68,
+          "high": 861
+        },
+        "accuracy": 0.756,
+        "macro_f1": 0.5115,
+        "weighted_f1": 0.7175,
+        "per_class": {
+          "low": {
+            "precision": 0.5775,
+            "recall": 0.3333,
+            "f1": 0.4227,
+            "support": 123,
+            "predicted_n": 71
+          },
+          "mid": {
+            "precision": 0.3971,
+            "recall": 0.1753,
+            "f1": 0.2432,
+            "support": 154,
+            "predicted_n": 68
+          },
+          "high": {
+            "precision": 0.7991,
+            "recall": 0.9516,
+            "f1": 0.8687,
+            "support": 723,
+            "predicted_n": 861
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "low",
+            "mid",
+            "high"
+          ],
+          "rows_true_cols_pred": [
+            [
+              41,
+              19,
+              63
+            ],
+            [
+              17,
+              27,
+              110
+            ],
+            [
+              13,
+              22,
+              688
+            ]
+          ]
+        },
+        "binary_mapping": {
+          "high_only": {
+            "rule": "pred==high 判为正类（>=0.8 高口碑），low/mid 判为负类",
+            "threshold": 0.5,
+            "n": 1000,
+            "TP": 688,
+            "FP": 173,
+            "FN": 35,
+            "TN": 104,
+            "precision": 0.7991,
+            "recall": 0.9516,
+            "f1": 0.8687,
+            "accuracy": 0.792,
+            "macro_f1": 0.6843,
+            "weighted_f1": 0.7666
+          },
+          "high_plus_mid": {
+            "rule": "pred∈{mid,high} 判为正类，low 判为负类",
+            "threshold": 0.5,
+            "n": 1000,
+            "TP": 710,
+            "FP": 219,
+            "FN": 13,
+            "TN": 58,
+            "precision": 0.7643,
+            "recall": 0.982,
+            "f1": 0.8596,
+            "accuracy": 0.768,
+            "macro_f1": 0.5964,
+            "weighted_f1": 0.7138
+          }
+        },
+        "name": "三档 B（边界档变体）：low<0.70 / 0.70<=mid<0.80 / high>=0.80",
+        "train_class_counts": {
+          "low": 476,
+          "mid": 633,
+          "high": 2891
+        },
+        "prob_binary": {
+          "rule": "expected_rate = P(low)*mean_low + P(mid)*mean_mid + P(high)*mean_high（各类均值取自训练集），expected_rate >= 0.8 判正类",
+          "train_class_rate_means": [
+            0.5914,
+            0.7569,
+            0.9039
+          ],
+          "auc_expected_rate_as_score": 0.8209,
+          "auc_p_high_as_score": 0.8174,
+          "binary_at_0_8_expected_rate": {
+            "threshold": 0.8,
+            "n": 1000,
+            "TP": 673,
+            "FP": 160,
+            "FN": 50,
+            "TN": 117,
+            "precision": 0.8079,
+            "recall": 0.9308,
+            "f1": 0.865,
+            "accuracy": 0.79,
+            "macro_f1": 0.696,
+            "weighted_f1": 0.7714
+          }
+        },
+        "params": {
+          "objective": "multiclass",
+          "n_estimators": 500,
+          "learning_rate": 0.03,
+          "num_leaves": 31,
+          "max_depth": -1,
+          "min_child_samples": 20,
+          "subsample": 0.8,
+          "subsample_freq": 1,
+          "colsample_bytree": 0.8,
+          "reg_lambda": 1.0,
+          "random_state": 42,
+          "n_jobs": -1,
+          "verbose": -1,
+          "num_class": 3
+        }
+      }
+    },
+    "pre_release": {
+      "A_070_085": {
+        "class_names": [
+          "low",
+          "mid",
+          "high"
+        ],
+        "edges": {
+          "low": "<0.7",
+          "mid": "0.7<=r<0.85",
+          "high": ">=0.85"
+        },
+        "class_counts_true": {
+          "low": 145,
+          "mid": 285,
+          "high": 583
+        },
+        "class_counts_pred": {
+          "low": 49,
+          "mid": 253,
+          "high": 711
+        },
+        "accuracy": 0.6269,
+        "macro_f1": 0.4645,
+        "weighted_f1": 0.5936,
+        "per_class": {
+          "low": {
+            "precision": 0.4082,
+            "recall": 0.1379,
+            "f1": 0.2062,
+            "support": 145,
+            "predicted_n": 49
+          },
+          "mid": {
+            "precision": 0.4308,
+            "recall": 0.3825,
+            "f1": 0.4052,
+            "support": 285,
+            "predicted_n": 253
+          },
+          "high": {
+            "precision": 0.7117,
+            "recall": 0.8679,
+            "f1": 0.7821,
+            "support": 583,
+            "predicted_n": 711
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "low",
+            "mid",
+            "high"
+          ],
+          "rows_true_cols_pred": [
+            [
+              20,
+              77,
+              48
+            ],
+            [
+              19,
+              109,
+              157
+            ],
+            [
+              10,
+              67,
+              506
+            ]
+          ]
+        },
+        "binary_mapping": {
+          "high_only": {
+            "rule": "pred==high 判为正类（>=0.8 高口碑），low/mid 判为负类",
+            "threshold": 0.5,
+            "n": 1013,
+            "TP": 586,
+            "FP": 125,
+            "FN": 125,
+            "TN": 177,
+            "precision": 0.8242,
+            "recall": 0.8242,
+            "f1": 0.8242,
+            "accuracy": 0.7532,
+            "macro_f1": 0.7051,
+            "weighted_f1": 0.7532
+          },
+          "high_plus_mid": {
+            "rule": "pred∈{mid,high} 判为正类，low 判为负类",
+            "threshold": 0.5,
+            "n": 1013,
+            "TP": 695,
+            "FP": 269,
+            "FN": 16,
+            "TN": 33,
+            "precision": 0.721,
+            "recall": 0.9775,
+            "f1": 0.8299,
+            "accuracy": 0.7187,
+            "macro_f1": 0.5089,
+            "weighted_f1": 0.6385
+          }
+        },
+        "name": "三档 A（主）：low<0.70 / 0.70<=mid<0.85 / high>=0.85",
+        "train_class_counts": {
+          "low": 454,
+          "mid": 1174,
+          "high": 2359
+        },
+        "prob_binary": {
+          "rule": "expected_rate = P(low)*mean_low + P(mid)*mean_mid + P(high)*mean_high（各类均值取自训练集），expected_rate >= 0.8 判正类",
+          "train_class_rate_means": [
+            0.5951,
+            0.7882,
+            0.9199
+          ],
+          "auc_expected_rate_as_score": 0.7888,
+          "auc_p_high_as_score": 0.7874,
+          "binary_at_0_8_expected_rate": {
+            "threshold": 0.8,
+            "n": 1013,
+            "TP": 637,
+            "FP": 168,
+            "FN": 74,
+            "TN": 134,
+            "precision": 0.7913,
+            "recall": 0.8959,
+            "f1": 0.8404,
+            "accuracy": 0.7611,
+            "macro_f1": 0.6829,
+            "weighted_f1": 0.7465
+          }
+        },
+        "params": {
+          "objective": "multiclass",
+          "n_estimators": 500,
+          "learning_rate": 0.03,
+          "num_leaves": 31,
+          "max_depth": -1,
+          "min_child_samples": 20,
+          "subsample": 0.8,
+          "subsample_freq": 1,
+          "colsample_bytree": 0.8,
+          "reg_lambda": 1.0,
+          "random_state": 42,
+          "n_jobs": -1,
+          "verbose": -1,
+          "num_class": 3
+        }
+      },
+      "B_070_080": {
+        "class_names": [
+          "low",
+          "mid",
+          "high"
+        ],
+        "edges": {
+          "low": "<0.7",
+          "mid": "0.7<=r<0.8",
+          "high": ">=0.8"
+        },
+        "class_counts_true": {
+          "low": 145,
+          "mid": 157,
+          "high": 711
+        },
+        "class_counts_pred": {
+          "low": 57,
+          "mid": 70,
+          "high": 886
+        },
+        "accuracy": 0.7147,
+        "macro_f1": 0.4351,
+        "weighted_f1": 0.6616,
+        "per_class": {
+          "low": {
+            "precision": 0.4561,
+            "recall": 0.1793,
+            "f1": 0.2574,
+            "support": 145,
+            "predicted_n": 57
+          },
+          "mid": {
+            "precision": 0.3286,
+            "recall": 0.1465,
+            "f1": 0.2026,
+            "support": 157,
+            "predicted_n": 70
+          },
+          "high": {
+            "precision": 0.7619,
+            "recall": 0.9494,
+            "f1": 0.8453,
+            "support": 711,
+            "predicted_n": 886
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "low",
+            "mid",
+            "high"
+          ],
+          "rows_true_cols_pred": [
+            [
+              26,
+              30,
+              89
+            ],
+            [
+              12,
+              23,
+              122
+            ],
+            [
+              19,
+              17,
+              675
+            ]
+          ]
+        },
+        "binary_mapping": {
+          "high_only": {
+            "rule": "pred==high 判为正类（>=0.8 高口碑），low/mid 判为负类",
+            "threshold": 0.5,
+            "n": 1013,
+            "TP": 675,
+            "FP": 211,
+            "FN": 36,
+            "TN": 91,
+            "precision": 0.7619,
+            "recall": 0.9494,
+            "f1": 0.8453,
+            "accuracy": 0.7562,
+            "macro_f1": 0.6348,
+            "weighted_f1": 0.7198
+          },
+          "high_plus_mid": {
+            "rule": "pred∈{mid,high} 判为正类，low 判为负类",
+            "threshold": 0.5,
+            "n": 1013,
+            "TP": 692,
+            "FP": 264,
+            "FN": 19,
+            "TN": 38,
+            "precision": 0.7238,
+            "recall": 0.9733,
+            "f1": 0.8302,
+            "accuracy": 0.7206,
+            "macro_f1": 0.521,
+            "weighted_f1": 0.6458
+          }
+        },
+        "name": "三档 B（边界档变体）：low<0.70 / 0.70<=mid<0.80 / high>=0.80",
+        "train_class_counts": {
+          "low": 454,
+          "mid": 630,
+          "high": 2903
+        },
+        "prob_binary": {
+          "rule": "expected_rate = P(low)*mean_low + P(mid)*mean_mid + P(high)*mean_high（各类均值取自训练集），expected_rate >= 0.8 判正类",
+          "train_class_rate_means": [
+            0.5951,
+            0.7554,
+            0.9023
+          ],
+          "auc_expected_rate_as_score": 0.782,
+          "auc_p_high_as_score": 0.7814,
+          "binary_at_0_8_expected_rate": {
+            "threshold": 0.8,
+            "n": 1013,
+            "TP": 648,
+            "FP": 187,
+            "FN": 63,
+            "TN": 115,
+            "precision": 0.776,
+            "recall": 0.9114,
+            "f1": 0.8383,
+            "accuracy": 0.7532,
+            "macro_f1": 0.6587,
+            "weighted_f1": 0.7312
+          }
+        },
+        "params": {
+          "objective": "multiclass",
+          "n_estimators": 500,
+          "learning_rate": 0.03,
+          "num_leaves": 31,
+          "max_depth": -1,
+          "min_child_samples": 20,
+          "subsample": 0.8,
+          "subsample_freq": 1,
+          "colsample_bytree": 0.8,
+          "reg_lambda": 1.0,
+          "random_state": 42,
+          "n_jobs": -1,
+          "verbose": -1,
+          "num_class": 3
+        }
+      }
+    }
+  },
+  "comparison": {
+    "full_model": {
+      "baseline_binary": {
+        "auc": 0.8247,
+        "brier": 0.1437,
+        "f1": 0.863,
+        "accuracy": 0.791,
+        "macro_f1": 0.7115,
+        "precision": 0.8204,
+        "recall": 0.9101
+      },
+      "regression_vs_baseline": {
+        "auc_delta": 0.0069,
+        "auc_clipped_delta": 0.0069,
+        "f1_delta_raw": -0.0082,
+        "f1_delta_clipped": -0.0082,
+        "accuracy_delta_raw": -0.003,
+        "accuracy_delta_clipped": -0.003,
+        "precision_delta_raw": 0.0263,
+        "recall_delta_raw": -0.047
+      },
+      "three_class_A_vs_baseline": {
+        "note": "三档 macro-F1（3 类）与二分类 macro-F1（2 类）类别数不同，仅作参考；重点看还原二分类后的 F1/Acc",
+        "accuracy_delta": -0.124,
+        "high_only_f1_delta": -0.0226,
+        "high_only_acc_delta": -0.017,
+        "high_plus_mid_f1_delta": -0.009,
+        "expected_rate_f1_delta": 0.0023,
+        "expected_rate_auc_delta": 0.0082
+      },
+      "three_class_B_vs_baseline": {
+        "note": "口径 B 的 high 档即 >=0.8，与二分类正类定义一致，可直接对比",
+        "accuracy_delta": -0.035,
+        "macro_f1_3class": 0.5115,
+        "high_only_f1_delta": 0.0057,
+        "high_only_precision_delta": -0.0213,
+        "high_only_recall_delta": 0.0415,
+        "high_only_acc_delta": 0.001,
+        "expected_rate_f1_delta": 0.002,
+        "expected_rate_auc_delta": -0.0038
+      },
+      "elapsed_seconds": 26.61
+    },
+    "pre_release": {
+      "baseline_binary": {
+        "auc": 0.7882,
+        "brier": 0.1623,
+        "f1": 0.8426,
+        "accuracy": 0.7621,
+        "macro_f1": 0.6779,
+        "precision": 0.7866,
+        "recall": 0.9072
+      },
+      "regression_vs_baseline": {
+        "auc_delta": 0.0034,
+        "auc_clipped_delta": 0.0034,
+        "f1_delta_raw": -0.0015,
+        "f1_delta_clipped": -0.0015,
+        "accuracy_delta_raw": 0.0089,
+        "accuracy_delta_clipped": 0.0089,
+        "precision_delta_raw": 0.0332,
+        "recall_delta_raw": -0.0436
+      },
+      "three_class_A_vs_baseline": {
+        "note": "三档 macro-F1（3 类）与二分类 macro-F1（2 类）类别数不同，仅作参考；重点看还原二分类后的 F1/Acc",
+        "accuracy_delta": -0.1352,
+        "high_only_f1_delta": -0.0184,
+        "high_only_acc_delta": -0.0089,
+        "high_plus_mid_f1_delta": -0.0127,
+        "expected_rate_f1_delta": -0.0022,
+        "expected_rate_auc_delta": 0.0006
+      },
+      "three_class_B_vs_baseline": {
+        "note": "口径 B 的 high 档即 >=0.8，与二分类正类定义一致，可直接对比",
+        "accuracy_delta": -0.0474,
+        "macro_f1_3class": 0.4351,
+        "high_only_f1_delta": 0.0027,
+        "high_only_precision_delta": -0.0247,
+        "high_only_recall_delta": 0.0422,
+        "high_only_acc_delta": -0.0059,
+        "expected_rate_f1_delta": -0.0043,
+        "expected_rate_auc_delta": -0.0062
+      },
+      "elapsed_seconds": 27.01
+    },
+    "bootstrap": {
+      "full_model": {
+        "regression_vs_baseline": {
+          "point": {
+            "baseline_f1": 0.863,
+            "alt_f1": 0.8548,
+            "f1_diff": 0.0082,
+            "baseline_acc": 0.791,
+            "alt_acc": 0.788,
+            "acc_diff": 0.003,
+            "baseline_auc": 0.8247,
+            "alt_auc": 0.8316,
+            "auc_diff": -0.0069
+          },
+          "f1_diff_ci95": [
+            -0.0053,
+            0.021
+          ],
+          "acc_diff_ci95": [
+            -0.017,
+            0.022
+          ],
+          "auc_diff_ci95": [
+            -0.02,
+            0.0053
+          ]
+        },
+        "three_A_high_only_vs_baseline": {
+          "point": {
+            "baseline_f1": 0.863,
+            "alt_f1": 0.8404,
+            "f1_diff": 0.0226,
+            "baseline_acc": 0.791,
+            "alt_acc": 0.774,
+            "acc_diff": 0.017,
+            "baseline_auc": 0.8247,
+            "alt_auc": 0.8329,
+            "auc_diff": -0.0082
+          },
+          "f1_diff_ci95": [
+            0.0062,
+            0.0384
+          ],
+          "acc_diff_ci95": [
+            -0.007,
+            0.039
+          ],
+          "auc_diff_ci95": [
+            -0.0237,
+            0.0058
+          ]
+        },
+        "three_A_expected_vs_baseline": {
+          "point": {
+            "baseline_f1": 0.863,
+            "alt_f1": 0.8653,
+            "f1_diff": -0.0023,
+            "baseline_acc": 0.791,
+            "alt_acc": 0.796,
+            "acc_diff": -0.005,
+            "baseline_auc": 0.8247,
+            "alt_auc": 0.8329,
+            "auc_diff": -0.0082
+          },
+          "f1_diff_ci95": [
+            -0.0129,
+            0.0083
+          ],
+          "acc_diff_ci95": [
+            -0.021,
+            0.011
+          ],
+          "auc_diff_ci95": [
+            -0.0231,
+            0.0044
+          ]
+        },
+        "three_B_high_only_vs_baseline": {
+          "point": {
+            "baseline_f1": 0.863,
+            "alt_f1": 0.8687,
+            "f1_diff": -0.0057,
+            "baseline_acc": 0.791,
+            "alt_acc": 0.792,
+            "acc_diff": -0.001,
+            "baseline_auc": 0.8247,
+            "alt_auc": 0.8174,
+            "auc_diff": 0.0073
+          },
+          "f1_diff_ci95": [
+            -0.0164,
+            0.0046
+          ],
+          "acc_diff_ci95": [
+            -0.017,
+            0.016
+          ],
+          "auc_diff_ci95": [
+            -0.0011,
+            0.0157
+          ]
+        },
+        "three_B_expected_vs_baseline": {
+          "point": {
+            "baseline_f1": 0.863,
+            "alt_f1": 0.865,
+            "f1_diff": -0.0021,
+            "baseline_acc": 0.791,
+            "alt_acc": 0.79,
+            "acc_diff": 0.001,
+            "baseline_auc": 0.8247,
+            "alt_auc": 0.8209,
+            "auc_diff": 0.0038
+          },
+          "f1_diff_ci95": [
+            -0.0121,
+            0.0082
+          ],
+          "acc_diff_ci95": [
+            -0.014,
+            0.017
+          ],
+          "auc_diff_ci95": [
+            -0.0051,
+            0.0124
+          ]
+        },
+        "note": "配对 bootstrap（n=2000, seed=42），差值 = 基线二分类 − 对照方案；F1/Acc 基于各自阈值判定（基线 proba>=0.5，回归 pred_rate>=0.8，三档 high-only 为 argmax==high，expected 为期望好评率>=0.8）；AUC 为排序打分差值（回归/期望好评率 或 P(high) vs 基线 proba）。"
+      },
+      "pre_release": {
+        "regression_vs_baseline": {
+          "point": {
+            "baseline_f1": 0.8426,
+            "alt_f1": 0.8411,
+            "f1_diff": 0.0015,
+            "baseline_acc": 0.7621,
+            "alt_acc": 0.771,
+            "acc_diff": -0.0089,
+            "baseline_auc": 0.7882,
+            "alt_auc": 0.7916,
+            "auc_diff": -0.0034
+          },
+          "f1_diff_ci95": [
+            -0.0121,
+            0.0149
+          ],
+          "acc_diff_ci95": [
+            -0.0287,
+            0.0099
+          ],
+          "auc_diff_ci95": [
+            -0.0175,
+            0.0105
+          ]
+        },
+        "three_A_high_only_vs_baseline": {
+          "point": {
+            "baseline_f1": 0.8426,
+            "alt_f1": 0.8242,
+            "f1_diff": 0.0184,
+            "baseline_acc": 0.7621,
+            "alt_acc": 0.7532,
+            "acc_diff": 0.0089,
+            "baseline_auc": 0.7882,
+            "alt_auc": 0.7874,
+            "auc_diff": 0.0008
+          },
+          "f1_diff_ci95": [
+            0.003,
+            0.035
+          ],
+          "acc_diff_ci95": [
+            -0.0129,
+            0.0316
+          ],
+          "auc_diff_ci95": [
+            -0.0151,
+            0.0175
+          ]
+        },
+        "three_A_expected_vs_baseline": {
+          "point": {
+            "baseline_f1": 0.8426,
+            "alt_f1": 0.8404,
+            "f1_diff": 0.0022,
+            "baseline_acc": 0.7621,
+            "alt_acc": 0.7611,
+            "acc_diff": 0.001,
+            "baseline_auc": 0.7882,
+            "alt_auc": 0.7888,
+            "auc_diff": -0.0006
+          },
+          "f1_diff_ci95": [
+            -0.01,
+            0.0151
+          ],
+          "acc_diff_ci95": [
+            -0.0168,
+            0.0197
+          ],
+          "auc_diff_ci95": [
+            -0.015,
+            0.0146
+          ]
+        },
+        "three_B_high_only_vs_baseline": {
+          "point": {
+            "baseline_f1": 0.8426,
+            "alt_f1": 0.8453,
+            "f1_diff": -0.0027,
+            "baseline_acc": 0.7621,
+            "alt_acc": 0.7562,
+            "acc_diff": 0.0059,
+            "baseline_auc": 0.7882,
+            "alt_auc": 0.7814,
+            "auc_diff": 0.0068
+          },
+          "f1_diff_ci95": [
+            -0.0143,
+            0.0087
+          ],
+          "acc_diff_ci95": [
+            -0.0118,
+            0.0237
+          ],
+          "auc_diff_ci95": [
+            -0.0016,
+            0.0155
+          ]
+        },
+        "three_B_expected_vs_baseline": {
+          "point": {
+            "baseline_f1": 0.8426,
+            "alt_f1": 0.8383,
+            "f1_diff": 0.0043,
+            "baseline_acc": 0.7621,
+            "alt_acc": 0.7532,
+            "acc_diff": 0.0089,
+            "baseline_auc": 0.7882,
+            "alt_auc": 0.782,
+            "auc_diff": 0.0062
+          },
+          "f1_diff_ci95": [
+            -0.0062,
+            0.015
+          ],
+          "acc_diff_ci95": [
+            -0.0069,
+            0.0247
+          ],
+          "auc_diff_ci95": [
+            -0.0034,
+            0.0157
+          ]
+        },
+        "note": "配对 bootstrap（n=2000, seed=42），差值 = 基线二分类 − 对照方案；F1/Acc 基于各自阈值判定（基线 proba>=0.5，回归 pred_rate>=0.8，三档 high-only 为 argmax==high，expected 为期望好评率>=0.8）；AUC 为排序打分差值（回归/期望好评率 或 P(high) vs 基线 proba）。"
+      }
+    }
+  },
+  "conclusion": {
+    "by_split": {
+      "full_model": {
+        "baseline_f1": 0.863,
+        "baseline_acc": 0.791,
+        "baseline_auc": 0.8247,
+        "regression_mae": 0.0677,
+        "regression_rmse": 0.096,
+        "regression_spearman": 0.6301,
+        "regression_pearson": 0.617,
+        "regression_pred08_f1": 0.8548,
+        "regression_pred08_acc": 0.788,
+        "regression_pred08_clipped_f1": 0.8548,
+        "regression_auc": 0.8316,
+        "regression_auc_clipped": 0.8316,
+        "three_A_acc": 0.667,
+        "three_A_macro_f1": 0.5561,
+        "three_A_weighted_f1": 0.6465,
+        "three_A_high_only_f1": 0.8404,
+        "three_A_expected_f1": 0.8653,
+        "three_A_expected_auc": 0.8329,
+        "three_B_acc": 0.756,
+        "three_B_macro_f1": 0.5115,
+        "three_B_weighted_f1": 0.7175,
+        "three_B_high_only_f1": 0.8687,
+        "three_B_high_only_acc": 0.792,
+        "three_B_expected_f1": 0.865,
+        "three_B_expected_auc": 0.8209,
+        "deltas": {
+          "reg_auc": 0.0069,
+          "reg_auc_clipped": 0.0069,
+          "reg_f1": -0.0082,
+          "reg_f1_clipped": -0.0082,
+          "reg_acc": -0.003,
+          "threeA_acc": -0.124,
+          "threeA_high_only_f1": -0.0226,
+          "threeA_expected_f1": 0.0023,
+          "threeA_expected_auc": 0.0082,
+          "threeB_acc": -0.035,
+          "threeB_high_only_f1": 0.0057,
+          "threeB_high_only_acc": 0.001,
+          "threeB_expected_f1": 0.002,
+          "threeB_expected_auc": -0.0038
+        }
+      },
+      "pre_release": {
+        "baseline_f1": 0.8426,
+        "baseline_acc": 0.7621,
+        "baseline_auc": 0.7882,
+        "regression_mae": 0.0817,
+        "regression_rmse": 0.1127,
+        "regression_spearman": 0.5624,
+        "regression_pearson": 0.525,
+        "regression_pred08_f1": 0.8411,
+        "regression_pred08_acc": 0.771,
+        "regression_pred08_clipped_f1": 0.8411,
+        "regression_auc": 0.7916,
+        "regression_auc_clipped": 0.7916,
+        "three_A_acc": 0.6269,
+        "three_A_macro_f1": 0.4645,
+        "three_A_weighted_f1": 0.5936,
+        "three_A_high_only_f1": 0.8242,
+        "three_A_expected_f1": 0.8404,
+        "three_A_expected_auc": 0.7888,
+        "three_B_acc": 0.7147,
+        "three_B_macro_f1": 0.4351,
+        "three_B_weighted_f1": 0.6616,
+        "three_B_high_only_f1": 0.8453,
+        "three_B_high_only_acc": 0.7562,
+        "three_B_expected_f1": 0.8383,
+        "three_B_expected_auc": 0.782,
+        "deltas": {
+          "reg_auc": 0.0034,
+          "reg_auc_clipped": 0.0034,
+          "reg_f1": -0.0015,
+          "reg_f1_clipped": -0.0015,
+          "reg_acc": 0.0089,
+          "threeA_acc": -0.1352,
+          "threeA_high_only_f1": -0.0184,
+          "threeA_expected_f1": -0.0022,
+          "threeA_expected_auc": 0.0006,
+          "threeB_acc": -0.0474,
+          "threeB_high_only_f1": 0.0027,
+          "threeB_high_only_acc": -0.0059,
+          "threeB_expected_f1": -0.0043,
+          "threeB_expected_auc": -0.0062
+        }
+      }
+    },
+    "keep_binary_production": true,
+    "reason": "两个 split 的配对 bootstrap（n=2000）显示新方案相对二分类基线的提升均不显著，因此维持生产二分类模型不变：(1) 回归：全特征 MAE 0.0677 / RMSE 0.096 / Spearman 0.6301，发售前 MAE 0.0817 / RMSE 0.1127 / Spearman 0.5624；pred>=0.8 判定 F1/Acc 全特征 0.8548/0.788 vs 基线 0.863/0.791，发售前 0.8411/0.771 vs 基线 0.8426/0.7621；排序 AUC 全特征 0.8316 vs 0.8247（差值 CI [-0.02, 0.0053]），发售前 0.7916 vs 0.7882（差值 CI [-0.0175, 0.0105]），点估计略高但 CI 跨 0；且回归输出作为二分类概率的 Brier 明显更差（全特征 0.1833、发售前 0.2028）。(2) 三档 A（<0.70 / 0.70–0.85 / ≥0.85）：Acc 全特征 0.667、发售前 0.6269，macro-F1 0.5561/0.4645，high-only 还原二分类 F1 显著低于基线（全特征 0.8404，差值 CI [0.0062, 0.0384]；发售前 0.8242，差值 CI [0.003, 0.035]）。(3) 三档 B（<0.70 / 0.70–0.80 / ≥0.80，high 即正类）：high-only F1 全特征 0.8687（+0.0057）、发售前 0.8453（+0.0027），但配对差值 CI 均跨 0（全特征 [-0.0164, 0.0046]，发售前 [-0.0143, 0.0087]），且 Precision 更低（0.7991/0.7619 vs 基线 0.8204/0.7866）、发售前 Acc 更低（0.7562 vs 0.7621），三档 macro-F1 仅 0.5115/0.4351（low/mid 档几乎不可分）。结论：三档分类只是把 0.8 边界附近的样本再切一刀，无法消除边界噪声；回归虽能给出连续“预期好评率”，但按 0.8 判定和排序 AUC 均无统计显著优势，作为二分类概率的 Brier 反而更差。",
+    "external_wording": "对外仍保留二分类概率输出与 0.5 默认阈值；若展示层需要更细信息，可引用本实验的回归/三档结果作为“预期好评率区间”的离线参考（未上生产），但不改变生产模型的 predicted_class 与高口碑判定口径。",
+    "scope_note": "本实验只读 data/steam.db，未修改生产特征、模型、阈值、API、文档或测试；所有数字来自 scripts/exp_model_regression.py 的真实运行输出；回归目标 positive_rate 来自 games 表只读查询，仅用于训练/评估标签，未作为特征。"
+  }
+}

@@ -1,0 +1,923 @@
+{
+  "meta": {
+    "script": "scripts/exp_model_improve.py",
+    "lgb_params": {
+      "objective": "binary",
+      "n_estimators": 500,
+      "learning_rate": 0.03,
+      "num_leaves": 31,
+      "max_depth": -1,
+      "min_child_samples": 20,
+      "subsample": 0.8,
+      "subsample_freq": 1,
+      "colsample_bytree": 0.8,
+      "reg_lambda": 1.0,
+      "random_state": 42,
+      "n_jobs": -1,
+      "verbose": -1
+    },
+    "random_state": 42,
+    "test_size": 0.2,
+    "positive_definition": "y = 1 if positive_rate >= 0.8 else 0",
+    "metrics_note": "AUC / Brier / log_loss / accuracy / F1 阈值 0.5 / positive_rate（测试集正类占比）；所有比率 round 4 位；提升判定标准：AUC 提升 >= +0.005 且 Brier 不升。",
+    "split_note": "实验 1、4 使用全特征 76 维 + 80/20 分层留出（train_test_split, test_size=0.2, stratify=y, random_state=42，与 src/model/train.py 完全一致）；实验 2、3 的 developer_prior_positive_rate 仅存在于发售前 90 维特征，故使用发售前时间外 split（release_year<=2022 训练 3987 / >=2023 测试 1013，与 scripts/eval_model_calibration.py 一致），并在该 split 上单独复现基线。"
+  },
+  "baseline_full": {
+    "config": {
+      "n_features": 76,
+      "n_train": 4000,
+      "n_test": 1000,
+      "split": "80/20 stratified holdout, random_state=42",
+      "model": "LightGBM LGB_PARAMS (500 trees)"
+    },
+    "metrics": {
+      "n": 1000,
+      "positive_rate": 0.723,
+      "auc": 0.8247,
+      "brier": 0.1437,
+      "log_loss": 0.447,
+      "accuracy": 0.791,
+      "f1": 0.863
+    },
+    "elapsed_s": 0.73,
+    "reference_auc_0_8247": 0.8247,
+    "matches_reference": true
+  },
+  "developer_prior_smoothing": {
+    "note": "developer_prior_positive_rate 仅存在于发售前 90 维特征；本实验在发售前时间外 split （<=2022 训练 / >=2023 测试）上做。平滑目标 base 为当前年份之前所有游戏均值（与原特征无历史兜底一致），仅替换 developer_prior_positive_rate 一列，其余 89 维不变。",
+    "baseline_pre_release": {
+      "config": {
+        "n_features": 90,
+        "n_train": 3987,
+        "n_test": 1013,
+        "split": "release_year<=2022 train / >=2023 test"
+      },
+      "metrics": {
+        "n": 1013,
+        "positive_rate": 0.7019,
+        "auc": 0.7882,
+        "brier": 0.1623,
+        "log_loss": 0.5013,
+        "accuracy": 0.7621,
+        "f1": 0.8426
+      },
+      "elapsed_s": 0.82
+    },
+    "history_count_distribution": {
+      "overall": {
+        "n": 5000,
+        "zero": 3456,
+        "1_to_4": 1210,
+        "5_to_9": 215,
+        "10_to_19": 77,
+        "20_plus": 42,
+        "among_has_history": {
+          "n": 1544,
+          "lt5": 1210,
+          "lt10": 1425,
+          "share_lt5": 0.7837,
+          "share_lt10": 0.9229
+        },
+        "max": 34,
+        "mean": 1.1134,
+        "median": 0.0
+      },
+      "train_le2022": {
+        "n": 3987,
+        "zero": 2799,
+        "1_to_4": 943,
+        "5_to_9": 166,
+        "10_to_19": 56,
+        "20_plus": 23,
+        "among_has_history": {
+          "n": 1188,
+          "lt5": 943,
+          "lt10": 1109,
+          "share_lt5": 0.7938,
+          "share_lt10": 0.9335
+        },
+        "max": 31,
+        "mean": 1.005,
+        "median": 0.0
+      },
+      "test_ge2023": {
+        "n": 1013,
+        "zero": 657,
+        "1_to_4": 267,
+        "5_to_9": 49,
+        "10_to_19": 21,
+        "20_plus": 19,
+        "among_has_history": {
+          "n": 356,
+          "lt5": 267,
+          "lt10": 316,
+          "share_lt5": 0.75,
+          "share_lt10": 0.8876
+        },
+        "max": 34,
+        "mean": 1.54,
+        "median": 0.0
+      },
+      "recomputed_matches_production_feature": true
+    },
+    "variants": {
+      "raw_recomputed": {
+        "metrics": {
+          "n": 1013,
+          "positive_rate": 0.7019,
+          "auc": 0.7882,
+          "brier": 0.1623,
+          "log_loss": 0.5013,
+          "accuracy": 0.7621,
+          "f1": 0.8426
+        },
+        "elapsed_s": 0.79,
+        "config": {
+          "formula": "原始均值（重算校验）",
+          "m": 0.0,
+          "replaced_column": "developer_prior_positive_rate"
+        },
+        "delta_vs_pre_baseline": {
+          "auc_delta": 0.0,
+          "brier_delta": 0.0,
+          "log_loss_delta": 0.0
+        }
+      },
+      "m5": {
+        "metrics": {
+          "n": 1013,
+          "positive_rate": 0.7019,
+          "auc": 0.7892,
+          "brier": 0.1623,
+          "log_loss": 0.4998,
+          "accuracy": 0.7631,
+          "f1": 0.8427
+        },
+        "elapsed_s": 1.0,
+        "config": {
+          "formula": "(sum + 5*base)/(count + 5)",
+          "m": 5.0,
+          "replaced_column": "developer_prior_positive_rate"
+        },
+        "delta_vs_pre_baseline": {
+          "auc_delta": 0.001,
+          "brier_delta": 0.0,
+          "log_loss_delta": -0.0015
+        }
+      },
+      "m10": {
+        "metrics": {
+          "n": 1013,
+          "positive_rate": 0.7019,
+          "auc": 0.7855,
+          "brier": 0.1627,
+          "log_loss": 0.5009,
+          "accuracy": 0.7581,
+          "f1": 0.84
+        },
+        "elapsed_s": 0.86,
+        "config": {
+          "formula": "(sum + 10*base)/(count + 10)",
+          "m": 10.0,
+          "replaced_column": "developer_prior_positive_rate"
+        },
+        "delta_vs_pre_baseline": {
+          "auc_delta": -0.0027,
+          "brier_delta": 0.0004,
+          "log_loss_delta": -0.0004
+        }
+      },
+      "m20": {
+        "metrics": {
+          "n": 1013,
+          "positive_rate": 0.7019,
+          "auc": 0.7882,
+          "brier": 0.1637,
+          "log_loss": 0.501,
+          "accuracy": 0.7641,
+          "f1": 0.8443
+        },
+        "elapsed_s": 1.02,
+        "config": {
+          "formula": "(sum + 20*base)/(count + 20)",
+          "m": 20.0,
+          "replaced_column": "developer_prior_positive_rate"
+        },
+        "delta_vs_pre_baseline": {
+          "auc_delta": 0.0,
+          "brier_delta": 0.0014,
+          "log_loss_delta": -0.0003
+        }
+      },
+      "laplace": {
+        "metrics": {
+          "n": 1013,
+          "positive_rate": 0.7019,
+          "auc": 0.7793,
+          "brier": 0.1641,
+          "log_loss": 0.5074,
+          "accuracy": 0.7631,
+          "f1": 0.8438
+        },
+        "elapsed_s": 0.88,
+        "config": {
+          "formula": "(sum + 1)/(count + 2)",
+          "m": 0.0,
+          "replaced_column": "developer_prior_positive_rate"
+        },
+        "delta_vs_pre_baseline": {
+          "auc_delta": -0.0089,
+          "brier_delta": 0.0018,
+          "log_loss_delta": 0.0061
+        }
+      }
+    },
+    "conclusion": {
+      "baseline_auc": 0.7882,
+      "baseline_brier": 0.1623,
+      "best_variant": "m5",
+      "best_auc": 0.7892,
+      "best_brier": 0.1623,
+      "verdict": {
+        "auc_delta": 0.001,
+        "brier_delta": 0.0,
+        "log_loss_delta": -0.0015,
+        "meets_threshold": false,
+        "reason": "未同时满足 AUC +0.005 且 Brier 不升，不值得集成"
+      },
+      "history_samples_note": "5000 款中有历史作品 1544 款，其中历史样本 <5 的有 1210 款（占 0.7837），<10 的有 1425 款（占 0.9229），小样本占比高，平滑在数据分布上是有意义的。"
+    }
+  },
+  "developer_alias": {
+    "normalization_rules": {
+      "conservative": "NFKC + 小写 + 去 ™®© + &→and + 非字母数字转空格 + 反复剥离尾部法律后缀 (inc/incorporated/llc/ltd/limited/corp/corporation/co/company/plc/gmbh/sa/sarl/bv/ab/oy)",
+      "full": "conservative + 反复剥离尾部 games/game/studios/studio"
+    },
+    "reports": {
+      "conservative": {
+        "distinct_raw_developers": 3299,
+        "distinct_normalized_keys": 3252,
+        "merged_groups": 42,
+        "raw_names_in_merged_groups": 89,
+        "rows_in_merged_groups": 213,
+        "rows_share": 0.0426,
+        "examples": [
+          {
+            "normalized": "capcom",
+            "raw_names": [
+              "CAPCOM",
+              "CAPCOM CO., LTD",
+              "CAPCOM CO., LTD.",
+              "CAPCOM Co., Ltd.",
+              "Capcom"
+            ],
+            "n_raw": 5
+          },
+          {
+            "normalized": "bandai namco studios",
+            "raw_names": [
+              "BANDAI NAMCO Studios Inc.",
+              "Bandai Namco Studios",
+              "Bandai Namco Studios Inc."
+            ],
+            "n_raw": 3
+          },
+          {
+            "normalized": "cyberconnect2",
+            "raw_names": [
+              "CyberConnect2",
+              "CyberConnect2 Co. Ltd.",
+              "CyberConnect2 Co., Ltd."
+            ],
+            "n_raw": 3
+          },
+          {
+            "normalized": "aquria",
+            "raw_names": [
+              "AQURIA",
+              "AQURIA Co., Ltd."
+            ],
+            "n_raw": 2
+          },
+          {
+            "normalized": "bethesda game studios",
+            "raw_names": [
+              "Bethesda Game Studios",
+              "Bethesda Game Studios®"
+            ],
+            "n_raw": 2
+          },
+          {
+            "normalized": "blackmill games",
+            "raw_names": [
+              "BlackMill Games",
+              "Blackmill Games"
+            ],
+            "n_raw": 2
+          },
+          {
+            "normalized": "blankmediagames",
+            "raw_names": [
+              "BlankMediaGames",
+              "BlankMediaGames LLC"
+            ],
+            "n_raw": 2
+          },
+          {
+            "normalized": "bloober team",
+            "raw_names": [
+              "Bloober Team",
+              "Bloober Team SA"
+            ],
+            "n_raw": 2
+          }
+        ]
+      },
+      "full": {
+        "distinct_raw_developers": 3299,
+        "distinct_normalized_keys": 3233,
+        "merged_groups": 59,
+        "raw_names_in_merged_groups": 125,
+        "rows_in_merged_groups": 324,
+        "rows_share": 0.0648,
+        "examples": [
+          {
+            "normalized": "capcom",
+            "raw_names": [
+              "CAPCOM",
+              "CAPCOM CO., LTD",
+              "CAPCOM CO., LTD.",
+              "CAPCOM Co., Ltd.",
+              "Capcom"
+            ],
+            "n_raw": 5
+          },
+          {
+            "normalized": "bandai namco",
+            "raw_names": [
+              "BANDAI NAMCO Studio Inc.",
+              "BANDAI NAMCO Studios Inc.",
+              "Bandai Namco Studios",
+              "Bandai Namco Studios Inc."
+            ],
+            "n_raw": 4
+          },
+          {
+            "normalized": "campfire",
+            "raw_names": [
+              "CampFire Studio",
+              "Campfire Games",
+              "Campfire Studio"
+            ],
+            "n_raw": 3
+          },
+          {
+            "normalized": "cyberconnect2",
+            "raw_names": [
+              "CyberConnect2",
+              "CyberConnect2 Co. Ltd.",
+              "CyberConnect2 Co., Ltd."
+            ],
+            "n_raw": 3
+          },
+          {
+            "normalized": "aquria",
+            "raw_names": [
+              "AQURIA",
+              "AQURIA Co., Ltd."
+            ],
+            "n_raw": 2
+          },
+          {
+            "normalized": "aspyr",
+            "raw_names": [
+              "Aspyr",
+              "Aspyr Studios"
+            ],
+            "n_raw": 2
+          },
+          {
+            "normalized": "bethesda",
+            "raw_names": [
+              "Bethesda Game Studios",
+              "Bethesda Game Studios®"
+            ],
+            "n_raw": 2
+          },
+          {
+            "normalized": "black sea",
+            "raw_names": [
+              "Black Sea Games",
+              "Black Sea Studios Ltd"
+            ],
+            "n_raw": 2
+          }
+        ]
+      }
+    },
+    "variants": {
+      "alias_conservative": {
+        "metrics": {
+          "n": 1013,
+          "positive_rate": 0.7019,
+          "auc": 0.7784,
+          "brier": 0.1662,
+          "log_loss": 0.5086,
+          "accuracy": 0.7572,
+          "f1": 0.8384
+        },
+        "elapsed_s": 1.27,
+        "config": {
+          "description": "大小写/空白/商标/&/法律后缀（Inc/LLC/Ltd/Corp/Co 等）归一后重算",
+          "changed_columns": [
+            "developer_prior_positive_rate",
+            "developer_history_count"
+          ],
+          "merged_groups": 42,
+          "rows_in_merged_groups": 213
+        },
+        "delta_vs_pre_baseline": {
+          "auc_delta": -0.0098,
+          "brier_delta": 0.0039,
+          "log_loss_delta": 0.0073
+        },
+        "verdict": {
+          "auc_delta": -0.0098,
+          "brier_delta": 0.0039,
+          "log_loss_delta": 0.0073,
+          "meets_threshold": false,
+          "reason": "未同时满足 AUC +0.005 且 Brier 不升，不值得集成"
+        }
+      },
+      "alias_full": {
+        "metrics": {
+          "n": 1013,
+          "positive_rate": 0.7019,
+          "auc": 0.7817,
+          "brier": 0.1659,
+          "log_loss": 0.5075,
+          "accuracy": 0.7581,
+          "f1": 0.8396
+        },
+        "elapsed_s": 1.19,
+        "config": {
+          "description": "在上述基础上再剥离 Games/Studios 后缀后重算",
+          "changed_columns": [
+            "developer_prior_positive_rate",
+            "developer_history_count"
+          ],
+          "merged_groups": 59,
+          "rows_in_merged_groups": 324
+        },
+        "delta_vs_pre_baseline": {
+          "auc_delta": -0.0065,
+          "brier_delta": 0.0036,
+          "log_loss_delta": 0.0062
+        },
+        "verdict": {
+          "auc_delta": -0.0065,
+          "brier_delta": 0.0036,
+          "log_loss_delta": 0.0062,
+          "meets_threshold": false,
+          "reason": "未同时满足 AUC +0.005 且 Brier 不升，不值得集成"
+        }
+      }
+    },
+    "conclusion": {
+      "baseline_auc": 0.7882,
+      "baseline_brier": 0.1623,
+      "best_variant": "alias_full",
+      "best_auc": 0.7817,
+      "best_brier": 0.1659,
+      "verdict": {
+        "auc_delta": -0.0065,
+        "brier_delta": 0.0036,
+        "log_loss_delta": 0.0062,
+        "meets_threshold": false,
+        "reason": "未同时满足 AUC +0.005 且 Brier 不升，不值得集成"
+      },
+      "worth_it": false,
+      "note": "归一后仍只用早于当前 release_year 的同开发商作品重算历史口碑，未改变时间感知规则，也未使用训练集之外的标签统计（与生产特征同一规则）；但 2024/2025 测试样本的历史可能包含 2023/2024 测试期作品，这是原特征既有规则，本实验保持一致以便公平对照。此外别名归一仅影响少量开发商，且部分合并可能是误合并（如不同实体的同名后缀）。"
+    }
+  },
+  "text_features": {
+    "note": "实验 4 主对照在全特征 80/20 留出 split（与基线一致）上做；另附发售前时间外 split 的 TF-IDF 200 对照（文本为发售前可得信息）。",
+    "baseline_full": {
+      "n": 1000,
+      "positive_rate": 0.723,
+      "auc": 0.8247,
+      "brier": 0.1437,
+      "log_loss": 0.447,
+      "accuracy": 0.791,
+      "f1": 0.863
+    },
+    "variants": {
+      "manual": {
+        "config": {
+          "n_features": 95,
+          "added_features": [
+            "about_len",
+            "about_words",
+            "about_nonempty",
+            "kw_ai",
+            "kw_multiplayer",
+            "kw_early_access",
+            "kw_coop",
+            "kw_open_world",
+            "kw_singleplayer",
+            "kw_free_to_play",
+            "kw_battle_royale",
+            "kw_survival",
+            "kw_roguelike",
+            "kw_crafting",
+            "kw_story",
+            "kw_rpg",
+            "kw_horror",
+            "kw_puzzle",
+            "kw_simulation"
+          ],
+          "note": "手工特征：简介长度/词数/非空 + 16 个关键词标志"
+        },
+        "metrics": {
+          "n": 1000,
+          "positive_rate": 0.723,
+          "auc": 0.8237,
+          "brier": 0.1442,
+          "log_loss": 0.4487,
+          "accuracy": 0.787,
+          "f1": 0.8603
+        },
+        "elapsed_s": 1.1,
+        "delta_vs_baseline": {
+          "auc_delta": -0.001,
+          "brier_delta": 0.0005,
+          "log_loss_delta": 0.0017
+        },
+        "verdict": {
+          "auc_delta": -0.001,
+          "brier_delta": 0.0005,
+          "log_loss_delta": 0.0017,
+          "meets_threshold": false,
+          "reason": "未同时满足 AUC +0.005 且 Brier 不升，不值得集成"
+        }
+      },
+      "tfidf_200": {
+        "config": {
+          "n_features": 276,
+          "tfidf_features": 200,
+          "max_features": 200,
+          "min_df": 5,
+          "stop_words": "english",
+          "sublinear_tf": true,
+          "fit_on": "X_train only (4000)",
+          "tfidf_fit_transform_s": 0.8
+        },
+        "metrics": {
+          "n": 1000,
+          "positive_rate": 0.723,
+          "auc": 0.8183,
+          "brier": 0.1461,
+          "log_loss": 0.4583,
+          "accuracy": 0.788,
+          "f1": 0.862
+        },
+        "elapsed_s": 3.3,
+        "total_elapsed_s": 4.1,
+        "delta_vs_baseline": {
+          "auc_delta": -0.0064,
+          "brier_delta": 0.0024,
+          "log_loss_delta": 0.0113
+        },
+        "verdict": {
+          "auc_delta": -0.0064,
+          "brier_delta": 0.0024,
+          "log_loss_delta": 0.0113,
+          "meets_threshold": false,
+          "reason": "未同时满足 AUC +0.005 且 Brier 不升，不值得集成"
+        }
+      },
+      "tfidf_500": {
+        "config": {
+          "n_features": 576,
+          "tfidf_features": 500,
+          "max_features": 500,
+          "min_df": 5,
+          "stop_words": "english",
+          "sublinear_tf": true,
+          "fit_on": "X_train only (4000)",
+          "tfidf_fit_transform_s": 0.73
+        },
+        "metrics": {
+          "n": 1000,
+          "positive_rate": 0.723,
+          "auc": 0.8325,
+          "brier": 0.1403,
+          "log_loss": 0.4416,
+          "accuracy": 0.797,
+          "f1": 0.8688
+        },
+        "elapsed_s": 5.0,
+        "total_elapsed_s": 5.73,
+        "delta_vs_baseline": {
+          "auc_delta": 0.0078,
+          "brier_delta": -0.0034,
+          "log_loss_delta": -0.0054
+        },
+        "verdict": {
+          "auc_delta": 0.0078,
+          "brier_delta": -0.0034,
+          "log_loss_delta": -0.0054,
+          "meets_threshold": true,
+          "reason": "AUC 提升 >= +0.005 且 Brier 未上升，达到集成门槛"
+        }
+      },
+      "pre_release_tfidf_200": {
+        "config": {
+          "split": "pre-release temporal <=2022 train / >=2023 test",
+          "n_features": 290,
+          "tfidf_features": 200,
+          "max_features": 200,
+          "min_df": 5,
+          "fit_on": "train years <=2022 only",
+          "tfidf_fit_transform_s": 0.84
+        },
+        "metrics": {
+          "n": 1013,
+          "positive_rate": 0.7019,
+          "auc": 0.7794,
+          "brier": 0.1715,
+          "log_loss": 0.5214,
+          "accuracy": 0.7562,
+          "f1": 0.8407
+        },
+        "elapsed_s": 3.79,
+        "total_elapsed_s": 4.63,
+        "delta_vs_pre_baseline": {
+          "auc_delta": -0.0088,
+          "brier_delta": 0.0092,
+          "log_loss_delta": 0.0201
+        },
+        "verdict_vs_pre_baseline": {
+          "auc_delta": -0.0088,
+          "brier_delta": 0.0092,
+          "log_loss_delta": 0.0201,
+          "meets_threshold": false,
+          "reason": "未同时满足 AUC +0.005 且 Brier 不升，不值得集成"
+        }
+      },
+      "pre_release_tfidf_500": {
+        "config": {
+          "split": "pre-release temporal <=2022 train / >=2023 test",
+          "n_features": 590,
+          "tfidf_features": 500,
+          "max_features": 500,
+          "min_df": 5,
+          "fit_on": "train years <=2022 only",
+          "tfidf_fit_transform_s": 0.85
+        },
+        "metrics": {
+          "n": 1013,
+          "positive_rate": 0.7019,
+          "auc": 0.7984,
+          "brier": 0.1633,
+          "log_loss": 0.5025,
+          "accuracy": 0.7749,
+          "f1": 0.8529
+        },
+        "elapsed_s": 4.96,
+        "total_elapsed_s": 5.81,
+        "delta_vs_pre_baseline": {
+          "auc_delta": 0.0102,
+          "brier_delta": 0.001,
+          "log_loss_delta": 0.0012
+        },
+        "verdict_vs_pre_baseline": {
+          "auc_delta": 0.0102,
+          "brier_delta": 0.001,
+          "log_loss_delta": 0.0012,
+          "meets_threshold": false,
+          "reason": "未同时满足 AUC +0.005 且 Brier 不升，不值得集成"
+        }
+      }
+    },
+    "robustness_seed_check": {
+      "note": "固定同一 80/20 split，仅将 LGBM random_state 改为 0/1/2 各训练一次，观察单次 split 的提升是否稳定；用于判断 tfidf_500 的 +0.008 是否只是种子波动。",
+      "configs": {
+        "baseline_full": {
+          "per_seed": {
+            "0": {
+              "n": 1000,
+              "positive_rate": 0.723,
+              "auc": 0.8243,
+              "brier": 0.1431,
+              "log_loss": 0.4454,
+              "accuracy": 0.79,
+              "f1": 0.8627
+            },
+            "1": {
+              "n": 1000,
+              "positive_rate": 0.723,
+              "auc": 0.8241,
+              "brier": 0.1432,
+              "log_loss": 0.4472,
+              "accuracy": 0.795,
+              "f1": 0.8652
+            },
+            "2": {
+              "n": 1000,
+              "positive_rate": 0.723,
+              "auc": 0.8266,
+              "brier": 0.1428,
+              "log_loss": 0.4444,
+              "accuracy": 0.792,
+              "f1": 0.8637
+            }
+          },
+          "mean_auc": 0.825,
+          "std_auc": 0.0011,
+          "mean_brier": 0.143
+        },
+        "manual": {
+          "per_seed": {
+            "0": {
+              "n": 1000,
+              "positive_rate": 0.723,
+              "auc": 0.8259,
+              "brier": 0.1438,
+              "log_loss": 0.4464,
+              "accuracy": 0.785,
+              "f1": 0.8586
+            },
+            "1": {
+              "n": 1000,
+              "positive_rate": 0.723,
+              "auc": 0.829,
+              "brier": 0.1425,
+              "log_loss": 0.4431,
+              "accuracy": 0.787,
+              "f1": 0.8603
+            },
+            "2": {
+              "n": 1000,
+              "positive_rate": 0.723,
+              "auc": 0.8302,
+              "brier": 0.1417,
+              "log_loss": 0.4425,
+              "accuracy": 0.79,
+              "f1": 0.8624
+            }
+          },
+          "mean_auc": 0.8284,
+          "std_auc": 0.0018,
+          "mean_brier": 0.1427,
+          "mean_auc_delta": 0.0034,
+          "mean_brier_delta": -0.0003
+        },
+        "tfidf_200": {
+          "per_seed": {
+            "0": {
+              "n": 1000,
+              "positive_rate": 0.723,
+              "auc": 0.8129,
+              "brier": 0.1494,
+              "log_loss": 0.466,
+              "accuracy": 0.788,
+              "f1": 0.8627
+            },
+            "1": {
+              "n": 1000,
+              "positive_rate": 0.723,
+              "auc": 0.8102,
+              "brier": 0.151,
+              "log_loss": 0.4698,
+              "accuracy": 0.782,
+              "f1": 0.8586
+            },
+            "2": {
+              "n": 1000,
+              "positive_rate": 0.723,
+              "auc": 0.8139,
+              "brier": 0.1499,
+              "log_loss": 0.4673,
+              "accuracy": 0.781,
+              "f1": 0.8579
+            }
+          },
+          "mean_auc": 0.8123,
+          "std_auc": 0.0016,
+          "mean_brier": 0.1501,
+          "mean_auc_delta": -0.0127,
+          "mean_brier_delta": 0.0071
+        },
+        "tfidf_500": {
+          "per_seed": {
+            "0": {
+              "n": 1000,
+              "positive_rate": 0.723,
+              "auc": 0.8294,
+              "brier": 0.1405,
+              "log_loss": 0.4433,
+              "accuracy": 0.801,
+              "f1": 0.872
+            },
+            "1": {
+              "n": 1000,
+              "positive_rate": 0.723,
+              "auc": 0.8286,
+              "brier": 0.1405,
+              "log_loss": 0.4436,
+              "accuracy": 0.798,
+              "f1": 0.8692
+            },
+            "2": {
+              "n": 1000,
+              "positive_rate": 0.723,
+              "auc": 0.8295,
+              "brier": 0.1414,
+              "log_loss": 0.4436,
+              "accuracy": 0.797,
+              "f1": 0.8686
+            }
+          },
+          "mean_auc": 0.8292,
+          "std_auc": 0.0004,
+          "mean_brier": 0.1408,
+          "mean_auc_delta": 0.0042,
+          "mean_brier_delta": -0.0022
+        }
+      }
+    },
+    "conclusion": {
+      "baseline_auc": 0.8247,
+      "baseline_brier": 0.1437,
+      "best_variant": "tfidf_500",
+      "best_auc": 0.8325,
+      "best_brier": 0.1403,
+      "verdict": {
+        "auc_delta": 0.0078,
+        "brier_delta": -0.0034,
+        "log_loss_delta": -0.0054,
+        "meets_threshold": true,
+        "reason": "AUC 提升 >= +0.005 且 Brier 未上升，达到集成门槛"
+      },
+      "primary_split_any_variant_meets_threshold": true,
+      "robustness_tfidf_500_mean_auc_delta": 0.0042,
+      "robustness_tfidf_500_mean_brier_delta": -0.0022,
+      "robustness_tfidf_200_mean_auc_delta": -0.0127,
+      "worth_it": false,
+      "reason": "主 split 上 tfidf_500 达到 AUC +0.0078 / Brier -0.0034，但换 3 个训练种子后平均 AUC 仅 +0.0042（低于 +0.005 门槛）、Brier -0.0022；且 tfidf_200 在多种子下平均 AUC -0.0127，对词表规模敏感。结论：文本特征有正向信号但幅度边缘且不稳定，不建议现阶段直接合入生产，建议后续在 5 折 CV / 更大词表上复核。",
+      "pre_release_tfidf_200_verdict": {
+        "auc_delta": -0.0088,
+        "brier_delta": 0.0092,
+        "log_loss_delta": 0.0201,
+        "meets_threshold": false,
+        "reason": "未同时满足 AUC +0.005 且 Brier 不升，不值得集成"
+      },
+      "pre_release_tfidf_500_verdict": {
+        "auc_delta": 0.0102,
+        "brier_delta": 0.001,
+        "log_loss_delta": 0.0012,
+        "meets_threshold": false,
+        "reason": "未同时满足 AUC +0.005 且 Brier 不升，不值得集成"
+      },
+      "note": "TF-IDF 仅在训练集 fit，min_df=5，避免测试集词表/权重泄漏；代价为新增维度与约 1 秒级预处理（TF-IDF fit_transform 计时见各变体 config），且稀疏矩阵需与数值特征 hstack 为 CSR，线上推理需保存 vectorizer。"
+    }
+  },
+  "conclusion": {
+    "baseline_full_reproduced": {
+      "auc": 0.8247,
+      "reference_auc": 0.8247,
+      "exact_match": true,
+      "brier": 0.1437,
+      "log_loss": 0.447
+    },
+    "developer_prior_smoothing": {
+      "worth_it": false,
+      "best_variant": "m5",
+      "auc_delta": 0.001,
+      "brier_delta": 0.0,
+      "reason": "未同时满足 AUC +0.005 且 Brier 不升，不值得集成"
+    },
+    "developer_alias": {
+      "worth_it": false,
+      "best_variant": "alias_full",
+      "auc_delta": -0.0065,
+      "brier_delta": 0.0036,
+      "merged_groups_full": 59,
+      "rows_in_merged_groups_full": 324,
+      "reason": "未同时满足 AUC +0.005 且 Brier 不升，不值得集成"
+    },
+    "text_features": {
+      "worth_it": false,
+      "best_variant": "tfidf_500",
+      "auc_delta": 0.0078,
+      "brier_delta": -0.0034,
+      "robust_mean_auc_delta": 0.0042,
+      "robust_mean_brier_delta": -0.0022,
+      "reason": "主 split 上 tfidf_500 达到 AUC +0.0078 / Brier -0.0034，但换 3 个训练种子后平均 AUC 仅 +0.0042（低于 +0.005 门槛）、Brier -0.0022；且 tfidf_200 在多种子下平均 AUC -0.0127，对词表规模敏感。结论：文本特征有正向信号但幅度边缘且不稳定，不建议现阶段直接合入生产，建议后续在 5 折 CV / 更大词表上复核。"
+    },
+    "recommended_integrations": [],
+    "summary": "以“AUC 提升 >= +0.005 且 Brier 不升”为集成门槛（文本特征还要求多种子均值也达标）：平滑与别名归一均未达门槛；文本 tfidf_500 在单次主 split 上达标但多种子均值 AUC +0.0042 略低于门槛，不建议直接合入生产。"
+  },
+  "elapsed_total_s": 71.95
+}

@@ -1,0 +1,140 @@
+{
+  "generated_at": "2026-12-24T02:47:05.454886+00:00",
+  "note": "口径说明：similar 评估调用 similar_games(appid, top=10)；hit@10 与 eval_recommend.py 一致：源游戏主类型=genres 逗号切分后的第一个非空片段，任一推荐 genres 包含该主类型记为 hit；genre_jaccard=源游戏与每条推荐的 genres 集合 Jaccard 的 top10 均值（逐查询再平均）。13 款 genres 为空的源游戏无法定义主类型，与 eval_recommend.py 一样从 hit/jaccard 中跳过，故 n_evaluated=4987（n_games_total=5000）；其推荐列表仍参与 diversity 统计。分桶按源游戏统计：tag 数=game_tags 行数；reviews_total=positive+negative；发行年代按 release_year 的十年区间（如 2010s）。rec_reviews_median 为桶内所有推荐项（池化）reviews_total 的中位数。diversity：两两 genre_jaccard=每个 top10 列表内部 45 对推荐项 genres 集合 Jaccard 的均值（再对源游戏平均，越低越多样）；low_review_ratio=推荐项 reviews_total<100 的比例；热门偏差=推荐项 reviews_total 中位数 vs 全量 5000 款中位数（本数据集最小 reviews_total=1908，故 <1000 桶与 <100 比例为结构性 0）。cold_start：源游戏标签数 <=6。preference：random.Random(42) 生成 200 组用例，从真实 top30 标签中选 1-3 个标签，60% 概率附加 0-60 闭区间随机价格区间（min<=max），min_positive_rate 从 [None,0,0.7,0.8,0.9] 随机取，20% 概率 free_only=True，top=10；所有指标均为真实调用 recommend_by_preference 的结果项聚合（分母为返回结果项总数）。",
+  "n_evaluated": 4987,
+  "similar": {
+    "n_evaluated": 4987,
+    "n_games_total": 5000,
+    "n_skipped_no_genre": 13,
+    "genre_jaccard_mean": 0.5483,
+    "hit_at_10": 0.9856,
+    "by_tag_count": {
+      "<=8": {
+        "n": 75,
+        "genre_jaccard": 0.4958,
+        "hit_at_10": 0.9333,
+        "rec_reviews_median": 4245.0
+      },
+      "9-12": {
+        "n": 165,
+        "genre_jaccard": 0.5122,
+        "hit_at_10": 0.9758,
+        "rec_reviews_median": 4740.0
+      },
+      ">=13": {
+        "n": 4747,
+        "genre_jaccard": 0.5504,
+        "hit_at_10": 0.9867,
+        "rec_reviews_median": 6196.0
+      }
+    },
+    "by_reviews": {
+      "<1000": {
+        "n": 0,
+        "genre_jaccard": null,
+        "hit_at_10": null,
+        "rec_reviews_median": null
+      },
+      "1000-10000": {
+        "n": 3304,
+        "genre_jaccard": 0.5365,
+        "hit_at_10": 0.9827,
+        "rec_reviews_median": 5388.0
+      },
+      ">10000": {
+        "n": 1683,
+        "genre_jaccard": 0.5714,
+        "hit_at_10": 0.9911,
+        "rec_reviews_median": 8244.0
+      }
+    },
+    "by_release_decade": {
+      "1990s": {
+        "n": 4,
+        "genre_jaccard": 0.8937,
+        "hit_at_10": 1.0,
+        "rec_reviews_median": 13942.5
+      },
+      "2000s": {
+        "n": 209,
+        "genre_jaccard": 0.6209,
+        "hit_at_10": 0.9904,
+        "rec_reviews_median": 8117.0
+      },
+      "2010s": {
+        "n": 2517,
+        "genre_jaccard": 0.5578,
+        "hit_at_10": 0.9817,
+        "rec_reviews_median": 6093.0
+      },
+      "2020s": {
+        "n": 2257,
+        "genre_jaccard": 0.5303,
+        "hit_at_10": 0.9894,
+        "rec_reviews_median": 5987.0
+      }
+    }
+  },
+  "diversity": {
+    "n_lists": 5000,
+    "pairwise_genre_jaccard_mean": 0.5124,
+    "distinct_genres_mean": 6.2052,
+    "low_review_ratio": 0.0,
+    "rec_reviews_median": 6129.0,
+    "global_reviews_median": 5688.5,
+    "hot_bias_ratio": 1.0774,
+    "n_rec_items": 50000
+  },
+  "cold_start": {
+    "n": 34,
+    "genre_jaccard": 0.4824,
+    "hit_at_10": 0.9118,
+    "rec_reviews_median": 4245.0
+  },
+  "preference": {
+    "n_cases": 200,
+    "n_cases_with_results": 174,
+    "n_items": 1643,
+    "mean_items": 8.215,
+    "filter_violation_count": 0,
+    "filter_violation_rate": 0.0,
+    "reason_empty_count": 0,
+    "reason_empty_rate": 0.0,
+    "breakdown_max_err": 0.0001,
+    "score_mean": 0.9094,
+    "tag_hit_rate": 1.0,
+    "top_tags_used": [
+      "Singleplayer",
+      "Action",
+      "Adventure",
+      "Multiplayer",
+      "Indie",
+      "Atmospheric",
+      "Story Rich",
+      "RPG",
+      "Simulation",
+      "Strategy",
+      "Open World",
+      "Casual",
+      "Co-op",
+      "Great Soundtrack",
+      "2D",
+      "First-Person",
+      "Funny",
+      "Exploration",
+      "Shooter",
+      "Third Person",
+      "Fantasy",
+      "Sandbox",
+      "Horror",
+      "Puzzle",
+      "Online Co-Op",
+      "Sci-fi",
+      "Survival",
+      "Difficult",
+      "FPS",
+      "3D"
+    ],
+    "seed": 42
+  }
+}

@@ -10,7 +10,7 @@
 data/raw/reviews/{appid}/page_*.json，etl.py 无需改动即可入库。
 
 用法：
-    python scripts/collect_reviews_dataset.py --per-app 500 --apps 30
+    python scripts/collect_reviews_dataset.py --per-app 500 --apps 100
 """
 import argparse
 import hashlib
@@ -44,7 +44,7 @@ def main() -> None:
     parser.add_argument("--db", default=str(DEFAULT_DB))
     parser.add_argument("--out", default=str(DEFAULT_OUT))
     parser.add_argument("--per-app", type=int, default=500, help="每款游戏抽样条数")
-    parser.add_argument("--apps", type=int, default=30, help="选评论量前 N 款游戏")
+    parser.add_argument("--apps", type=int, default=100, help="选评论量前 N 款游戏")
     parser.add_argument("--min-len", type=int, default=15)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
@@ -178,7 +178,7 @@ def main() -> None:
         "per_app": args.per_app,
         "seed": args.seed,
         "filters": f"review_score in (1,-1); len>={args.min_len}; 剔除 'Early Access Review' 模板; 非ASCII占比<5%; 同游戏同文本去重",
-        "limitations": "无时间戳/游玩时长/steamid，timestamp=null, playtime=0；抽样好评率与全量好评率平均绝对偏差约 4.9pp（最大 28.7pp：Call of Duty: Black Ops III）",
+        "limitations": "无时间戳/游玩时长/steamid，timestamp=null, playtime=0；抽样好评率与全量好评率平均绝对偏差约 4.27pp（最大 31.45pp：Batman™: Arkham Knight，基于 100 款实测）",
         "app_list": picked_apps,
     }
     (out_dir / "manifest.json").write_text(
