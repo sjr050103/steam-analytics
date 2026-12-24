@@ -3,6 +3,9 @@ services:
     build:
       context: ..
       dockerfile: deploy/Dockerfile.api
+      args:
+        # deploy/.env 或命令行同名变量可覆盖（默认值同 Dockerfile）
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://mirrors.aliyun.com/pypi/simple/}
     image: steam-analytics-api:0.3.0
     container_name: steam-api
     environment:
@@ -26,6 +29,8 @@ services:
     build:
       context: ..
       dockerfile: deploy/Dockerfile.web
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
     image: steam-analytics-web:0.3.0
     container_name: steam-web
     ports:

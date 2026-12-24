@@ -53,12 +53,15 @@ docker compose -f deploy/docker-compose.yml down --rmi local --volumes   # 连�
 国内网络可在 `daemon.json` 配 registry mirror（如 `docker.m.daocloud.io`），或手动 `docker pull docker.m.daocloud.io/library/python:3.13-slim` 后 `docker tag`。
 
 **2. pip / npm 安装慢或失败**
-Dockerfile 默认走阿里云 PyPI、npmmirror；切回官方源：
+Dockerfile 默认走阿里云 PyPI、npmmirror；切回官方源（compose 已把 `PIP_INDEX_URL` / `NPM_REGISTRY` 透传为 build-arg，两种方式等价）：
 
 ```bash
-docker compose -f deploy/docker-compose.yml build \
-  --build-arg PIP_INDEX_URL=https://pypi.org/simple/
-# npm 源在 Dockerfile.web 里是 ARG NPM_REGISTRY，compose 未透传，可临时改 Dockerfile 默认值
+# 方式一：deploy/.env 写入 PIP_INDEX_URL=https://pypi.org/simple/ 后重建（见 .env.example）
+docker compose -f deploy/docker-compose.yml build
+
+# 方式二：命令行临时覆盖（bash / Git Bash；只影响本次 build）
+PIP_INDEX_URL=https://pypi.org/simple/ NPM_REGISTRY=https://registry.npmjs.org/ \
+  docker compose -f deploy/docker-compose.yml build
 ```
 
 **3. 8080 / 8000 被占**
