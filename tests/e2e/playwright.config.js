@@ -11,6 +11,18 @@ const frontendDir = path.join(repoRoot, 'frontend')
 const venvPython = path.join(repoRoot, '.venv', 'Scripts', 'python.exe')
 const python = process.env.PYTHON || (fs.existsSync(venvPython) ? venvPython : 'python')
 
+// 浏览器通道：优先用本机已安装的 Chrome，没有就自动退回 Edge（A 机只有 Edge）。
+// 想强制指定：set PLAYWRIGHT_CHANNEL=msedge
+function detectChannel() {
+  if (process.env.PLAYWRIGHT_CHANNEL) return process.env.PLAYWRIGHT_CHANNEL
+  const candidates = [
+    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Google/Chrome/Application/chrome.exe'),
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+  ].filter(Boolean)
+  return candidates.some((p) => fs.existsSync(p)) ? 'chrome' : 'msedge'
+}
+
 export default defineConfig({
   testDir: './specs',
   timeout: 60_000,
@@ -23,8 +35,8 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:5173',
     headless: true,
-    // 优先用本机已安装的 Chrome (channel: 'chrome')，没有就用 Edge；避免下载 Playwright 自带 Chromium
-    channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome',
+    // 本机 Chrome 优先，无 Chrome 自动用 Edge；不再依赖 playwright install 下载 Chromium
+    channel: detectChannel(),
     viewport: { width: 1440, height: 900 },
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',

@@ -10,8 +10,9 @@ test.describe('P1 市场总览', () => {
     await expect(page).toHaveTitle(/市场总览/)
     await expect(page.getByRole('heading', { name: 'Steam 游戏市场观测台' })).toBeVisible()
 
-    // 6 个 KPI 有数字
+    // 6 个 KPI：先等数据到位（占位是 "—"）再读文本，避免接口未返回就断言的竞态
     await expect(page.locator('.kpi')).toHaveCount(6)
+    await expect(page.locator('.kpi-value').first()).toHaveText('5,000')
     const kpiText = await page.locator('.kpi-grid').innerText()
     expect(kpiText).toContain('5,000')
     expect(kpiText).toContain('462')
@@ -28,9 +29,10 @@ test.describe('P1 市场总览', () => {
     await expect(page.getByText('发行商集中度', { exact: true })).toBeVisible()
     await expect(page.getByText('AI 使用披露', { exact: true })).toBeVisible()
 
-    // 市场洞察指标
+    // 市场洞察指标：先等接口数据渲染出来（第一条 KPI 到位）再整段读文本
+    await expect(page.locator('.mc-kpi b').first()).toHaveText('1,930')
     const insight = await page.locator('.grid').last().innerText()
-    expect(insight).toContain('1930')
+    expect(insight).toContain('1,930')
     expect(insight).toContain('0.5209')
     expect(insight).toContain('2,369')
     expect(insight).toContain('228.2')

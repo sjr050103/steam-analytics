@@ -10,7 +10,7 @@
         </svg>
         <span class="brand-text">
           <span class="brand-name">Steam 市场观测台</span>
-          <span class="brand-sub mono">5,000 款游戏 · 15,000 条评论 · 2026-12-20 快照</span>
+          <span class="brand-sub mono">5,000 款游戏 · 100 款口碑样本（50,000 条评论）· 2026-12-20 快照</span>
         </span>
       </router-link>
 
