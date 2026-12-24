@@ -49,7 +49,7 @@ D:/anaconda3/python.exe scripts/eval_recommend.py                    # 相似推
 D:/anaconda3/python.exe scripts/bench_market.py                      # 市场函数冷/热耗时基准
 D:/anaconda3/python.exe scripts/bench_api.py                         # 接口级性能实测（真实 uvicorn，19 路由冷/热 + 8 并发）→ api_bench.json
 
-# 6) 环境自检（解压数据包后 / 演示前跑一遍：依赖、库行数、13 个产物、模型维度、19 条路由）
+# 6) 环境自检（git pull 后 / 演示前跑一遍：依赖、库行数、13 个产物、模型维度、19 条路由）
 D:/anaconda3/python.exe scripts/verify_env.py                        # 全部 PASS 退出码 0；--strict 时 WARN 也算失败
 ```
 
@@ -88,7 +88,7 @@ analyze_market_v3.py ──► market_v3.json（AI 披露 / DLC 结构 / 详情�
 | 8. 实时对比 | `scripts/compare_live_vs_snapshot.py` | `data/raw/steamspy_live/`（A-2 实时采集）+ `data/steam.db` | `data/processed/live_vs_snapshot.json`、`docs/实时性对比.md` |
 | 9. 市场洞察 v3 | `scripts/analyze_market_v3.py` | `data/steam.db` 的 v3 列 | `data/processed/market_v3.json` |
 
-> 说明：数据文件（`data/`）不入库，需本地运行脚本生成或向 A 索取数据包；`review_summary` 由 `analyze_reviews_baseline.py` 写入、`merge_review_topics.py` 回填 `topics`，`etl.py` 不会清空它；`--rebuild` 重建库后需重新运行第 5、6、7、9 步。
+> 说明：`data/steam.db` 与 `data/processed/` 已入库（克隆/拉取即可用，无需再传数据包；`data/raw/` 原始抓取数据仍不入库，重跑采集脚本可再生成）；`review_summary` 由 `analyze_reviews_baseline.py` 写入、`merge_review_topics.py` 回填 `topics`，`etl.py` 不会清空它；`--rebuild` 重建库后需重新运行第 5、6、7、9 步。
 
 ## 常用命令
 
@@ -144,7 +144,7 @@ D:/anaconda3/python.exe scripts/merge_review_topics.py
 
 ```
 steam-analytics/
-├─ data/                              原始数据与处理结果（不入 Git）
+├─ data/                              steam.db 与 processed/ 入库；raw/ 原始数据不入 Git
 │  ├─ raw/
 │  │  ├─ steam_dataset/               games.csv、reviews_everyinfra.parquet（原始大数据集缓存）
 │  │  ├─ steamspy/                    page_*.json、manifest.json（5,000 款游戏快照）
@@ -238,5 +238,5 @@ steam-analytics/
 
 - 主分支 `main` 只放可运行版本，不直接 push。
 - 分支命名：A 用 `a/xxx`，B 用 `b/xxx`。
-- 数据文件、`steam.db`、`.env` 不入库（见 `.gitignore`：`data/raw/`、`data/processed/`、`*.db` 均被忽略）。
-- 详细规范见 `docs/Steam项目_总计划.md` 与 `docs/Steam项目_代码协作与合并规范.md`；给 B 的联动说明见 `docs/B联动清单_1224.md`（含 v3 追加）；数据包以 `B数据包_steam数据与模型_v3.zip` 为准（旧包已过时）。
+- **数据已入库**（2026-12-24 起）：`data/steam.db` 与 `data/processed/` 随仓库分发，`git pull` 即可，不再传数据包；`data/raw/`（约 1.2GB 原始抓取数据）、`.env` 仍不入库（见 `.gitignore`）。单文件 `steam.db` 约 45MB，GitHub 单文件上限 100MB 内可直接托管。
+- 详细规范见 `docs/Steam项目_总计划.md` 与 `docs/Steam项目_代码协作与合并规范.md`；给 B 的联动说明见 `docs/B联动清单_1224.md`（含 v3 追加）；历史数据包 `B数据包_steam数据与模型_v3.zip` 仅作离线备份，正常协作以仓库内 `data/` 为准。

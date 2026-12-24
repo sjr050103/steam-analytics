@@ -1,0 +1,391 @@
+{
+  "ai_disclosure": {
+    "total_games": 5000,
+    "disclosed": 109,
+    "share": 0.0218,
+    "review_rate": {
+      "disclosed": {
+        "n": 109,
+        "avg_positive_rate": 0.8066,
+        "median_positive_rate": 0.8262,
+        "avg_price": 10.88
+      },
+      "not_disclosed": {
+        "n": 4891,
+        "avg_positive_rate": 0.8437,
+        "median_positive_rate": 0.8761,
+        "avg_price": 8.65
+      }
+    },
+    "by_year": [
+      {
+        "year": 1997,
+        "games": 1,
+        "disclosed": 0,
+        "share": 0.0
+      },
+      {
+        "year": 1998,
+        "games": 1,
+        "disclosed": 0,
+        "share": 0.0
+      },
+      {
+        "year": 1999,
+        "games": 2,
+        "disclosed": 0,
+        "share": 0.0
+      },
+      {
+        "year": 2000,
+        "games": 2,
+        "disclosed": 0,
+        "share": 0.0
+      },
+      {
+        "year": 2001,
+        "games": 3,
+        "disclosed": 0,
+        "share": 0.0
+      },
+      {
+        "year": 2002,
+        "games": 1,
+        "disclosed": 0,
+        "share": 0.0
+      },
+      {
+        "year": 2003,
+        "games": 1,
+        "disclosed": 0,
+        "share": 0.0
+      },
+      {
+        "year": 2004,
+        "games": 6,
+        "disclosed": 0,
+        "share": 0.0
+      },
+      {
+        "year": 2005,
+        "games": 4,
+        "disclosed": 0,
+        "share": 0.0
+      },
+      {
+        "year": 2006,
+        "games": 22,
+        "disclosed": 0,
+        "share": 0.0
+      },
+      {
+        "year": 2007,
+        "games": 45,
+        "disclosed": 0,
+        "share": 0.0
+      },
+      {
+        "year": 2008,
+        "games": 50,
+        "disclosed": 0,
+        "share": 0.0
+      },
+      {
+        "year": 2009,
+        "games": 77,
+        "disclosed": 1,
+        "share": 0.013
+      },
+      {
+        "year": 2010,
+        "games": 70,
+        "disclosed": 1,
+        "share": 0.0143
+      },
+      {
+        "year": 2011,
+        "games": 90,
+        "disclosed": 0,
+        "share": 0.0
+      },
+      {
+        "year": 2012,
+        "games": 117,
+        "disclosed": 2,
+        "share": 0.0171
+      },
+      {
+        "year": 2013,
+        "games": 179,
+        "disclosed": 1,
+        "share": 0.0056
+      },
+      {
+        "year": 2014,
+        "games": 263,
+        "disclosed": 2,
+        "share": 0.0076
+      },
+      {
+        "year": 2015,
+        "games": 323,
+        "disclosed": 4,
+        "share": 0.0124
+      },
+      {
+        "year": 2016,
+        "games": 351,
+        "disclosed": 6,
+        "share": 0.0171
+      },
+      {
+        "year": 2017,
+        "games": 362,
+        "disclosed": 7,
+        "share": 0.0193
+      },
+      {
+        "year": 2018,
+        "games": 379,
+        "disclosed": 4,
+        "share": 0.0106
+      },
+      {
+        "year": 2019,
+        "games": 388,
+        "disclosed": 4,
+        "share": 0.0103
+      },
+      {
+        "year": 2020,
+        "games": 453,
+        "disclosed": 7,
+        "share": 0.0155
+      },
+      {
+        "year": 2021,
+        "games": 419,
+        "disclosed": 8,
+        "share": 0.0191
+      },
+      {
+        "year": 2022,
+        "games": 378,
+        "disclosed": 7,
+        "share": 0.0185
+      },
+      {
+        "year": 2023,
+        "games": 387,
+        "disclosed": 11,
+        "share": 0.0284
+      },
+      {
+        "year": 2024,
+        "games": 418,
+        "disclosed": 26,
+        "share": 0.0622
+      },
+      {
+        "year": 2025,
+        "games": 194,
+        "disclosed": 16,
+        "share": 0.0825
+      },
+      {
+        "year": 2026,
+        "games": 14,
+        "disclosed": 2,
+        "share": 0.1429
+      }
+    ],
+    "by_genre": [
+      {
+        "genre": "Indie",
+        "games": 2670,
+        "disclosed": 57,
+        "share": 0.0213
+      },
+      {
+        "genre": "Action",
+        "games": 2605,
+        "disclosed": 51,
+        "share": 0.0196
+      },
+      {
+        "genre": "Adventure",
+        "games": 2193,
+        "disclosed": 37,
+        "share": 0.0169
+      },
+      {
+        "genre": "RPG",
+        "games": 1347,
+        "disclosed": 36,
+        "share": 0.0267
+      },
+      {
+        "genre": "Simulation",
+        "games": 1270,
+        "disclosed": 56,
+        "share": 0.0441
+      },
+      {
+        "genre": "Strategy",
+        "games": 1147,
+        "disclosed": 38,
+        "share": 0.0331
+      },
+      {
+        "genre": "Casual",
+        "games": 1042,
+        "disclosed": 34,
+        "share": 0.0326
+      },
+      {
+        "genre": "Free To Play",
+        "games": 533,
+        "disclosed": 21,
+        "share": 0.0394
+      },
+      {
+        "genre": "Massively Multiplayer",
+        "games": 289,
+        "disclosed": 20,
+        "share": 0.0692
+      },
+      {
+        "genre": "Early Access",
+        "games": 279,
+        "disclosed": 30,
+        "share": 0.1075
+      }
+    ],
+    "disclosed_games": [
+      {
+        "appid": 578080,
+        "name": "PUBG: BATTLEGROUNDS",
+        "release_year": 2017,
+        "positive_rate": 0.6054,
+        "ai_disclosure": "Our team uses AI tools to help develop some in-game content."
+      },
+      {
+        "appid": 1938090,
+        "name": "Call of Duty®",
+        "release_year": 2022,
+        "positive_rate": 0.5876,
+        "ai_disclosure": "Our team uses generative AI tools to help develop some in game assets."
+      },
+      {
+        "appid": 394360,
+        "name": "Hearts of Iron IV",
+        "release_year": 2016,
+        "positive_rate": 0.8919,
+        "ai_disclosure": "AI tools were used to support the development of this game. In all such cases, the final results reflect the creative vision and craft of our developers."
+      },
+      {
+        "appid": 1063730,
+        "name": "New World: Aeternum",
+        "release_year": 2021,
+        "positive_rate": 0.686,
+        "ai_disclosure": "Some game and marketing content was translated with the assistance of AI tools."
+      },
+      {
+        "appid": 107410,
+        "name": "Arma 3",
+        "release_year": 2013,
+        "positive_rate": 0.9042,
+        "ai_disclosure": "Several post-release languages (specifically Bulgarian, Hungarian, Ukrainian, Slovak, and Latin) were experimentally translated using an AI model. The quality of these translations is not guaranteed, "
+      },
+      {
+        "appid": 1599340,
+        "name": "Lost Ark",
+        "release_year": 2022,
+        "positive_rate": 0.7032,
+        "ai_disclosure": "Some game content was translated with the assistance of AI tools."
+      },
+      {
+        "appid": 552990,
+        "name": "World of Warships",
+        "release_year": 2017,
+        "positive_rate": 0.7696,
+        "ai_disclosure": "Generative AI is used only during development for minor, replaceable elements like textures or icons. All core assets are created entirely by Wargaming’s artists and developers."
+      },
+      {
+        "appid": 281990,
+        "name": "Stellaris",
+        "release_year": 2016,
+        "positive_rate": 0.8501,
+        "ai_disclosure": "AI tools were used to support the development of this game. In all such cases, the final results reflect the creative vision and craft of our developers."
+      },
+      {
+        "appid": 1868140,
+        "name": "DAVE THE DIVER",
+        "release_year": 2023,
+        "positive_rate": 0.9698,
+        "ai_disclosure": "Generative AI is used only to assist with localization/translation. All localized text is reviewed and edited by the developer. No AI-generated art, audio, or in-game live generation is used."
+      },
+      {
+        "appid": 1158310,
+        "name": "Crusader Kings III",
+        "release_year": 2020,
+        "positive_rate": 0.9003,
+        "ai_disclosure": "AI tools were used to support the development of this game. In all such cases, the final results reflect the creative vision and craft of our developers."
+      }
+    ]
+  },
+  "dlc": {
+    "total_games": 5000,
+    "total_dlc": 26257,
+    "mean": 5.25,
+    "median": 1.0,
+    "max": 1066,
+    "games_with_dlc": 2907,
+    "buckets": [
+      {
+        "bucket": "0",
+        "games": 2093,
+        "avg_positive_rate": 0.8381,
+        "avg_price": 7.07,
+        "avg_owners_mid": 1347568.08
+      },
+      {
+        "bucket": "1-2",
+        "games": 1660,
+        "avg_positive_rate": 0.8633,
+        "avg_price": 8.87,
+        "avg_owners_mid": 1638271.08
+      },
+      {
+        "bucket": "3-5",
+        "games": 561,
+        "avg_positive_rate": 0.8329,
+        "avg_price": 9.9,
+        "avg_owners_mid": 1523859.18
+      },
+      {
+        "bucket": "6-20",
+        "games": 507,
+        "avg_positive_rate": 0.8167,
+        "avg_price": 11.94,
+        "avg_owners_mid": 2223905.33
+      },
+      {
+        "bucket": "21+",
+        "games": 179,
+        "avg_positive_rate": 0.8155,
+        "avg_price": 13.09,
+        "avg_owners_mid": 3904972.07
+      }
+    ]
+  },
+  "detail_coverage": {
+    "total_games": 5000,
+    "about_non_empty": 4973,
+    "website_non_empty": 3956,
+    "ai_disclosure_non_empty": 109,
+    "about_coverage": 0.9946,
+    "website_coverage": 0.7912
+  },
+  "note": "uses_ai=1 表示开发商在 Steam 商店页披露使用 AI（games.csv 的 Uses AI 列）；share=disclosed/games；by_year 按 release_year 分组，近年样本量见 games 字段；DLC 档位固定 5 档（0 / 1-2 / 3-5 / 6-20 / 21+），0 款也保留；detail_coverage 统计简介/官网非空占比。"
+}

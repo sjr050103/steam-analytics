@@ -6,6 +6,9 @@
 
 ## 0. 一页速览
 
+> **⚠️ 2026-12-24 更新（数据入库）**：`data/steam.db` 与 `data/processed/` 已纳入 Git，B 直接 `git pull` 即可，不再需要解压数据包；`data/raw/` 仍不入库。
+
+
 - `reviews` 表已入库 **50,000 条 / 100 款游戏**（每款恰好 500 条），来源 everyinfra 评论数据集（CC-BY-4.0），**无时间戳、无游玩时长、无 steamid**。
 - `games` 5000 款（v2 新增 `metacritic, achievements, windows, mac, linux, categories, languages_count, required_age` 8 列；**v3 新增 `about_the_game, website, dlc_count, uses_ai, ai_disclosure` 5 列，共 31 列**）、`game_tags` 95130 行（462 个标签，`tag_count` 全为 1）。
 - 评论分析脚本：`scripts/analyze_reviews_baseline.py`（A 交付，B 可直接跑或改）；产出 `review_summary` 表（**100 行**，`date='all'`，新增 `positive_keywords`、`topics` 两列）+ `data/processed/review_analysis_summary.json`。**当前状态：v2 已落地，`review_summary` 已有 100 行**；配套 `data/processed/review_topics.json`（K=10 主题）、`data/processed/vader_validation.json`（VADER 一致率校验）。

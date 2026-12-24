@@ -1,0 +1,388 @@
+{
+  "meta": {
+    "python": "3.13.9",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "uvicorn_version": "0.58.0",
+    "workers": 1,
+    "host": "127.0.0.1",
+    "client": "httpx 0.28.1 sync",
+    "warmup_per_route": 2,
+    "warm_repeats": 20,
+    "generated_at": "2026-12-24T12:01:12+08:00"
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/api/health",
+      "query": null,
+      "body": null,
+      "status": 200,
+      "ok": true,
+      "cold_ms": 27.09,
+      "warm": {
+        "n": 20,
+        "mean_ms": 3.44,
+        "p50_ms": 3.24,
+        "p95_ms": 4.28,
+        "max_ms": 4.65
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/games",
+      "query": {
+        "page": 1,
+        "page_size": 20
+      },
+      "body": null,
+      "status": 200,
+      "ok": true,
+      "cold_ms": 21.95,
+      "warm": {
+        "n": 20,
+        "mean_ms": 2.4,
+        "p50_ms": 2.42,
+        "p95_ms": 3.2,
+        "max_ms": 3.3
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/games/730",
+      "query": null,
+      "body": null,
+      "status": 200,
+      "ok": true,
+      "cold_ms": 3.86,
+      "warm": {
+        "n": 20,
+        "mean_ms": 3.09,
+        "p50_ms": 2.91,
+        "p95_ms": 3.93,
+        "max_ms": 4.44
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/recommend/similar/730",
+      "query": {
+        "top": 10
+      },
+      "body": null,
+      "status": 200,
+      "ok": true,
+      "cold_ms": 326.18,
+      "warm": {
+        "n": 20,
+        "mean_ms": 2.98,
+        "p50_ms": 2.83,
+        "p95_ms": 3.74,
+        "max_ms": 4.3
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/recommend/preference",
+      "query": null,
+      "body": {
+        "tags": [
+          "Action",
+          "Indie"
+        ],
+        "price_max": 20,
+        "top": 10
+      },
+      "status": 200,
+      "ok": true,
+      "cold_ms": 184.96,
+      "warm": {
+        "n": 20,
+        "mean_ms": 16.0,
+        "p50_ms": 15.06,
+        "p95_ms": 16.0,
+        "max_ms": 39.6
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/analytics/overview",
+      "query": null,
+      "body": null,
+      "status": 200,
+      "ok": true,
+      "cold_ms": 64.61,
+      "warm": {
+        "n": 20,
+        "mean_ms": 1.52,
+        "p50_ms": 1.46,
+        "p95_ms": 2.15,
+        "max_ms": 2.47
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/analytics/tags",
+      "query": {
+        "top": 20
+      },
+      "body": null,
+      "status": 200,
+      "ok": true,
+      "cold_ms": 89.59,
+      "warm": {
+        "n": 20,
+        "mean_ms": 1.72,
+        "p50_ms": 1.53,
+        "p95_ms": 2.37,
+        "max_ms": 2.82
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/analytics/price",
+      "query": null,
+      "body": null,
+      "status": 200,
+      "ok": true,
+      "cold_ms": 19.96,
+      "warm": {
+        "n": 20,
+        "mean_ms": 1.54,
+        "p50_ms": 1.39,
+        "p95_ms": 2.14,
+        "max_ms": 3.05
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/analytics/year",
+      "query": null,
+      "body": null,
+      "status": 200,
+      "ok": true,
+      "cold_ms": 20.16,
+      "warm": {
+        "n": 20,
+        "mean_ms": 1.91,
+        "p50_ms": 1.83,
+        "p95_ms": 2.54,
+        "max_ms": 2.79
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/analytics/genre",
+      "query": {
+        "top": 10
+      },
+      "body": null,
+      "status": 200,
+      "ok": true,
+      "cold_ms": 35.6,
+      "warm": {
+        "n": 20,
+        "mean_ms": 1.93,
+        "p50_ms": 1.71,
+        "p95_ms": 2.72,
+        "max_ms": 3.24
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/analytics/positive-rate",
+      "query": null,
+      "body": null,
+      "status": 200,
+      "ok": true,
+      "cold_ms": 4.02,
+      "warm": {
+        "n": 20,
+        "mean_ms": 1.47,
+        "p50_ms": 1.35,
+        "p95_ms": 1.96,
+        "max_ms": 2.5
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/analytics/top-games",
+      "query": {
+        "top": 10
+      },
+      "body": null,
+      "status": 200,
+      "ok": true,
+      "cold_ms": 17.79,
+      "warm": {
+        "n": 20,
+        "mean_ms": 1.73,
+        "p50_ms": 1.54,
+        "p95_ms": 2.59,
+        "max_ms": 2.95
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/analytics/metacritic",
+      "query": null,
+      "body": null,
+      "status": 200,
+      "ok": true,
+      "cold_ms": 585.75,
+      "warm": {
+        "n": 20,
+        "mean_ms": 1.65,
+        "p50_ms": 1.54,
+        "p95_ms": 2.36,
+        "max_ms": 2.54
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/analytics/publishers",
+      "query": null,
+      "body": null,
+      "status": 200,
+      "ok": true,
+      "cold_ms": 23.55,
+      "warm": {
+        "n": 20,
+        "mean_ms": 1.77,
+        "p50_ms": 1.71,
+        "p95_ms": 2.33,
+        "max_ms": 2.51
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/analytics/ai",
+      "query": null,
+      "body": null,
+      "status": 200,
+      "ok": true,
+      "cold_ms": 173.02,
+      "warm": {
+        "n": 20,
+        "mean_ms": 2.71,
+        "p50_ms": 2.59,
+        "p95_ms": 3.72,
+        "max_ms": 3.79
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/analytics/reviews",
+      "query": {
+        "appid": 105600
+      },
+      "body": null,
+      "status": 200,
+      "ok": true,
+      "cold_ms": 7.57,
+      "warm": {
+        "n": 20,
+        "mean_ms": 2.07,
+        "p50_ms": 2.0,
+        "p95_ms": 2.67,
+        "max_ms": 2.7
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/analytics/reviews/games",
+      "query": {
+        "limit": 20
+      },
+      "body": null,
+      "status": 200,
+      "ok": true,
+      "cold_ms": 33.05,
+      "warm": {
+        "n": 20,
+        "mean_ms": 1.71,
+        "p50_ms": 1.57,
+        "p95_ms": 2.15,
+        "max_ms": 2.33
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/analytics/reviews/samples",
+      "query": {
+        "appid": 105600,
+        "n": 3
+      },
+      "body": null,
+      "status": 200,
+      "ok": true,
+      "cold_ms": 4.48,
+      "warm": {
+        "n": 20,
+        "mean_ms": 1.6,
+        "p50_ms": 1.43,
+        "p95_ms": 2.63,
+        "max_ms": 2.87
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/predict/730",
+      "query": null,
+      "body": null,
+      "status": 200,
+      "ok": true,
+      "cold_ms": 1287.45,
+      "warm": {
+        "n": 20,
+        "mean_ms": 3.5,
+        "p50_ms": 3.37,
+        "p95_ms": 4.16,
+        "max_ms": 4.32
+      }
+    }
+  ],
+  "extra_routes": [
+    {
+      "method": "GET",
+      "path": "/api/recommend/similar/730",
+      "query": {
+        "top": 10,
+        "diversify": true
+      },
+      "body": null,
+      "status": 200,
+      "ok": true,
+      "cold_ms": 6.66,
+      "warm": {
+        "n": 20,
+        "mean_ms": 4.96,
+        "p50_ms": 4.86,
+        "p95_ms": 5.35,
+        "max_ms": 5.9
+      }
+    }
+  ],
+  "concurrency": {
+    "workers": 8,
+    "routes": 8,
+    "rounds_per_worker": 5,
+    "total_requests": 320,
+    "elapsed_s": 2.578,
+    "qps": 124.1,
+    "success": 320,
+    "success_rate": 1.0,
+    "latency": {
+      "n": 320,
+      "mean_ms": 10.99,
+      "p50_ms": 8.67,
+      "p95_ms": 16.52,
+      "max_ms": 97.81
+    },
+    "client": "httpx sync, 每线程独立 Client"
+  },
+  "summary": {
+    "routes_count": 19,
+    "all_ok": true,
+    "extra_all_ok": true
+  }
+}

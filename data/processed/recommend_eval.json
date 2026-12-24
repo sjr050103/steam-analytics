@@ -1,0 +1,75 @@
+{
+  "generated_at": "2026-12-24T02:04:16.038797+00:00",
+  "method": "hit@10：查询游戏主类型=genres 逗号切分后的第一个非空片段；取 similar_games(appid, top=10) 前 10 个推荐，任一推荐 genres 包含查询主类型记为 hit。随机基线：每款查询游戏用 random.Random(42) 从其余全部游戏中不放回随机抽 10 款，任一候选 genres 包含查询主类型记为 hit；比例保留 4 位。genre_jaccard：查询游戏 genres 集合与推荐游戏 genres 集合的 Jaccard 重合度，取 top10 均值；随机基线为同一次随机抽取 10 款的 Jaccard 均值。rare_genre_hit：仅统计主类型在全样本占比 <10% 的游戏，hit@10 与随机基线定义同上；lift=指标/基线。",
+  "n_games_evaluated": 4987,
+  "hit_rate_at_10": 0.9856,
+  "random_baseline": 0.9623,
+  "lift": 1.0242,
+  "by_genre": [
+    {
+      "genre": "Action",
+      "n": 2604,
+      "hit_rate": 0.9892,
+      "baseline": 0.9992
+    },
+    {
+      "genre": "Adventure",
+      "n": 954,
+      "hit_rate": 0.9916,
+      "baseline": 0.9969
+    },
+    {
+      "genre": "Indie",
+      "n": 382,
+      "hit_rate": 0.9869,
+      "baseline": 1.0
+    },
+    {
+      "genre": "Casual",
+      "n": 372,
+      "hit_rate": 0.957,
+      "baseline": 0.8817
+    },
+    {
+      "genre": "Simulation",
+      "n": 203,
+      "hit_rate": 0.9852,
+      "baseline": 0.9212
+    },
+    {
+      "genre": "RPG",
+      "n": 183,
+      "hit_rate": 0.9945,
+      "baseline": 0.9508
+    },
+    {
+      "genre": "Strategy",
+      "n": 125,
+      "hit_rate": 1.0,
+      "baseline": 0.96
+    },
+    {
+      "genre": "Racing",
+      "n": 59,
+      "hit_rate": 1.0,
+      "baseline": 0.2373
+    },
+    {
+      "genre": "Free To Play",
+      "n": 31,
+      "hit_rate": 0.8387,
+      "baseline": 0.7097
+    }
+  ],
+  "genre_jaccard": {
+    "top10_mean": 0.5483,
+    "random_baseline": 0.2391,
+    "lift": 2.2932
+  },
+  "rare_genre_hit": {
+    "n_games": 1429,
+    "hit_rate_at_10": 0.9748,
+    "random_baseline": 0.8719,
+    "lift": 1.118
+  }
+}

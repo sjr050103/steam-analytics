@@ -3,7 +3,7 @@
 > 版本：v1.1 ｜ 日期：2026-12-24 ｜ 适用：A（数据/算法/接口）、B（页面/部署/测试）
 > 配套文档：`Steam项目_总计划.md`、`docs/README.md`
 > 原则：**统一仓库、各自分支、每晚 PR 合并、文件所有权分开；不互相传 zip 覆盖。**
-> v1.1 说明：按 v3 仓库现状核对目录骨架、脚本/测试清单、测试命令与数据包引用。
+> v1.2 说明（2026-12-24）：**数据入库**——`data/steam.db` 与 `data/processed/` 纳入 Git，双方 `git pull` 对齐，不再每次传数据包；`data/raw/` 原始数据仍不入库。v1.1 说明：按 v3 仓库现状核对目录骨架、脚本/测试清单、测试命令与数据包引用。
 
 ## 1. 第一次准备
 
@@ -230,7 +230,7 @@ VS Code 打开冲突文件，点 `Accept Current` / `Accept Incoming` / `Accept 
 1. **文件所有权**：按第 2.2 节执行，不跨目录改。
 2. **公共文件指定人改**：`main.py`（含请求体模型，无单独 `schemas.py`）归 A；`requirements.txt`、`README.md` 归 B。
 3. **不要让 AI 各自生成整套项目**：先从 `main` 拉同一骨架，AI 只生成自己负责的单个模块，粘贴到对应目录；不要让 AI 重建整个目录结构。
-4. **数据不入 Git**：`steam.db`、`data/raw` 不进 Git；以数据包 `B数据包_steam数据与模型_v3.zip`（工作区根，旧包已改名 `过时勿用_*`）或共享网盘分发，B 下载到 `data/`，或本地运行 `etl.py --rebuild` 后按 README 重跑评论/主题/市场脚本重新生成。
+4. **数据入库（v1.2 起）**：`data/steam.db`（约 45MB）与 `data/processed/`（19 JSON + 2 模型，约 4MB）纳入 Git，A 更新后 commit/push，B `git pull` 即得，**不再每次传数据包**（GitHub 单文件上限 100MB，当前均在限内）；`data/raw/` 原始抓取数据（约 1.2GB）不入库，需要时用 `collect_dataset.py` / `collect_reviews_dataset.py` 重新生成；数据更新提交时不要同时改代码逻辑（分开 commit，方便回滚与定位）。历史数据包 `B数据包_steam数据与模型_v3.zip` 仅作离线备份。
 5. **小步提交、先 pull 再 push**：每次提交只做一件事，不要攒到周日一次合并。
 
 ## 7. 数据与配置同步
@@ -238,8 +238,9 @@ VS Code 打开冲突文件，点 `Accept Current` / `Accept Incoming` / `Accept 
 | 内容 | 是否入 Git | 同步方式 |
 |---|---|---|
 | 代码、文档、测试 | 是 | Git + PR |
-| `data/raw/`、`data/processed/` | 否 | 数据包 `B数据包_steam数据与模型_v3.zip`（旧包已改名 `过时勿用_*`）/ 共享网盘 / 运行脚本本地生成 |
-| `steam.db` | 否 | 同上（数据包 v3 内含 `data/steam.db`）；A 更新后同步，B 下载 |
+| `data/processed/` | **是**（v1.2 起） | 随 Git 分发，`git pull` 即得 |
+| `data/steam.db` | **是**（v1.2 起，约 45MB） | 随 Git 分发，`git pull` 即得；更新后跑 `validate.py` + `pytest tests -q` 再提交 |
+| `data/raw/` | 否（约 1.2GB） | 不入库；需要时跑 `collect_dataset.py` / `collect_reviews_dataset.py` 重新生成 |
 | `.env`、API Key | 否 | 各自本地配置，提供 `.env.example` |
 | `requirements.txt` | 是 | B 统一合并，A 提新增依赖 |
 
@@ -304,4 +305,5 @@ git revert <commit-id>
 | 版本 | 日期 | 变更 |
 |---|---|---|
 | v1.0 | 2026-12-23 | 初版：分支、PR、冲突处理、文件所有权、数据不入库 |
+| v1.2 | 2026-12-24 | **数据入库**：`data/steam.db` 与 `data/processed/` 纳入 Git，`.gitignore` 仅保留 `data/raw/`、`*.db`（`!data/steam.db`）；同步 README/docs/README/B 文档；`.gitignore` 补齐 |
 | v1.1 | 2026-12-24 | 按 v3 仓库现状核对：目录骨架与脚本/测试清单、`pytest tests -q`（172 passed）与 `validate.py`（30 项）命令、数据包 `B数据包_steam数据与模型_v3.zip`、`src/web/` 与 `frontend/` 当前不存在、`.gitignore` 补齐 |

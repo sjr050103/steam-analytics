@@ -1,0 +1,5829 @@
+{
+  "generated_at": "2026-12-24T02:53:25Z",
+  "vader_validation": {
+    "n": 50000,
+    "thresholds": {
+      "pos": 0.05,
+      "neg": -0.05
+    },
+    "strict": {
+      "accuracy": 0.7401,
+      "positive": {
+        "precision": 0.9121,
+        "recall": 0.7907,
+        "f1": 0.8471
+      },
+      "negative": {
+        "precision": 0.3196,
+        "recall": 0.4055,
+        "f1": 0.3575
+      }
+    },
+    "lenient": {
+      "accuracy": 0.7521
+    },
+    "confusion": {
+      "voted_up_1": {
+        "positive": 34336,
+        "neutral": 3410,
+        "negative": 5677
+      },
+      "voted_up_0": {
+        "positive": 3308,
+        "neutral": 602,
+        "negative": 2667
+      }
+    }
+  },
+  "apps": [
+    {
+      "appid": 10,
+      "name": "Counter-Strike",
+      "review_count": 500,
+      "positive_rate": 0.956,
+      "sentiment_score": 0.4712,
+      "sentiment_distribution": {
+        "positive": 387,
+        "neutral": 71,
+        "negative": 42
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 278,
+          "positive_rate": 0.9604
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 147,
+          "positive_rate": 0.966
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 62,
+          "positive_rate": 0.9516
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 13,
+          "positive_rate": 0.7692
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "physics",
+        "like",
+        "servers",
+        "just",
+        "recommend game",
+        "recommend",
+        "years",
+        "sucks",
+        "sucks years"
+      ],
+      "positive_keywords": [
+        "game",
+        "best",
+        "best game",
+        "good",
+        "old",
+        "fps",
+        "play",
+        "classic",
+        "cs",
+        "played"
+      ]
+    },
+    {
+      "appid": 240,
+      "name": "Counter-Strike: Source",
+      "review_count": 500,
+      "positive_rate": 0.964,
+      "sentiment_score": 0.4304,
+      "sentiment_distribution": {
+        "positive": 368,
+        "neutral": 59,
+        "negative": 73
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 198,
+          "positive_rate": 0.9646
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 178,
+          "positive_rate": 0.9719
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 95,
+          "positive_rate": 0.9579
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 29,
+          "positive_rate": 0.931
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "got",
+        "cs",
+        "banned",
+        "dont",
+        "free",
+        "lava",
+        "lava stragety",
+        "load",
+        "load toss"
+      ],
+      "positive_keywords": [
+        "game",
+        "good",
+        "best",
+        "cs",
+        "great",
+        "fun",
+        "play",
+        "great game",
+        "counter",
+        "strike"
+      ]
+    },
+    {
+      "appid": 400,
+      "name": "Portal",
+      "review_count": 500,
+      "positive_rate": 0.986,
+      "sentiment_score": 0.5997,
+      "sentiment_distribution": {
+        "positive": 411,
+        "neutral": 54,
+        "negative": 35
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 124,
+          "positive_rate": 0.9839
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 184,
+          "positive_rate": 0.9837
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 151,
+          "positive_rate": 1.0
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 41,
+          "positive_rate": 0.9512
+        }
+      ],
+      "negative_keywords": [
+        "fun",
+        "friends",
+        "fun friends",
+        "funny",
+        "game",
+        "portal",
+        "boring",
+        "short",
+        "pretty",
+        "achievements"
+      ],
+      "positive_keywords": [
+        "game",
+        "portal",
+        "fun",
+        "great",
+        "cake",
+        "good",
+        "games",
+        "really",
+        "play",
+        "amazing"
+      ]
+    },
+    {
+      "appid": 440,
+      "name": "Team Fortress 2",
+      "review_count": 500,
+      "positive_rate": 0.87,
+      "sentiment_score": 0.4859,
+      "sentiment_distribution": {
+        "positive": 380,
+        "neutral": 40,
+        "negative": 80
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 121,
+          "positive_rate": 0.9504
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 160,
+          "positive_rate": 0.8875
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 130,
+          "positive_rate": 0.8692
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 89,
+          "positive_rate": 0.7303
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "update",
+        "valve",
+        "play",
+        "new",
+        "casual",
+        "match",
+        "just",
+        "competitive",
+        "new update"
+      ],
+      "positive_keywords": [
+        "game",
+        "best",
+        "good",
+        "play",
+        "fun",
+        "hats",
+        "like",
+        "team",
+        "played",
+        "best game"
+      ]
+    },
+    {
+      "appid": 550,
+      "name": "Left 4 Dead 2",
+      "review_count": 500,
+      "positive_rate": 0.944,
+      "sentiment_score": 0.4522,
+      "sentiment_distribution": {
+        "positive": 363,
+        "neutral": 50,
+        "negative": 87
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 138,
+          "positive_rate": 0.942
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 203,
+          "positive_rate": 0.9458
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 120,
+          "positive_rate": 0.95
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 39,
+          "positive_rate": 0.9231
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "boring",
+        "play",
+        "fun",
+        "friends",
+        "community",
+        "recommend",
+        "windows",
+        "suck",
+        "emo"
+      ],
+      "positive_keywords": [
+        "game",
+        "fun",
+        "play",
+        "best",
+        "good",
+        "zombie",
+        "friends",
+        "zombies",
+        "great",
+        "awesome"
+      ]
+    },
+    {
+      "appid": 570,
+      "name": "Dota 2",
+      "review_count": 500,
+      "positive_rate": 0.864,
+      "sentiment_score": 0.4076,
+      "sentiment_distribution": {
+        "positive": 362,
+        "neutral": 50,
+        "negative": 88
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 207,
+          "positive_rate": 0.9275
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 179,
+          "positive_rate": 0.8659
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 73,
+          "positive_rate": 0.7397
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 41,
+          "positive_rate": 0.7561
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "dota",
+        "play",
+        "community",
+        "like",
+        "dont",
+        "just",
+        "trash",
+        "new",
+        "team"
+      ],
+      "positive_keywords": [
+        "game",
+        "play",
+        "dota",
+        "best",
+        "good",
+        "fun",
+        "life",
+        "nice",
+        "great",
+        "like"
+      ]
+    },
+    {
+      "appid": 620,
+      "name": "Portal 2",
+      "review_count": 500,
+      "positive_rate": 0.978,
+      "sentiment_score": 0.6507,
+      "sentiment_distribution": {
+        "positive": 428,
+        "neutral": 38,
+        "negative": 34
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 94,
+          "positive_rate": 0.9681
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 205,
+          "positive_rate": 0.9707
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 158,
+          "positive_rate": 1.0
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 43,
+          "positive_rate": 0.9535
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "portal",
+        "great",
+        "dont",
+        "puzzle",
+        "like",
+        "game soundtrack",
+        "great game",
+        "lacking",
+        "soundtrack"
+      ],
+      "positive_keywords": [
+        "game",
+        "portal",
+        "great",
+        "best",
+        "good",
+        "games",
+        "story",
+        "fun",
+        "amazing",
+        "love"
+      ]
+    },
+    {
+      "appid": 1250,
+      "name": "Killing Floor",
+      "review_count": 500,
+      "positive_rate": 0.966,
+      "sentiment_score": 0.3945,
+      "sentiment_distribution": {
+        "positive": 357,
+        "neutral": 47,
+        "negative": 96
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 129,
+          "positive_rate": 0.9767
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 181,
+          "positive_rate": 0.9779
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 133,
+          "positive_rate": 0.9624
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 57,
+          "positive_rate": 0.9123
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "plays",
+        "review",
+        "like",
+        "fun",
+        "games",
+        "reading",
+        "reading review",
+        "bad",
+        "just"
+      ],
+      "positive_keywords": [
+        "game",
+        "fun",
+        "play",
+        "good",
+        "great",
+        "killing",
+        "best",
+        "floor",
+        "like",
+        "zombie"
+      ]
+    },
+    {
+      "appid": 4000,
+      "name": "Garry's Mod",
+      "review_count": 500,
+      "positive_rate": 0.818,
+      "sentiment_score": 0.4214,
+      "sentiment_distribution": {
+        "positive": 359,
+        "neutral": 58,
+        "negative": 83
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 155,
+          "positive_rate": 0.8452
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 179,
+          "positive_rate": 0.8547
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 122,
+          "positive_rate": 0.7541
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 44,
+          "positive_rate": 0.75
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "play",
+        "fun",
+        "dont",
+        "servers",
+        "mod",
+        "time",
+        "just",
+        "like",
+        "good"
+      ],
+      "positive_keywords": [
+        "game",
+        "fun",
+        "play",
+        "best",
+        "like",
+        "mod",
+        "great",
+        "sandbox",
+        "good",
+        "friends"
+      ]
+    },
+    {
+      "appid": 7670,
+      "name": "BioShock™",
+      "review_count": 500,
+      "positive_rate": 0.91,
+      "sentiment_score": 0.5583,
+      "sentiment_distribution": {
+        "positive": 412,
+        "neutral": 26,
+        "negative": 62
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 81,
+          "positive_rate": 0.9506
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 164,
+          "positive_rate": 0.9207
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 159,
+          "positive_rate": 0.8868
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 96,
+          "positive_rate": 0.8958
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "just",
+        "play",
+        "games",
+        "like",
+        "run",
+        "overrated",
+        "dont",
+        "good",
+        "audio"
+      ],
+      "positive_keywords": [
+        "game",
+        "great",
+        "story",
+        "bioshock",
+        "play",
+        "games",
+        "best",
+        "good",
+        "just",
+        "played"
+      ]
+    },
+    {
+      "appid": 8190,
+      "name": "Just Cause 2",
+      "review_count": 500,
+      "positive_rate": 0.938,
+      "sentiment_score": 0.4542,
+      "sentiment_distribution": {
+        "positive": 364,
+        "neutral": 62,
+        "negative": 74
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 133,
+          "positive_rate": 0.9624
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 173,
+          "positive_rate": 0.9191
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 142,
+          "positive_rate": 0.9437
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 52,
+          "positive_rate": 0.9231
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "just",
+        "sucks",
+        "play",
+        "fun",
+        "worth",
+        "missions",
+        "unrealistic game",
+        "check",
+        "good"
+      ],
+      "positive_keywords": [
+        "game",
+        "fun",
+        "just",
+        "great",
+        "good",
+        "like",
+        "cause",
+        "multiplayer",
+        "world",
+        "best"
+      ]
+    },
+    {
+      "appid": 8870,
+      "name": "BioShock Infinite: Legacy Edition",
+      "review_count": 500,
+      "positive_rate": 0.926,
+      "sentiment_score": 0.5963,
+      "sentiment_distribution": {
+        "positive": 420,
+        "neutral": 28,
+        "negative": 52
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 93,
+          "positive_rate": 0.957
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 164,
+          "positive_rate": 0.9451
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 159,
+          "positive_rate": 0.9119
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 84,
+          "positive_rate": 0.881
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "story",
+        "bioshock",
+        "just",
+        "really",
+        "like",
+        "worth",
+        "fps",
+        "gameplay",
+        "games"
+      ],
+      "positive_keywords": [
+        "game",
+        "story",
+        "best",
+        "games",
+        "bioshock",
+        "played",
+        "great",
+        "good",
+        "amazing",
+        "play"
+      ]
+    },
+    {
+      "appid": 8930,
+      "name": "Sid Meier's Civilization® V",
+      "review_count": 500,
+      "positive_rate": 1.0,
+      "sentiment_score": 0.5094,
+      "sentiment_distribution": {
+        "positive": 394,
+        "neutral": 43,
+        "negative": 63
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 95,
+          "positive_rate": 1.0
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 193,
+          "positive_rate": 1.0
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 151,
+          "positive_rate": 1.0
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 61,
+          "positive_rate": 1.0
+        }
+      ],
+      "negative_keywords": [],
+      "positive_keywords": [
+        "game",
+        "great",
+        "play",
+        "games",
+        "hours",
+        "turn",
+        "time",
+        "strategy",
+        "best",
+        "just"
+      ]
+    },
+    {
+      "appid": 10090,
+      "name": "Call of Duty: World at War",
+      "review_count": 500,
+      "positive_rate": 0.944,
+      "sentiment_score": 0.4658,
+      "sentiment_distribution": {
+        "positive": 373,
+        "neutral": 56,
+        "negative": 71
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 124,
+          "positive_rate": 0.9355
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 197,
+          "positive_rate": 0.9543
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 148,
+          "positive_rate": 0.9257
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 31,
+          "positive_rate": 1.0
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "play",
+        "zombies",
+        "time",
+        "dont",
+        "wont",
+        "bad",
+        "game bad",
+        "low",
+        "bugs"
+      ],
+      "positive_keywords": [
+        "game",
+        "zombies",
+        "custom",
+        "fun",
+        "maps",
+        "best",
+        "play",
+        "good",
+        "custom zombies",
+        "great"
+      ]
+    },
+    {
+      "appid": 12210,
+      "name": "Grand Theft Auto IV: The Complete Edition",
+      "review_count": 500,
+      "positive_rate": 0.602,
+      "sentiment_score": 0.3019,
+      "sentiment_distribution": {
+        "positive": 311,
+        "neutral": 56,
+        "negative": 133
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 119,
+          "positive_rate": 0.6891
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 167,
+          "positive_rate": 0.6347
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 159,
+          "positive_rate": 0.4906
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 55,
+          "positive_rate": 0.6364
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "play",
+        "work",
+        "windows",
+        "dont",
+        "gta",
+        "games",
+        "buy",
+        "rockstar",
+        "doesnt"
+      ],
+      "positive_keywords": [
+        "game",
+        "gta",
+        "good",
+        "great",
+        "play",
+        "fun",
+        "best",
+        "bowling",
+        "great game",
+        "mods"
+      ]
+    },
+    {
+      "appid": 22370,
+      "name": "Fallout 3: Game of the Year Edition",
+      "review_count": 500,
+      "positive_rate": 0.834,
+      "sentiment_score": 0.4419,
+      "sentiment_distribution": {
+        "positive": 363,
+        "neutral": 49,
+        "negative": 88
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 70,
+          "positive_rate": 0.9
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 169,
+          "positive_rate": 0.8817
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 161,
+          "positive_rate": 0.7826
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 100,
+          "positive_rate": 0.79
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "windows",
+        "work",
+        "play",
+        "fallout",
+        "ive",
+        "buy",
+        "dont",
+        "just",
+        "run"
+      ],
+      "positive_keywords": [
+        "game",
+        "fallout",
+        "games",
+        "best",
+        "good",
+        "great",
+        "like",
+        "played",
+        "play",
+        "windows"
+      ]
+    },
+    {
+      "appid": 22380,
+      "name": "Fallout: New Vegas",
+      "review_count": 500,
+      "positive_rate": 0.954,
+      "sentiment_score": 0.5148,
+      "sentiment_distribution": {
+        "positive": 390,
+        "neutral": 44,
+        "negative": 66
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 103,
+          "positive_rate": 0.9806
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 169,
+          "positive_rate": 0.9704
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 152,
+          "positive_rate": 0.9408
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 76,
+          "positive_rate": 0.9079
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "instead",
+        "good",
+        "play",
+        "new",
+        "windows",
+        "dont",
+        "just",
+        "like",
+        "dlc"
+      ],
+      "positive_keywords": [
+        "game",
+        "fallout",
+        "great",
+        "good",
+        "better",
+        "like",
+        "new",
+        "best",
+        "story",
+        "play"
+      ]
+    },
+    {
+      "appid": 24240,
+      "name": "PAYDAY™ The Heist",
+      "review_count": 500,
+      "positive_rate": 0.942,
+      "sentiment_score": 0.421,
+      "sentiment_distribution": {
+        "positive": 364,
+        "neutral": 47,
+        "negative": 89
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 155,
+          "positive_rate": 0.9548
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 195,
+          "positive_rate": 0.9333
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 111,
+          "positive_rate": 0.9369
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 39,
+          "positive_rate": 0.9487
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "good",
+        "like",
+        "payday",
+        "play",
+        "poor",
+        "money",
+        "just",
+        "luckily",
+        "luckily free"
+      ],
+      "positive_keywords": [
+        "game",
+        "good",
+        "fun",
+        "payday",
+        "like",
+        "play",
+        "great",
+        "good game",
+        "friends",
+        "heist"
+      ]
+    },
+    {
+      "appid": 34330,
+      "name": "Total War: SHOGUN 2",
+      "review_count": 500,
+      "positive_rate": 0.922,
+      "sentiment_score": 0.3608,
+      "sentiment_distribution": {
+        "positive": 342,
+        "neutral": 49,
+        "negative": 109
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 96,
+          "positive_rate": 0.9792
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 189,
+          "positive_rate": 0.9153
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 149,
+          "positive_rate": 0.906
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 66,
+          "positive_rate": 0.8939
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "screen",
+        "play",
+        "work",
+        "dont",
+        "total",
+        "crashes",
+        "just",
+        "fix",
+        "start"
+      ],
+      "positive_keywords": [
+        "game",
+        "war",
+        "total",
+        "total war",
+        "best",
+        "best total",
+        "games",
+        "great",
+        "series",
+        "strategy"
+      ]
+    },
+    {
+      "appid": 48700,
+      "name": "Mount & Blade: Warband",
+      "review_count": 500,
+      "positive_rate": 0.976,
+      "sentiment_score": 0.4752,
+      "sentiment_distribution": {
+        "positive": 385,
+        "neutral": 36,
+        "negative": 79
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 94,
+          "positive_rate": 0.9894
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 170,
+          "positive_rate": 0.9824
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 150,
+          "positive_rate": 0.9733
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 86,
+          "positive_rate": 0.9535
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "play",
+        "just",
+        "kicks",
+        "kicks multiplayers",
+        "multiplayers",
+        "multiplayers sure",
+        "sure",
+        "reviews",
+        "like"
+      ],
+      "positive_keywords": [
+        "game",
+        "best",
+        "great",
+        "fun",
+        "games",
+        "play",
+        "played",
+        "like",
+        "good",
+        "time"
+      ]
+    },
+    {
+      "appid": 49520,
+      "name": "Borderlands 2",
+      "review_count": 500,
+      "positive_rate": 0.924,
+      "sentiment_score": 0.5115,
+      "sentiment_distribution": {
+        "positive": 393,
+        "neutral": 38,
+        "negative": 69
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 121,
+          "positive_rate": 0.9669
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 188,
+          "positive_rate": 0.9468
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 129,
+          "positive_rate": 0.8992
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 62,
+          "positive_rate": 0.8226
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "enemies",
+        "play",
+        "just",
+        "bad",
+        "like",
+        "dlc",
+        "borderlands",
+        "loot",
+        "story"
+      ],
+      "positive_keywords": [
+        "game",
+        "fun",
+        "play",
+        "great",
+        "good",
+        "best",
+        "played",
+        "borderlands",
+        "like",
+        "just"
+      ]
+    },
+    {
+      "appid": 65980,
+      "name": "Sid Meier's Civilization®: Beyond Earth™",
+      "review_count": 500,
+      "positive_rate": 0.548,
+      "sentiment_score": 0.4425,
+      "sentiment_distribution": {
+        "positive": 363,
+        "neutral": 43,
+        "negative": 94
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 55,
+          "positive_rate": 0.6182
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 117,
+          "positive_rate": 0.6068
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 174,
+          "positive_rate": 0.5057
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 154,
+          "positive_rate": 0.526
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "civ",
+        "like",
+        "just",
+        "play",
+        "games",
+        "good",
+        "dont",
+        "civilization",
+        "better"
+      ],
+      "positive_keywords": [
+        "game",
+        "civ",
+        "like",
+        "good",
+        "fun",
+        "new",
+        "civilization",
+        "play",
+        "just",
+        "great"
+      ]
+    },
+    {
+      "appid": 104900,
+      "name": "ORION: Prelude",
+      "review_count": 500,
+      "positive_rate": 0.73,
+      "sentiment_score": 0.3452,
+      "sentiment_distribution": {
+        "positive": 332,
+        "neutral": 47,
+        "negative": 121
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 101,
+          "positive_rate": 0.7327
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 191,
+          "positive_rate": 0.7487
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 148,
+          "positive_rate": 0.723
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 60,
+          "positive_rate": 0.6833
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "bad",
+        "play",
+        "just",
+        "like",
+        "graphics",
+        "money",
+        "dont",
+        "games",
+        "dinosaurs"
+      ],
+      "positive_keywords": [
+        "game",
+        "fun",
+        "dinosaurs",
+        "play",
+        "friends",
+        "like",
+        "buy",
+        "good",
+        "great",
+        "just"
+      ]
+    },
+    {
+      "appid": 105600,
+      "name": "Terraria",
+      "review_count": 500,
+      "positive_rate": 0.974,
+      "sentiment_score": 0.5272,
+      "sentiment_distribution": {
+        "positive": 398,
+        "neutral": 40,
+        "negative": 62
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 119,
+          "positive_rate": 0.9748
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 188,
+          "positive_rate": 0.9787
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 132,
+          "positive_rate": 0.9621
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 61,
+          "positive_rate": 0.9836
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "play",
+        "work",
+        "slimes",
+        "slimes suck",
+        "suck",
+        "just",
+        "gone",
+        "isnt",
+        "just lousy"
+      ],
+      "positive_keywords": [
+        "game",
+        "fun",
+        "minecraft",
+        "terraria",
+        "like",
+        "good",
+        "play",
+        "great",
+        "best",
+        "hours"
+      ]
+    },
+    {
+      "appid": 107100,
+      "name": "Bastion",
+      "review_count": 500,
+      "positive_rate": 0.966,
+      "sentiment_score": 0.6991,
+      "sentiment_distribution": {
+        "positive": 452,
+        "neutral": 26,
+        "negative": 22
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 83,
+          "positive_rate": 1.0
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 160,
+          "positive_rate": 0.9812
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 185,
+          "positive_rate": 0.9568
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 72,
+          "positive_rate": 0.9167
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "like",
+        "gameplay",
+        "story",
+        "just",
+        "really",
+        "games",
+        "dont",
+        "wasnt",
+        "soundtrack"
+      ],
+      "positive_keywords": [
+        "game",
+        "great",
+        "story",
+        "play",
+        "good",
+        "gameplay",
+        "best",
+        "games",
+        "amazing",
+        "soundtrack"
+      ]
+    },
+    {
+      "appid": 107410,
+      "name": "Arma 3",
+      "review_count": 500,
+      "positive_rate": 0.864,
+      "sentiment_score": 0.4782,
+      "sentiment_distribution": {
+        "positive": 383,
+        "neutral": 41,
+        "negative": 76
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 123,
+          "positive_rate": 0.9024
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 152,
+          "positive_rate": 0.9211
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 154,
+          "positive_rate": 0.8571
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 71,
+          "positive_rate": 0.6901
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "play",
+        "fps",
+        "money",
+        "arma",
+        "good",
+        "playing",
+        "worth",
+        "price",
+        "just"
+      ],
+      "positive_keywords": [
+        "game",
+        "arma",
+        "good",
+        "fun",
+        "great",
+        "play",
+        "best",
+        "like",
+        "just",
+        "mods"
+      ]
+    },
+    {
+      "appid": 113200,
+      "name": "The Binding of Isaac",
+      "review_count": 500,
+      "positive_rate": 0.958,
+      "sentiment_score": 0.4197,
+      "sentiment_distribution": {
+        "positive": 371,
+        "neutral": 44,
+        "negative": 85
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 108,
+          "positive_rate": 0.9815
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 203,
+          "positive_rate": 0.9557
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 148,
+          "positive_rate": 0.9932
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 41,
+          "positive_rate": 0.7805
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "people",
+        "dont",
+        "like",
+        "terrible",
+        "buy",
+        "really",
+        "im",
+        "story",
+        "hard"
+      ],
+      "positive_keywords": [
+        "game",
+        "fun",
+        "great",
+        "play",
+        "like",
+        "time",
+        "really",
+        "hours",
+        "hard",
+        "good"
+      ]
+    },
+    {
+      "appid": 113400,
+      "name": "APB Reloaded",
+      "review_count": 500,
+      "positive_rate": 0.602,
+      "sentiment_score": 0.3429,
+      "sentiment_distribution": {
+        "positive": 328,
+        "neutral": 57,
+        "negative": 115
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 128,
+          "positive_rate": 0.7812
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 181,
+          "positive_rate": 0.5856
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 114,
+          "positive_rate": 0.5263
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 77,
+          "positive_rate": 0.4545
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "play",
+        "pay",
+        "just",
+        "win",
+        "pay win",
+        "like",
+        "dont",
+        "good",
+        "money"
+      ],
+      "positive_keywords": [
+        "game",
+        "good",
+        "play",
+        "like",
+        "fun",
+        "great",
+        "gta",
+        "best",
+        "free",
+        "really"
+      ]
+    },
+    {
+      "appid": 200210,
+      "name": "Realm of the Mad God Exalt",
+      "review_count": 500,
+      "positive_rate": 0.812,
+      "sentiment_score": 0.3678,
+      "sentiment_distribution": {
+        "positive": 351,
+        "neutral": 41,
+        "negative": 108
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 127,
+          "positive_rate": 0.8819
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 187,
+          "positive_rate": 0.8075
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 148,
+          "positive_rate": 0.8041
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 38,
+          "positive_rate": 0.6316
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "play",
+        "dont",
+        "pay",
+        "good",
+        "just",
+        "like",
+        "fun",
+        "money",
+        "played"
+      ],
+      "positive_keywords": [
+        "game",
+        "fun",
+        "play",
+        "good",
+        "great",
+        "really",
+        "best",
+        "like",
+        "die",
+        "awesome"
+      ]
+    },
+    {
+      "appid": 200510,
+      "name": "XCOM: Enemy Unknown",
+      "review_count": 500,
+      "positive_rate": 0.938,
+      "sentiment_score": 0.4343,
+      "sentiment_distribution": {
+        "positive": 385,
+        "neutral": 19,
+        "negative": 96
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 82,
+          "positive_rate": 0.9878
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 172,
+          "positive_rate": 0.9477
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 156,
+          "positive_rate": 0.9231
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 90,
+          "positive_rate": 0.9
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "play",
+        "save",
+        "aliens",
+        "just",
+        "mission",
+        "ing",
+        "like",
+        "time",
+        "unable"
+      ],
+      "positive_keywords": [
+        "game",
+        "strategy",
+        "turn",
+        "great",
+        "games",
+        "like",
+        "good",
+        "based",
+        "turn based",
+        "xcom"
+      ]
+    },
+    {
+      "appid": 200710,
+      "name": "Torchlight II",
+      "review_count": 500,
+      "positive_rate": 0.954,
+      "sentiment_score": 0.6194,
+      "sentiment_distribution": {
+        "positive": 433,
+        "neutral": 31,
+        "negative": 36
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 112,
+          "positive_rate": 0.9732
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 158,
+          "positive_rate": 0.9747
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 158,
+          "positive_rate": 0.943
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 72,
+          "positive_rate": 0.9028
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "just",
+        "really",
+        "fun",
+        "boring",
+        "overleveled",
+        "really overleveled",
+        "pls",
+        "like",
+        "played"
+      ],
+      "positive_keywords": [
+        "game",
+        "diablo",
+        "fun",
+        "like",
+        "great",
+        "play",
+        "torchlight",
+        "good",
+        "better",
+        "just"
+      ]
+    },
+    {
+      "appid": 201810,
+      "name": "Wolfenstein: The New Order",
+      "review_count": 500,
+      "positive_rate": 0.868,
+      "sentiment_score": 0.5043,
+      "sentiment_distribution": {
+        "positive": 395,
+        "neutral": 22,
+        "negative": 83
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 69,
+          "positive_rate": 0.8551
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 150,
+          "positive_rate": 0.92
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 165,
+          "positive_rate": 0.8667
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 116,
+          "positive_rate": 0.8103
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "like",
+        "dont",
+        "time",
+        "money",
+        "great",
+        "buy",
+        "wolfenstein",
+        "games",
+        "really"
+      ],
+      "positive_keywords": [
+        "game",
+        "great",
+        "story",
+        "good",
+        "fps",
+        "fun",
+        "play",
+        "wolfenstein",
+        "best",
+        "nazis"
+      ]
+    },
+    {
+      "appid": 203160,
+      "name": "Tomb Raider Game of the Year",
+      "review_count": 500,
+      "positive_rate": 0.958,
+      "sentiment_score": 0.6605,
+      "sentiment_distribution": {
+        "positive": 435,
+        "neutral": 30,
+        "negative": 35
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 77,
+          "positive_rate": 0.987
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 169,
+          "positive_rate": 0.9704
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 151,
+          "positive_rate": 0.9536
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 103,
+          "positive_rate": 0.9223
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "just",
+        "like",
+        "time",
+        "pry",
+        "gameplay",
+        "nice",
+        "lara",
+        "boring",
+        "games"
+      ],
+      "positive_keywords": [
+        "game",
+        "great",
+        "tomb",
+        "story",
+        "raider",
+        "good",
+        "tomb raider",
+        "best",
+        "really",
+        "like"
+      ]
+    },
+    {
+      "appid": 203770,
+      "name": "Crusader Kings II",
+      "review_count": 500,
+      "positive_rate": 0.926,
+      "sentiment_score": 0.4083,
+      "sentiment_distribution": {
+        "positive": 360,
+        "neutral": 37,
+        "negative": 103
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 68,
+          "positive_rate": 0.9559
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 162,
+          "positive_rate": 0.8951
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 167,
+          "positive_rate": 0.9281
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 103,
+          "positive_rate": 0.9515
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "dlc",
+        "play",
+        "good",
+        "dlcs",
+        "games",
+        "paradox",
+        "just",
+        "like",
+        "bad"
+      ],
+      "positive_keywords": [
+        "game",
+        "strategy",
+        "play",
+        "like",
+        "games",
+        "best",
+        "great",
+        "fun",
+        "hours",
+        "love"
+      ]
+    },
+    {
+      "appid": 204360,
+      "name": "Castle Crashers®",
+      "review_count": 500,
+      "positive_rate": 0.964,
+      "sentiment_score": 0.5999,
+      "sentiment_distribution": {
+        "positive": 418,
+        "neutral": 34,
+        "negative": 48
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 134,
+          "positive_rate": 0.9776
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 195,
+          "positive_rate": 0.959
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 132,
+          "positive_rate": 0.9621
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 39,
+          "positive_rate": 0.9487
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "theres",
+        "bad",
+        "controller",
+        "xbox",
+        "wtf",
+        "dont",
+        "play",
+        "controls",
+        "like"
+      ],
+      "positive_keywords": [
+        "game",
+        "fun",
+        "play",
+        "friends",
+        "great",
+        "good",
+        "best",
+        "like",
+        "play friends",
+        "really"
+      ]
+    },
+    {
+      "appid": 205100,
+      "name": "Dishonored",
+      "review_count": 500,
+      "positive_rate": 0.97,
+      "sentiment_score": 0.5239,
+      "sentiment_distribution": {
+        "positive": 391,
+        "neutral": 36,
+        "negative": 73
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 81,
+          "positive_rate": 0.9877
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 148,
+          "positive_rate": 0.973
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 175,
+          "positive_rate": 0.9657
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 96,
+          "positive_rate": 0.9583
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "stealth",
+        "graphics",
+        "good",
+        "refund",
+        "graphics horrible",
+        "horrible",
+        "gameplay",
+        "like",
+        "hours"
+      ],
+      "positive_keywords": [
+        "game",
+        "stealth",
+        "games",
+        "story",
+        "best",
+        "play",
+        "good",
+        "great",
+        "fun",
+        "like"
+      ]
+    },
+    {
+      "appid": 206420,
+      "name": "Saints Row IV: Re-Elected",
+      "review_count": 500,
+      "positive_rate": 0.894,
+      "sentiment_score": 0.5466,
+      "sentiment_distribution": {
+        "positive": 408,
+        "neutral": 29,
+        "negative": 63
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 114,
+          "positive_rate": 0.9386
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 165,
+          "positive_rate": 0.903
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 154,
+          "positive_rate": 0.8896
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 67,
+          "positive_rate": 0.806
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "row",
+        "saints",
+        "saints row",
+        "story",
+        "dlc",
+        "dont",
+        "like",
+        "just",
+        "fun"
+      ],
+      "positive_keywords": [
+        "game",
+        "fun",
+        "saints",
+        "row",
+        "like",
+        "saints row",
+        "play",
+        "games",
+        "awesome",
+        "just"
+      ]
+    },
+    {
+      "appid": 206440,
+      "name": "To the Moon",
+      "review_count": 500,
+      "positive_rate": 0.958,
+      "sentiment_score": 0.6327,
+      "sentiment_distribution": {
+        "positive": 435,
+        "neutral": 19,
+        "negative": 46
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 76,
+          "positive_rate": 1.0
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 156,
+          "positive_rate": 0.9679
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 179,
+          "positive_rate": 0.9497
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 89,
+          "positive_rate": 0.9213
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "story",
+        "just",
+        "gameplay",
+        "dont",
+        "dialogue",
+        "felt",
+        "like",
+        "experience",
+        "really"
+      ],
+      "positive_keywords": [
+        "game",
+        "story",
+        "beautiful",
+        "play",
+        "feels",
+        "great",
+        "games",
+        "moon",
+        "played",
+        "best"
+      ]
+    },
+    {
+      "appid": 208650,
+      "name": "Batman™: Arkham Knight",
+      "review_count": 500,
+      "positive_rate": 0.572,
+      "sentiment_score": 0.4139,
+      "sentiment_distribution": {
+        "positive": 356,
+        "neutral": 19,
+        "negative": 125
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 26,
+          "positive_rate": 0.5
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 114,
+          "positive_rate": 0.4561
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 192,
+          "positive_rate": 0.5677
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 168,
+          "positive_rate": 0.6667
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "pc",
+        "port",
+        "just",
+        "fps",
+        "like",
+        "play",
+        "rocksteady",
+        "batman",
+        "great"
+      ],
+      "positive_keywords": [
+        "game",
+        "great",
+        "batman",
+        "arkham",
+        "really",
+        "story",
+        "batmobile",
+        "good",
+        "games",
+        "best"
+      ]
+    },
+    {
+      "appid": 212680,
+      "name": "FTL: Faster Than Light",
+      "review_count": 500,
+      "positive_rate": 0.954,
+      "sentiment_score": 0.4488,
+      "sentiment_distribution": {
+        "positive": 380,
+        "neutral": 24,
+        "negative": 96
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 74,
+          "positive_rate": 1.0
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 180,
+          "positive_rate": 0.95
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 180,
+          "positive_rate": 0.9611
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 66,
+          "positive_rate": 0.8939
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "really",
+        "fun",
+        "like",
+        "just",
+        "play",
+        "good",
+        "new",
+        "want",
+        "gameplay"
+      ],
+      "positive_keywords": [
+        "game",
+        "fun",
+        "like",
+        "play",
+        "great",
+        "ship",
+        "space",
+        "really",
+        "good",
+        "time"
+      ]
+    },
+    {
+      "appid": 214490,
+      "name": "Alien: Isolation",
+      "review_count": 500,
+      "positive_rate": 0.914,
+      "sentiment_score": 0.4478,
+      "sentiment_distribution": {
+        "positive": 369,
+        "neutral": 26,
+        "negative": 105
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 46,
+          "positive_rate": 0.9348
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 108,
+          "positive_rate": 0.9352
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 160,
+          "positive_rate": 0.9375
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 186,
+          "positive_rate": 0.8763
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "alien",
+        "just",
+        "boring",
+        "great",
+        "like",
+        "hide",
+        "time",
+        "gameplay",
+        "way"
+      ],
+      "positive_keywords": [
+        "game",
+        "alien",
+        "like",
+        "great",
+        "good",
+        "horror",
+        "just",
+        "play",
+        "games",
+        "best"
+      ]
+    },
+    {
+      "appid": 214950,
+      "name": "Total War: ROME II - Emperor Edition",
+      "review_count": 500,
+      "positive_rate": 0.712,
+      "sentiment_score": 0.2757,
+      "sentiment_distribution": {
+        "positive": 324,
+        "neutral": 34,
+        "negative": 142
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 71,
+          "positive_rate": 0.8732
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 127,
+          "positive_rate": 0.7165
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 180,
+          "positive_rate": 0.7056
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 122,
+          "positive_rate": 0.623
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "total",
+        "war",
+        "total war",
+        "just",
+        "rome",
+        "good",
+        "games",
+        "play",
+        "shogun"
+      ],
+      "positive_keywords": [
+        "game",
+        "war",
+        "total",
+        "total war",
+        "good",
+        "great",
+        "rome",
+        "like",
+        "fun",
+        "play"
+      ]
+    },
+    {
+      "appid": 218230,
+      "name": "PlanetSide 2",
+      "review_count": 500,
+      "positive_rate": 0.87,
+      "sentiment_score": 0.4407,
+      "sentiment_distribution": {
+        "positive": 374,
+        "neutral": 29,
+        "negative": 97
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 104,
+          "positive_rate": 0.9231
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 147,
+          "positive_rate": 0.8776
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 160,
+          "positive_rate": 0.8875
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 89,
+          "positive_rate": 0.764
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "play",
+        "like",
+        "just",
+        "dont",
+        "people",
+        "work",
+        "good",
+        "play game",
+        "steam"
+      ],
+      "positive_keywords": [
+        "game",
+        "fun",
+        "play",
+        "good",
+        "great",
+        "like",
+        "best",
+        "free",
+        "played",
+        "time"
+      ]
+    },
+    {
+      "appid": 218620,
+      "name": "PAYDAY 2",
+      "review_count": 500,
+      "positive_rate": 0.706,
+      "sentiment_score": 0.453,
+      "sentiment_distribution": {
+        "positive": 369,
+        "neutral": 38,
+        "negative": 93
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 107,
+          "positive_rate": 0.8318
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 180,
+          "positive_rate": 0.7278
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 128,
+          "positive_rate": 0.6562
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 85,
+          "positive_rate": 0.5765
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "microtransactions",
+        "dlc",
+        "overkill",
+        "good",
+        "dont",
+        "money",
+        "payday",
+        "play",
+        "like"
+      ],
+      "positive_keywords": [
+        "game",
+        "fun",
+        "good",
+        "great",
+        "play",
+        "friends",
+        "like",
+        "best",
+        "great game",
+        "played"
+      ]
+    },
+    {
+      "appid": 219150,
+      "name": "Hotline Miami",
+      "review_count": 500,
+      "positive_rate": 0.962,
+      "sentiment_score": 0.3383,
+      "sentiment_distribution": {
+        "positive": 321,
+        "neutral": 59,
+        "negative": 120
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 115,
+          "positive_rate": 0.9652
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 166,
+          "positive_rate": 0.9699
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 161,
+          "positive_rate": 0.9627
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 58,
+          "positive_rate": 0.931
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "crap",
+        "like",
+        "did",
+        "crap crap",
+        "play",
+        "just",
+        "gameplay",
+        "difficult",
+        "hit"
+      ],
+      "positive_keywords": [
+        "game",
+        "fun",
+        "great",
+        "like",
+        "soundtrack",
+        "buy",
+        "best",
+        "music",
+        "just",
+        "gameplay"
+      ]
+    },
+    {
+      "appid": 219640,
+      "name": "Chivalry: Medieval Warfare",
+      "review_count": 500,
+      "positive_rate": 0.812,
+      "sentiment_score": 0.2739,
+      "sentiment_distribution": {
+        "positive": 316,
+        "neutral": 51,
+        "negative": 133
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 109,
+          "positive_rate": 0.8899
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 185,
+          "positive_rate": 0.8757
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 142,
+          "positive_rate": 0.7887
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 64,
+          "positive_rate": 0.5469
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "just",
+        "good",
+        "fun",
+        "like",
+        "dont",
+        "play",
+        "people",
+        "really",
+        "combat"
+      ],
+      "positive_keywords": [
+        "game",
+        "fun",
+        "like",
+        "good",
+        "great",
+        "people",
+        "medieval",
+        "really",
+        "play",
+        "best"
+      ]
+    },
+    {
+      "appid": 219740,
+      "name": "Don't Starve",
+      "review_count": 500,
+      "positive_rate": 0.968,
+      "sentiment_score": 0.5013,
+      "sentiment_distribution": {
+        "positive": 399,
+        "neutral": 29,
+        "negative": 72
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 91,
+          "positive_rate": 1.0
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 201,
+          "positive_rate": 0.9652
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 151,
+          "positive_rate": 0.9536
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 57,
+          "positive_rate": 0.9649
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "boring",
+        "dont",
+        "really",
+        "play",
+        "day",
+        "time",
+        "good",
+        "boring game",
+        "game day"
+      ],
+      "positive_keywords": [
+        "game",
+        "fun",
+        "dont",
+        "survival",
+        "great",
+        "starve",
+        "good",
+        "like",
+        "dont starve",
+        "love"
+      ]
+    },
+    {
+      "appid": 220200,
+      "name": "Kerbal Space Program",
+      "review_count": 500,
+      "positive_rate": 0.926,
+      "sentiment_score": 0.4755,
+      "sentiment_distribution": {
+        "positive": 386,
+        "neutral": 41,
+        "negative": 73
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 86,
+          "positive_rate": 0.9884
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 179,
+          "positive_rate": 0.9609
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 157,
+          "positive_rate": 0.8917
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 78,
+          "positive_rate": 0.8462
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "just",
+        "dont",
+        "time",
+        "good",
+        "tried",
+        "fun",
+        "games",
+        "like",
+        "want"
+      ],
+      "positive_keywords": [
+        "game",
+        "space",
+        "fun",
+        "love",
+        "great",
+        "best",
+        "like",
+        "just",
+        "hours",
+        "good"
+      ]
+    },
+    {
+      "appid": 220240,
+      "name": "Far Cry 3",
+      "review_count": 500,
+      "positive_rate": 0.856,
+      "sentiment_score": 0.4861,
+      "sentiment_distribution": {
+        "positive": 386,
+        "neutral": 36,
+        "negative": 78
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 103,
+          "positive_rate": 0.932
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 153,
+          "positive_rate": 0.902
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 161,
+          "positive_rate": 0.8137
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 83,
+          "positive_rate": 0.759
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "uplay",
+        "play",
+        "just",
+        "like",
+        "far",
+        "work",
+        "good",
+        "ubisoft",
+        "start"
+      ],
+      "positive_keywords": [
+        "game",
+        "great",
+        "fun",
+        "story",
+        "far",
+        "good",
+        "best",
+        "like",
+        "just",
+        "games"
+      ]
+    },
+    {
+      "appid": 221380,
+      "name": "Age of Empires II (Retired)",
+      "review_count": 500,
+      "positive_rate": 0.934,
+      "sentiment_score": 0.5386,
+      "sentiment_distribution": {
+        "positive": 401,
+        "neutral": 52,
+        "negative": 47
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 104,
+          "positive_rate": 0.9808
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 186,
+          "positive_rate": 0.9409
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 153,
+          "positive_rate": 0.8889
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 57,
+          "positive_rate": 0.9474
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "resolution",
+        "play",
+        "barely",
+        "just",
+        "small",
+        "gt",
+        "time",
+        "multiplayer",
+        "unplayable"
+      ],
+      "positive_keywords": [
+        "game",
+        "best",
+        "games",
+        "good",
+        "play",
+        "classic",
+        "rts",
+        "time",
+        "fun",
+        "played"
+      ]
+    },
+    {
+      "appid": 221640,
+      "name": "Super Hexagon",
+      "review_count": 500,
+      "positive_rate": 0.966,
+      "sentiment_score": 0.3766,
+      "sentiment_distribution": {
+        "positive": 338,
+        "neutral": 67,
+        "negative": 95
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 119,
+          "positive_rate": 0.9496
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 213,
+          "positive_rate": 0.9765
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 129,
+          "positive_rate": 0.969
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 39,
+          "positive_rate": 0.9487
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "game game",
+        "hate",
+        "hate game",
+        "complete",
+        "complete game",
+        "isnt",
+        "buuu",
+        "game buuu",
+        "flash"
+      ],
+      "positive_keywords": [
+        "game",
+        "fun",
+        "super",
+        "like",
+        "play",
+        "hard",
+        "hexagon",
+        "addictive",
+        "just",
+        "time"
+      ]
+    },
+    {
+      "appid": 222880,
+      "name": "Insurgency",
+      "review_count": 500,
+      "positive_rate": 0.912,
+      "sentiment_score": 0.4409,
+      "sentiment_distribution": {
+        "positive": 379,
+        "neutral": 35,
+        "negative": 86
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 94,
+          "positive_rate": 0.9362
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 187,
+          "positive_rate": 0.9465
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 156,
+          "positive_rate": 0.8846
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 63,
+          "positive_rate": 0.8413
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "just",
+        "like",
+        "really",
+        "fun",
+        "im",
+        "realistic",
+        "play",
+        "dont",
+        "playing"
+      ],
+      "positive_keywords": [
+        "game",
+        "good",
+        "great",
+        "realistic",
+        "like",
+        "fps",
+        "best",
+        "fun",
+        "shooter",
+        "play"
+      ]
+    },
+    {
+      "appid": 224260,
+      "name": "No More Room in Hell",
+      "review_count": 500,
+      "positive_rate": 0.922,
+      "sentiment_score": 0.3965,
+      "sentiment_distribution": {
+        "positive": 364,
+        "neutral": 31,
+        "negative": 105
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 136,
+          "positive_rate": 0.9044
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 198,
+          "positive_rate": 0.9242
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 127,
+          "positive_rate": 0.9291
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 39,
+          "positive_rate": 0.9487
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "play",
+        "just",
+        "dont",
+        "amazing",
+        "interesting",
+        "bad",
+        "zombie",
+        "good",
+        "worth"
+      ],
+      "positive_keywords": [
+        "game",
+        "zombie",
+        "play",
+        "good",
+        "fun",
+        "free",
+        "great",
+        "like",
+        "best",
+        "games"
+      ]
+    },
+    {
+      "appid": 225080,
+      "name": "Brothers - A Tale of Two Sons",
+      "review_count": 500,
+      "positive_rate": 0.964,
+      "sentiment_score": 0.6766,
+      "sentiment_distribution": {
+        "positive": 443,
+        "neutral": 20,
+        "negative": 37
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 60,
+          "positive_rate": 0.95
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 138,
+          "positive_rate": 0.9855
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 197,
+          "positive_rate": 0.9695
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 105,
+          "positive_rate": 0.9333
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "story",
+        "brothers",
+        "ending",
+        "really",
+        "boring",
+        "recommend",
+        "characters",
+        "controller",
+        "great"
+      ],
+      "positive_keywords": [
+        "game",
+        "story",
+        "play",
+        "beautiful",
+        "short",
+        "good",
+        "great",
+        "games",
+        "brothers",
+        "like"
+      ]
+    },
+    {
+      "appid": 227300,
+      "name": "Euro Truck Simulator 2",
+      "review_count": 500,
+      "positive_rate": 0.958,
+      "sentiment_score": 0.5817,
+      "sentiment_distribution": {
+        "positive": 406,
+        "neutral": 50,
+        "negative": 44
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 113,
+          "positive_rate": 0.9646
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 173,
+          "positive_rate": 0.9538
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 144,
+          "positive_rate": 0.9514
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 70,
+          "positive_rate": 0.9714
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "load",
+        "drive",
+        "just",
+        "pay",
+        "driving",
+        "drive drive",
+        "interesting",
+        "just interesting",
+        "like"
+      ],
+      "positive_keywords": [
+        "game",
+        "truck",
+        "fun",
+        "good",
+        "great",
+        "simulator",
+        "best",
+        "like",
+        "driving",
+        "just"
+      ]
+    },
+    {
+      "appid": 230410,
+      "name": "Warframe",
+      "review_count": 500,
+      "positive_rate": 0.916,
+      "sentiment_score": 0.6041,
+      "sentiment_distribution": {
+        "positive": 420,
+        "neutral": 34,
+        "negative": 46
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 111,
+          "positive_rate": 0.9279
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 174,
+          "positive_rate": 0.908
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 146,
+          "positive_rate": 0.9384
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 69,
+          "positive_rate": 0.8696
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "play",
+        "time",
+        "just",
+        "grind",
+        "make",
+        "dont",
+        "warframe",
+        "account",
+        "like"
+      ],
+      "positive_keywords": [
+        "game",
+        "play",
+        "fun",
+        "good",
+        "free",
+        "like",
+        "great",
+        "best",
+        "really",
+        "awesome"
+      ]
+    },
+    {
+      "appid": 231430,
+      "name": "Company of Heroes 2",
+      "review_count": 500,
+      "positive_rate": 0.716,
+      "sentiment_score": 0.4197,
+      "sentiment_distribution": {
+        "positive": 365,
+        "neutral": 29,
+        "negative": 106
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 107,
+          "positive_rate": 0.7757
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 149,
+          "positive_rate": 0.7718
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 159,
+          "positive_rate": 0.6981
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 85,
+          "positive_rate": 0.5765
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "play",
+        "coh",
+        "just",
+        "buy",
+        "like",
+        "dlc",
+        "money",
+        "company",
+        "relic"
+      ],
+      "positive_keywords": [
+        "game",
+        "good",
+        "great",
+        "best",
+        "rts",
+        "play",
+        "fun",
+        "like",
+        "love",
+        "strategy"
+      ]
+    },
+    {
+      "appid": 232430,
+      "name": "Gone Home",
+      "review_count": 500,
+      "positive_rate": 0.77,
+      "sentiment_score": 0.5669,
+      "sentiment_distribution": {
+        "positive": 418,
+        "neutral": 21,
+        "negative": 61
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 38,
+          "positive_rate": 0.7895
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 117,
+          "positive_rate": 0.8547
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 212,
+          "positive_rate": 0.7689
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 133,
+          "positive_rate": 0.6917
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "story",
+        "just",
+        "really",
+        "dont",
+        "good",
+        "worth",
+        "like",
+        "short",
+        "house"
+      ],
+      "positive_keywords": [
+        "game",
+        "story",
+        "home",
+        "short",
+        "like",
+        "great",
+        "games",
+        "gone",
+        "really",
+        "experience"
+      ]
+    },
+    {
+      "appid": 234140,
+      "name": "Mad Max",
+      "review_count": 500,
+      "positive_rate": 0.892,
+      "sentiment_score": 0.4837,
+      "sentiment_distribution": {
+        "positive": 377,
+        "neutral": 30,
+        "negative": 93
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 60,
+          "positive_rate": 0.9167
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 143,
+          "positive_rate": 0.9371
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 163,
+          "positive_rate": 0.8773
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 134,
+          "positive_rate": 0.8507
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "boring",
+        "just",
+        "like",
+        "good",
+        "great",
+        "car",
+        "repetitive",
+        "dont",
+        "story"
+      ],
+      "positive_keywords": [
+        "game",
+        "max",
+        "fun",
+        "like",
+        "good",
+        "mad",
+        "car",
+        "great",
+        "mad max",
+        "world"
+      ]
+    },
+    {
+      "appid": 237930,
+      "name": "Transistor",
+      "review_count": 500,
+      "positive_rate": 0.954,
+      "sentiment_score": 0.6881,
+      "sentiment_distribution": {
+        "positive": 441,
+        "neutral": 23,
+        "negative": 36
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 59,
+          "positive_rate": 0.9831
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 128,
+          "positive_rate": 0.9453
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 171,
+          "positive_rate": 0.9649
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 142,
+          "positive_rate": 0.9366
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "just",
+        "bastion",
+        "gameplay",
+        "combat",
+        "good",
+        "like",
+        "repetitive",
+        "tedious",
+        "story"
+      ],
+      "positive_keywords": [
+        "game",
+        "story",
+        "great",
+        "bastion",
+        "beautiful",
+        "transistor",
+        "soundtrack",
+        "combat",
+        "games",
+        "good"
+      ]
+    },
+    {
+      "appid": 238320,
+      "name": "Outlast",
+      "review_count": 500,
+      "positive_rate": 0.972,
+      "sentiment_score": 0.2854,
+      "sentiment_distribution": {
+        "positive": 327,
+        "neutral": 40,
+        "negative": 133
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 94,
+          "positive_rate": 0.9574
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 157,
+          "positive_rate": 0.9873
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 163,
+          "positive_rate": 0.9632
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 86,
+          "positive_rate": 0.9767
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "scared",
+        "step",
+        "dont",
+        "game ugly",
+        "ugly",
+        "got",
+        "like",
+        "play",
+        "scary"
+      ],
+      "positive_keywords": [
+        "game",
+        "scary",
+        "horror",
+        "play",
+        "played",
+        "good",
+        "great",
+        "like",
+        "best",
+        "games"
+      ]
+    },
+    {
+      "appid": 238460,
+      "name": "BattleBlock Theater®",
+      "review_count": 500,
+      "positive_rate": 0.978,
+      "sentiment_score": 0.6256,
+      "sentiment_distribution": {
+        "positive": 424,
+        "neutral": 40,
+        "negative": 36
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 135,
+          "positive_rate": 0.9926
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 209,
+          "positive_rate": 0.9809
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 123,
+          "positive_rate": 0.9512
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 33,
+          "positive_rate": 1.0
+        }
+      ],
+      "negative_keywords": [
+        "friends",
+        "game",
+        "fun",
+        "boring",
+        "gets",
+        "humor",
+        "play",
+        "boring worth",
+        "money",
+        "worth"
+      ],
+      "positive_keywords": [
+        "game",
+        "fun",
+        "play",
+        "friends",
+        "good",
+        "great",
+        "best",
+        "funny",
+        "love",
+        "like"
+      ]
+    },
+    {
+      "appid": 238960,
+      "name": "Path of Exile",
+      "review_count": 500,
+      "positive_rate": 0.914,
+      "sentiment_score": 0.6112,
+      "sentiment_distribution": {
+        "positive": 432,
+        "neutral": 29,
+        "negative": 39
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 106,
+          "positive_rate": 0.8962
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 157,
+          "positive_rate": 0.9299
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 164,
+          "positive_rate": 0.9085
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 73,
+          "positive_rate": 0.9178
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "diablo",
+        "play",
+        "time",
+        "like",
+        "good",
+        "hate game",
+        "hours",
+        "hate",
+        "really"
+      ],
+      "positive_keywords": [
+        "game",
+        "diablo",
+        "play",
+        "free",
+        "like",
+        "great",
+        "better",
+        "good",
+        "best",
+        "fun"
+      ]
+    },
+    {
+      "appid": 239030,
+      "name": "Papers, Please",
+      "review_count": 500,
+      "positive_rate": 0.966,
+      "sentiment_score": 0.5024,
+      "sentiment_distribution": {
+        "positive": 397,
+        "neutral": 39,
+        "negative": 64
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 95,
+          "positive_rate": 0.9684
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 165,
+          "positive_rate": 0.9697
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 162,
+          "positive_rate": 0.9815
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 78,
+          "positive_rate": 0.9231
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "like",
+        "didnt",
+        "boring",
+        "id",
+        "just",
+        "really",
+        "like didnt",
+        "level",
+        "paper"
+      ],
+      "positive_keywords": [
+        "game",
+        "fun",
+        "great",
+        "good",
+        "arstotzka",
+        "glory",
+        "play",
+        "like",
+        "papers",
+        "glory arstotzka"
+      ]
+    },
+    {
+      "appid": 239140,
+      "name": "Dying Light",
+      "review_count": 500,
+      "positive_rate": 0.884,
+      "sentiment_score": 0.4671,
+      "sentiment_distribution": {
+        "positive": 371,
+        "neutral": 30,
+        "negative": 99
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 81,
+          "positive_rate": 0.9383
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 149,
+          "positive_rate": 0.8859
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 158,
+          "positive_rate": 0.8734
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 112,
+          "positive_rate": 0.8571
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "like",
+        "just",
+        "time",
+        "zombies",
+        "play",
+        "hours",
+        "great",
+        "money",
+        "good"
+      ],
+      "positive_keywords": [
+        "game",
+        "great",
+        "zombie",
+        "zombies",
+        "fun",
+        "good",
+        "like",
+        "dead",
+        "best",
+        "parkour"
+      ]
+    },
+    {
+      "appid": 239820,
+      "name": "Game Dev Tycoon",
+      "review_count": 500,
+      "positive_rate": 0.94,
+      "sentiment_score": 0.5978,
+      "sentiment_distribution": {
+        "positive": 429,
+        "neutral": 24,
+        "negative": 47
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 76,
+          "positive_rate": 0.9868
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 179,
+          "positive_rate": 0.9721
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 181,
+          "positive_rate": 0.9116
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 64,
+          "positive_rate": 0.875
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "games",
+        "dev",
+        "game dev",
+        "tycoon",
+        "just",
+        "like",
+        "play",
+        "make",
+        "dev tycoon"
+      ],
+      "positive_keywords": [
+        "game",
+        "fun",
+        "games",
+        "great",
+        "play",
+        "really",
+        "good",
+        "love",
+        "like",
+        "make"
+      ]
+    },
+    {
+      "appid": 241540,
+      "name": "State of Decay",
+      "review_count": 500,
+      "positive_rate": 0.838,
+      "sentiment_score": 0.4463,
+      "sentiment_distribution": {
+        "positive": 378,
+        "neutral": 24,
+        "negative": 98
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 56,
+          "positive_rate": 0.8571
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 152,
+          "positive_rate": 0.8684
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 174,
+          "positive_rate": 0.8333
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 118,
+          "positive_rate": 0.7966
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "like",
+        "buy",
+        "dont",
+        "just",
+        "play",
+        "zombie",
+        "really",
+        "money",
+        "zombies"
+      ],
+      "positive_keywords": [
+        "game",
+        "zombie",
+        "fun",
+        "good",
+        "like",
+        "zombies",
+        "games",
+        "great",
+        "best",
+        "survival"
+      ]
+    },
+    {
+      "appid": 241930,
+      "name": "Middle-earth™: Shadow of Mordor™",
+      "review_count": 500,
+      "positive_rate": 0.924,
+      "sentiment_score": 0.4952,
+      "sentiment_distribution": {
+        "positive": 384,
+        "neutral": 24,
+        "negative": 92
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 67,
+          "positive_rate": 0.9403
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 134,
+          "positive_rate": 0.9627
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 183,
+          "positive_rate": 0.929
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 116,
+          "positive_rate": 0.8621
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "like",
+        "want",
+        "story",
+        "dont",
+        "just",
+        "games",
+        "creed",
+        "play",
+        "assassins"
+      ],
+      "positive_keywords": [
+        "game",
+        "great",
+        "like",
+        "fun",
+        "good",
+        "story",
+        "really",
+        "combat",
+        "play",
+        "orcs"
+      ]
+    },
+    {
+      "appid": 242920,
+      "name": "Banished",
+      "review_count": 500,
+      "positive_rate": 0.886,
+      "sentiment_score": 0.4766,
+      "sentiment_distribution": {
+        "positive": 380,
+        "neutral": 22,
+        "negative": 98
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 62,
+          "positive_rate": 0.9516
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 121,
+          "positive_rate": 0.9174
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 195,
+          "positive_rate": 0.8769
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 122,
+          "positive_rate": 0.8361
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "just",
+        "time",
+        "like",
+        "dont",
+        "city",
+        "fun",
+        "people",
+        "food",
+        "good"
+      ],
+      "positive_keywords": [
+        "game",
+        "city",
+        "fun",
+        "great",
+        "like",
+        "town",
+        "love",
+        "just",
+        "good",
+        "really"
+      ]
+    },
+    {
+      "appid": 250600,
+      "name": "The Plan",
+      "review_count": 500,
+      "positive_rate": 0.924,
+      "sentiment_score": 0.4654,
+      "sentiment_distribution": {
+        "positive": 376,
+        "neutral": 59,
+        "negative": 65
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 118,
+          "positive_rate": 0.9153
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 208,
+          "positive_rate": 0.9423
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 135,
+          "positive_rate": 0.9481
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 39,
+          "positive_rate": 0.7692
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "fly",
+        "just",
+        "point",
+        "really",
+        "thats",
+        "different",
+        "youre",
+        "dont",
+        "played"
+      ],
+      "positive_keywords": [
+        "game",
+        "fly",
+        "minutes",
+        "life",
+        "play",
+        "short",
+        "beautiful",
+        "free",
+        "just",
+        "like"
+      ]
+    },
+    {
+      "appid": 250900,
+      "name": "The Binding of Isaac: Rebirth",
+      "review_count": 500,
+      "positive_rate": 0.974,
+      "sentiment_score": 0.4893,
+      "sentiment_distribution": {
+        "positive": 384,
+        "neutral": 46,
+        "negative": 70
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 112,
+          "positive_rate": 0.9911
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 185,
+          "positive_rate": 0.9892
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 129,
+          "positive_rate": 0.9612
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 74,
+          "positive_rate": 0.9324
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "just",
+        "basement",
+        "past",
+        "past basement",
+        "really",
+        "play",
+        "items",
+        "like",
+        "needs"
+      ],
+      "positive_keywords": [
+        "game",
+        "great",
+        "fun",
+        "play",
+        "better",
+        "isaac",
+        "hours",
+        "new",
+        "like",
+        "original"
+      ]
+    },
+    {
+      "appid": 252950,
+      "name": "Rocket League®",
+      "review_count": 500,
+      "positive_rate": 0.946,
+      "sentiment_score": 0.5743,
+      "sentiment_distribution": {
+        "positive": 418,
+        "neutral": 46,
+        "negative": 36
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 136,
+          "positive_rate": 0.9779
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 201,
+          "positive_rate": 0.9353
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 119,
+          "positive_rate": 0.9496
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 44,
+          "positive_rate": 0.8864
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "just",
+        "laggy",
+        "play",
+        "fun",
+        "update",
+        "rocket",
+        "people",
+        "servers",
+        "want"
+      ],
+      "positive_keywords": [
+        "game",
+        "fun",
+        "play",
+        "great",
+        "best",
+        "good",
+        "cars",
+        "like",
+        "friends",
+        "soccer"
+      ]
+    },
+    {
+      "appid": 255710,
+      "name": "Cities: Skylines",
+      "review_count": 500,
+      "positive_rate": 0.926,
+      "sentiment_score": 0.5612,
+      "sentiment_distribution": {
+        "positive": 406,
+        "neutral": 38,
+        "negative": 56
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 84,
+          "positive_rate": 0.9167
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 161,
+          "positive_rate": 0.9627
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 163,
+          "positive_rate": 0.9141
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 92,
+          "positive_rate": 0.8913
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "laggy",
+        "city",
+        "play",
+        "great",
+        "game great",
+        "road",
+        "problems",
+        "easy",
+        "like"
+      ],
+      "positive_keywords": [
+        "game",
+        "city",
+        "sim",
+        "simcity",
+        "best",
+        "sim city",
+        "great",
+        "best city",
+        "like",
+        "building"
+      ]
+    },
+    {
+      "appid": 261030,
+      "name": "The Walking Dead: Season Two",
+      "review_count": 500,
+      "positive_rate": 0.964,
+      "sentiment_score": 0.4965,
+      "sentiment_distribution": {
+        "positive": 390,
+        "neutral": 34,
+        "negative": 76
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 91,
+          "positive_rate": 0.978
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 143,
+          "positive_rate": 0.986
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 170,
+          "positive_rate": 0.9588
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 96,
+          "positive_rate": 0.9271
+        }
+      ],
+      "negative_keywords": [
+        "season",
+        "like",
+        "game",
+        "story",
+        "short",
+        "just",
+        "gt",
+        "gt season",
+        "season gt",
+        "dont"
+      ],
+      "positive_keywords": [
+        "game",
+        "season",
+        "story",
+        "good",
+        "great",
+        "play",
+        "just",
+        "like",
+        "episode",
+        "best"
+      ]
+    },
+    {
+      "appid": 265630,
+      "name": "Fistful of Frags",
+      "review_count": 500,
+      "positive_rate": 0.936,
+      "sentiment_score": 0.3707,
+      "sentiment_distribution": {
+        "positive": 324,
+        "neutral": 90,
+        "negative": 86
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 152,
+          "positive_rate": 0.9605
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 184,
+          "positive_rate": 0.9402
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 124,
+          "positive_rate": 0.8952
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 40,
+          "positive_rate": 0.95
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "good",
+        "people",
+        "dont",
+        "time",
+        "sure",
+        "weapons",
+        "play",
+        "flow",
+        "pretty"
+      ],
+      "positive_keywords": [
+        "game",
+        "whiskey",
+        "pass",
+        "fun",
+        "pass whiskey",
+        "like",
+        "good",
+        "play",
+        "free",
+        "great"
+      ]
+    },
+    {
+      "appid": 265930,
+      "name": "Goat Simulator",
+      "review_count": 500,
+      "positive_rate": 0.88,
+      "sentiment_score": 0.3896,
+      "sentiment_distribution": {
+        "positive": 339,
+        "neutral": 89,
+        "negative": 72
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 129,
+          "positive_rate": 0.8915
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 210,
+          "positive_rate": 0.881
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 130,
+          "positive_rate": 0.8769
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 31,
+          "positive_rate": 0.8387
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "fun",
+        "really",
+        "just",
+        "boring",
+        "minutes",
+        "gets",
+        "buy",
+        "goat",
+        "hour"
+      ],
+      "positive_keywords": [
+        "game",
+        "goat",
+        "fun",
+        "best",
+        "play",
+        "simulator",
+        "goats",
+        "just",
+        "goat simulator",
+        "buy"
+      ]
+    },
+    {
+      "appid": 268500,
+      "name": "XCOM® 2",
+      "review_count": 500,
+      "positive_rate": 0.71,
+      "sentiment_score": 0.3698,
+      "sentiment_distribution": {
+        "positive": 353,
+        "neutral": 17,
+        "negative": 130
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 44,
+          "positive_rate": 0.9091
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 109,
+          "positive_rate": 0.7431
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 163,
+          "positive_rate": 0.6626
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 184,
+          "positive_rate": 0.6848
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "xcom",
+        "like",
+        "just",
+        "play",
+        "issues",
+        "mission",
+        "really",
+        "time",
+        "good"
+      ],
+      "positive_keywords": [
+        "game",
+        "xcom",
+        "like",
+        "good",
+        "great",
+        "play",
+        "just",
+        "games",
+        "time",
+        "enemy"
+      ]
+    },
+    {
+      "appid": 271590,
+      "name": "Grand Theft Auto V Legacy",
+      "review_count": 500,
+      "positive_rate": 0.676,
+      "sentiment_score": 0.3841,
+      "sentiment_distribution": {
+        "positive": 347,
+        "neutral": 48,
+        "negative": 105
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 101,
+          "positive_rate": 0.8218
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 165,
+          "positive_rate": 0.7455
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 147,
+          "positive_rate": 0.585
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 87,
+          "positive_rate": 0.5287
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "online",
+        "rockstar",
+        "play",
+        "money",
+        "gta",
+        "buy",
+        "just",
+        "loading",
+        "dont"
+      ],
+      "positive_keywords": [
+        "game",
+        "best",
+        "gta",
+        "online",
+        "good",
+        "fun",
+        "just",
+        "play",
+        "great",
+        "pc"
+      ]
+    },
+    {
+      "appid": 273350,
+      "name": "Evolve Stage 2",
+      "review_count": 500,
+      "positive_rate": 0.638,
+      "sentiment_score": 0.4879,
+      "sentiment_distribution": {
+        "positive": 374,
+        "neutral": 37,
+        "negative": 89
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 73,
+          "positive_rate": 0.6986
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 128,
+          "positive_rate": 0.6641
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 163,
+          "positive_rate": 0.5828
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 136,
+          "positive_rate": 0.6471
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "play",
+        "monster",
+        "just",
+        "dlc",
+        "dont",
+        "really",
+        "hunters",
+        "like",
+        "fun"
+      ],
+      "positive_keywords": [
+        "game",
+        "play",
+        "good",
+        "monster",
+        "fun",
+        "free",
+        "like",
+        "just",
+        "great",
+        "evolve"
+      ]
+    },
+    {
+      "appid": 275850,
+      "name": "No Man's Sky",
+      "review_count": 500,
+      "positive_rate": 0.676,
+      "sentiment_score": 0.4278,
+      "sentiment_distribution": {
+        "positive": 364,
+        "neutral": 28,
+        "negative": 108
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 40,
+          "positive_rate": 0.45
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 118,
+          "positive_rate": 0.6017
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 164,
+          "positive_rate": 0.7195
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 178,
+          "positive_rate": 0.736
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "just",
+        "refund",
+        "hours",
+        "like",
+        "buy",
+        "worth",
+        "really",
+        "want",
+        "money"
+      ],
+      "positive_keywords": [
+        "game",
+        "like",
+        "just",
+        "fun",
+        "games",
+        "dont",
+        "im",
+        "space",
+        "people",
+        "play"
+      ]
+    },
+    {
+      "appid": 282070,
+      "name": "This War of Mine",
+      "review_count": 500,
+      "positive_rate": 0.93,
+      "sentiment_score": 0.1565,
+      "sentiment_distribution": {
+        "positive": 297,
+        "neutral": 19,
+        "negative": 184
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 69,
+          "positive_rate": 0.971
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 126,
+          "positive_rate": 0.9444
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 156,
+          "positive_rate": 0.9231
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 149,
+          "positive_rate": 0.906
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "time",
+        "dont",
+        "good",
+        "like",
+        "just",
+        "work",
+        "play",
+        "buy",
+        "does"
+      ],
+      "positive_keywords": [
+        "game",
+        "war",
+        "play",
+        "like",
+        "great",
+        "really",
+        "games",
+        "good",
+        "just",
+        "time"
+      ]
+    },
+    {
+      "appid": 287700,
+      "name": "METAL GEAR SOLID V: THE PHANTOM PAIN",
+      "review_count": 500,
+      "positive_rate": 0.816,
+      "sentiment_score": 0.4358,
+      "sentiment_distribution": {
+        "positive": 362,
+        "neutral": 44,
+        "negative": 94
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 88,
+          "positive_rate": 0.8864
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 139,
+          "positive_rate": 0.9353
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 138,
+          "positive_rate": 0.8043
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 135,
+          "positive_rate": 0.6593
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "story",
+        "just",
+        "like",
+        "mgs",
+        "metal",
+        "gear",
+        "metal gear",
+        "missions",
+        "play"
+      ],
+      "positive_keywords": [
+        "game",
+        "story",
+        "best",
+        "good",
+        "metal",
+        "gear",
+        "metal gear",
+        "games",
+        "great",
+        "kojima"
+      ]
+    },
+    {
+      "appid": 291480,
+      "name": "Warface: Clutch",
+      "review_count": 500,
+      "positive_rate": 0.648,
+      "sentiment_score": 0.4533,
+      "sentiment_distribution": {
+        "positive": 378,
+        "neutral": 23,
+        "negative": 99
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 96,
+          "positive_rate": 0.6875
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 175,
+          "positive_rate": 0.7257
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 145,
+          "positive_rate": 0.6207
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 84,
+          "positive_rate": 0.4881
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "play",
+        "like",
+        "just",
+        "dont",
+        "pay",
+        "pay win",
+        "win",
+        "bad",
+        "server"
+      ],
+      "positive_keywords": [
+        "game",
+        "good",
+        "fun",
+        "play",
+        "free",
+        "great",
+        "like",
+        "fps",
+        "best",
+        "really"
+      ]
+    },
+    {
+      "appid": 292030,
+      "name": "The Witcher 3: Wild Hunt",
+      "review_count": 500,
+      "positive_rate": 0.974,
+      "sentiment_score": 0.5971,
+      "sentiment_distribution": {
+        "positive": 413,
+        "neutral": 39,
+        "negative": 48
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 110,
+          "positive_rate": 1.0
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 159,
+          "positive_rate": 0.9811
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 143,
+          "positive_rate": 0.965
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 88,
+          "positive_rate": 0.9432
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "like",
+        "just",
+        "graphics",
+        "people",
+        "story",
+        "controls",
+        "combat",
+        "better",
+        "play"
+      ],
+      "positive_keywords": [
+        "game",
+        "best",
+        "story",
+        "great",
+        "played",
+        "games",
+        "witcher",
+        "amazing",
+        "just",
+        "play"
+      ]
+    },
+    {
+      "appid": 304050,
+      "name": "Trove",
+      "review_count": 500,
+      "positive_rate": 0.75,
+      "sentiment_score": 0.5122,
+      "sentiment_distribution": {
+        "positive": 397,
+        "neutral": 36,
+        "negative": 67
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 104,
+          "positive_rate": 0.7788
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 173,
+          "positive_rate": 0.7861
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 158,
+          "positive_rate": 0.7089
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 65,
+          "positive_rate": 0.7077
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "play",
+        "boring",
+        "time",
+        "just",
+        "fun",
+        "like",
+        "good",
+        "dont",
+        "hours"
+      ],
+      "positive_keywords": [
+        "game",
+        "fun",
+        "good",
+        "play",
+        "like",
+        "great",
+        "really",
+        "played",
+        "trove",
+        "love"
+      ]
+    },
+    {
+      "appid": 311210,
+      "name": "Call of Duty®: Black Ops III",
+      "review_count": 500,
+      "positive_rate": 0.556,
+      "sentiment_score": 0.3918,
+      "sentiment_distribution": {
+        "positive": 354,
+        "neutral": 41,
+        "negative": 105
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 84,
+          "positive_rate": 0.7381
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 166,
+          "positive_rate": 0.5843
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 159,
+          "positive_rate": 0.4906
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 91,
+          "positive_rate": 0.4505
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "play",
+        "like",
+        "just",
+        "buy",
+        "dont",
+        "money",
+        "duty",
+        "cod",
+        "multiplayer"
+      ],
+      "positive_keywords": [
+        "game",
+        "zombies",
+        "good",
+        "like",
+        "best",
+        "fun",
+        "cod",
+        "great",
+        "love",
+        "play"
+      ]
+    },
+    {
+      "appid": 322170,
+      "name": "Geometry Dash",
+      "review_count": 500,
+      "positive_rate": 0.984,
+      "sentiment_score": 0.4833,
+      "sentiment_distribution": {
+        "positive": 387,
+        "neutral": 41,
+        "negative": 72
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 163,
+          "positive_rate": 0.9939
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 210,
+          "positive_rate": 0.9952
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 91,
+          "positive_rate": 0.9341
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 36,
+          "positive_rate": 1.0
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "like",
+        "play",
+        "carnt",
+        "carnt play",
+        "rubish",
+        "rubish carnt",
+        "level",
+        "fun",
+        "levels"
+      ],
+      "positive_keywords": [
+        "game",
+        "fun",
+        "love",
+        "good",
+        "great",
+        "awesome",
+        "addicting",
+        "levels",
+        "really",
+        "amazing"
+      ]
+    },
+    {
+      "appid": 333930,
+      "name": "Dirty Bomb®",
+      "review_count": 500,
+      "positive_rate": 0.786,
+      "sentiment_score": 0.4095,
+      "sentiment_distribution": {
+        "positive": 354,
+        "neutral": 38,
+        "negative": 108
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 103,
+          "positive_rate": 0.8544
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 152,
+          "positive_rate": 0.7697
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 165,
+          "positive_rate": 0.7939
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 80,
+          "positive_rate": 0.7125
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "like",
+        "dont",
+        "play",
+        "just",
+        "good",
+        "bad",
+        "people",
+        "pay",
+        "team"
+      ],
+      "positive_keywords": [
+        "game",
+        "fun",
+        "good",
+        "like",
+        "play",
+        "great",
+        "free",
+        "really",
+        "fps",
+        "team"
+      ]
+    },
+    {
+      "appid": 346900,
+      "name": "AdVenture Capitalist",
+      "review_count": 500,
+      "positive_rate": 0.868,
+      "sentiment_score": 0.3231,
+      "sentiment_distribution": {
+        "positive": 323,
+        "neutral": 88,
+        "negative": 89
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 154,
+          "positive_rate": 0.9156
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 216,
+          "positive_rate": 0.9167
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 103,
+          "positive_rate": 0.7864
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 27,
+          "positive_rate": 0.5185
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "time",
+        "dont",
+        "play",
+        "like",
+        "clicker",
+        "click",
+        "boring",
+        "just",
+        "thats"
+      ],
+      "positive_keywords": [
+        "game",
+        "money",
+        "fun",
+        "time",
+        "like",
+        "addictive",
+        "addicting",
+        "life",
+        "good",
+        "great"
+      ]
+    },
+    {
+      "appid": 359320,
+      "name": "Elite Dangerous",
+      "review_count": 500,
+      "positive_rate": 0.652,
+      "sentiment_score": 0.4895,
+      "sentiment_distribution": {
+        "positive": 377,
+        "neutral": 37,
+        "negative": 86
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 53,
+          "positive_rate": 0.717
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 91,
+          "positive_rate": 0.6703
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 165,
+          "positive_rate": 0.6848
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 191,
+          "positive_rate": 0.5969
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "time",
+        "like",
+        "just",
+        "space",
+        "money",
+        "ship",
+        "dont",
+        "hours",
+        "play"
+      ],
+      "positive_keywords": [
+        "game",
+        "space",
+        "like",
+        "time",
+        "play",
+        "elite",
+        "ship",
+        "great",
+        "fun",
+        "just"
+      ]
+    },
+    {
+      "appid": 359550,
+      "name": "Tom Clancy's Rainbow Six® Siege X",
+      "review_count": 500,
+      "positive_rate": 0.788,
+      "sentiment_score": 0.4382,
+      "sentiment_distribution": {
+        "positive": 366,
+        "neutral": 35,
+        "negative": 99
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 91,
+          "positive_rate": 0.8791
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 153,
+          "positive_rate": 0.8758
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 160,
+          "positive_rate": 0.7562
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 96,
+          "positive_rate": 0.6146
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "play",
+        "servers",
+        "like",
+        "good",
+        "just",
+        "dont",
+        "really",
+        "money",
+        "buy"
+      ],
+      "positive_keywords": [
+        "game",
+        "good",
+        "great",
+        "best",
+        "fun",
+        "like",
+        "play",
+        "fps",
+        "better",
+        "really"
+      ]
+    },
+    {
+      "appid": 363970,
+      "name": "Clicker Heroes",
+      "review_count": 500,
+      "positive_rate": 0.9,
+      "sentiment_score": 0.2776,
+      "sentiment_distribution": {
+        "positive": 296,
+        "neutral": 89,
+        "negative": 115
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 147,
+          "positive_rate": 0.9252
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 205,
+          "positive_rate": 0.9122
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 110,
+          "positive_rate": 0.8818
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 38,
+          "positive_rate": 0.7895
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "click",
+        "just",
+        "dont",
+        "time",
+        "waste",
+        "like",
+        "waste time",
+        "click click",
+        "clicker"
+      ],
+      "positive_keywords": [
+        "game",
+        "click",
+        "click click",
+        "good",
+        "play",
+        "stop",
+        "time",
+        "clicker",
+        "fun",
+        "mouse"
+      ]
+    },
+    {
+      "appid": 364360,
+      "name": "Total War: WARHAMMER",
+      "review_count": 500,
+      "positive_rate": 0.76,
+      "sentiment_score": 0.3514,
+      "sentiment_distribution": {
+        "positive": 343,
+        "neutral": 22,
+        "negative": 135
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 58,
+          "positive_rate": 0.7759
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 117,
+          "positive_rate": 0.7521
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 177,
+          "positive_rate": 0.7401
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 148,
+          "positive_rate": 0.7838
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "dlc",
+        "war",
+        "total",
+        "total war",
+        "warhammer",
+        "just",
+        "like",
+        "good",
+        "play"
+      ],
+      "positive_keywords": [
+        "game",
+        "war",
+        "total",
+        "total war",
+        "warhammer",
+        "great",
+        "dlc",
+        "like",
+        "good",
+        "games"
+      ]
+    },
+    {
+      "appid": 365590,
+      "name": "Tom Clancy’s The Division™",
+      "review_count": 500,
+      "positive_rate": 0.584,
+      "sentiment_score": 0.3564,
+      "sentiment_distribution": {
+        "positive": 341,
+        "neutral": 37,
+        "negative": 122
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 72,
+          "positive_rate": 0.6528
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 125,
+          "positive_rate": 0.664
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 154,
+          "positive_rate": 0.5
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 149,
+          "positive_rate": 0.5705
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "just",
+        "dont",
+        "buy",
+        "like",
+        "play",
+        "ubisoft",
+        "good",
+        "fun",
+        "money"
+      ],
+      "positive_keywords": [
+        "game",
+        "good",
+        "fun",
+        "like",
+        "great",
+        "play",
+        "really",
+        "just",
+        "love",
+        "worth"
+      ]
+    },
+    {
+      "appid": 374320,
+      "name": "DARK SOULS™ III",
+      "review_count": 500,
+      "positive_rate": 0.852,
+      "sentiment_score": 0.3251,
+      "sentiment_distribution": {
+        "positive": 326,
+        "neutral": 42,
+        "negative": 132
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 102,
+          "positive_rate": 0.951
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 146,
+          "positive_rate": 0.8767
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 139,
+          "positive_rate": 0.8201
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 113,
+          "positive_rate": 0.7699
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "souls",
+        "just",
+        "play",
+        "dark",
+        "dark souls",
+        "dont",
+        "like",
+        "good",
+        "controller"
+      ],
+      "positive_keywords": [
+        "game",
+        "souls",
+        "dark",
+        "dark souls",
+        "best",
+        "like",
+        "good",
+        "great",
+        "just",
+        "games"
+      ]
+    },
+    {
+      "appid": 379720,
+      "name": "DOOM",
+      "review_count": 500,
+      "positive_rate": 0.882,
+      "sentiment_score": 0.4173,
+      "sentiment_distribution": {
+        "positive": 360,
+        "neutral": 36,
+        "negative": 104
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 86,
+          "positive_rate": 0.9302
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 146,
+          "positive_rate": 0.9452
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 153,
+          "positive_rate": 0.8235
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 115,
+          "positive_rate": 0.8435
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "doom",
+        "just",
+        "play",
+        "like",
+        "multiplayer",
+        "games",
+        "bethesda",
+        "fun",
+        "run"
+      ],
+      "positive_keywords": [
+        "game",
+        "doom",
+        "fun",
+        "great",
+        "best",
+        "like",
+        "good",
+        "just",
+        "fast",
+        "fps"
+      ]
+    },
+    {
+      "appid": 381210,
+      "name": "Dead by Daylight",
+      "review_count": 500,
+      "positive_rate": 0.64,
+      "sentiment_score": 0.3351,
+      "sentiment_distribution": {
+        "positive": 335,
+        "neutral": 41,
+        "negative": 124
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 78,
+          "positive_rate": 0.7564
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 134,
+          "positive_rate": 0.709
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 170,
+          "positive_rate": 0.6235
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 118,
+          "positive_rate": 0.5085
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "play",
+        "killer",
+        "fun",
+        "bugs",
+        "just",
+        "good",
+        "friends",
+        "dont",
+        "like"
+      ],
+      "positive_keywords": [
+        "game",
+        "fun",
+        "play",
+        "friends",
+        "good",
+        "great",
+        "like",
+        "killer",
+        "love",
+        "just"
+      ]
+    },
+    {
+      "appid": 383870,
+      "name": "Firewatch",
+      "review_count": 500,
+      "positive_rate": 0.83,
+      "sentiment_score": 0.6864,
+      "sentiment_distribution": {
+        "positive": 446,
+        "neutral": 14,
+        "negative": 40
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 40,
+          "positive_rate": 0.875
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 111,
+          "positive_rate": 0.8919
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 205,
+          "positive_rate": 0.8049
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 144,
+          "positive_rate": 0.8056
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "story",
+        "ending",
+        "just",
+        "hours",
+        "good",
+        "like",
+        "really",
+        "worth",
+        "great"
+      ],
+      "positive_keywords": [
+        "game",
+        "story",
+        "great",
+        "good",
+        "really",
+        "like",
+        "short",
+        "beautiful",
+        "just",
+        "play"
+      ]
+    },
+    {
+      "appid": 391540,
+      "name": "Undertale",
+      "review_count": 500,
+      "positive_rate": 0.964,
+      "sentiment_score": 0.5182,
+      "sentiment_distribution": {
+        "positive": 394,
+        "neutral": 36,
+        "negative": 70
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 88,
+          "positive_rate": 0.9545
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 155,
+          "positive_rate": 0.9742
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 180,
+          "positive_rate": 0.9667
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 77,
+          "positive_rate": 0.9481
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "achievments",
+        "like",
+        "hate",
+        "dont",
+        "story",
+        "play",
+        "really",
+        "did",
+        "like game"
+      ],
+      "positive_keywords": [
+        "game",
+        "good",
+        "play",
+        "best",
+        "great",
+        "amazing",
+        "undertale",
+        "story",
+        "love",
+        "like"
+      ]
+    },
+    {
+      "appid": 417860,
+      "name": "Emily is Away",
+      "review_count": 500,
+      "positive_rate": 0.872,
+      "sentiment_score": 0.2936,
+      "sentiment_distribution": {
+        "positive": 302,
+        "neutral": 75,
+        "negative": 123
+      },
+      "length_distribution": [
+        {
+          "bucket": "<50字",
+          "reviews": 117,
+          "positive_rate": 0.9231
+        },
+        {
+          "bucket": "50-149字",
+          "reviews": 186,
+          "positive_rate": 0.8925
+        },
+        {
+          "bucket": "150-499字",
+          "reviews": 149,
+          "positive_rate": 0.8322
+        },
+        {
+          "bucket": "500字+",
+          "reviews": 48,
+          "positive_rate": 0.7917
+        }
+      ],
+      "negative_keywords": [
+        "game",
+        "like",
+        "just",
+        "emily",
+        "good",
+        "really",
+        "simulator",
+        "ending",
+        "dont",
+        "time"
+      ],
+      "positive_keywords": [
+        "game",
+        "emily",
+        "like",
+        "good",
+        "really",
+        "play",
+        "story",
+        "just",
+        "goodbye",
+        "great"
+      ]
+    }
+  ]
+}

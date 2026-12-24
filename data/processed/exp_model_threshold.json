@@ -1,0 +1,2552 @@
+{
+  "meta": {
+    "script": "scripts/exp_model_threshold.py",
+    "generated_at": "2026-12-24 11:25:00",
+    "lgb_params": {
+      "objective": "binary",
+      "n_estimators": 500,
+      "learning_rate": 0.03,
+      "num_leaves": 31,
+      "max_depth": -1,
+      "min_child_samples": 20,
+      "subsample": 0.8,
+      "subsample_freq": 1,
+      "colsample_bytree": 0.8,
+      "reg_lambda": 1.0,
+      "random_state": 42,
+      "n_jobs": -1,
+      "verbose": -1
+    },
+    "random_state": 42,
+    "test_size": 0.2,
+    "baseline_threshold": 0.5,
+    "sweep_thresholds": [
+      0.3,
+      0.35,
+      0.4,
+      0.45,
+      0.5,
+      0.55,
+      0.6,
+      0.65,
+      0.7
+    ],
+    "fine_sweep_range": [
+      0.3,
+      0.7
+    ],
+    "fine_sweep_step": 0.01,
+    "positive_definition": "y = 1 if positive_rate >= 0.8 else 0",
+    "pre_release_split": "release_year<=2022 train (3987) / >=2023 test (1013), time-based",
+    "full_model_split": "80/20 stratified holdout, random_state=42 (strict: fit on X_train only)",
+    "fp_share_definition": "FP / (FP + FN)，即 FP 占全部错误的比例",
+    "cost_definition": "cost = c_fp * FP + c_fn * FN（各成本比仅为假设情景）",
+    "small_group_n": 30,
+    "elapsed_seconds": 26.74
+  },
+  "splits": {
+    "pre_release": {
+      "config": {
+        "n_features": 90,
+        "train_years": "<=2022",
+        "test_years": ">=2023",
+        "train_n": 3987,
+        "test_n": 1013,
+        "model": "LightGBM LGB_PARAMS (500 trees, random_state=42)"
+      },
+      "baseline_0_5": {
+        "n": 1013,
+        "positive_rate": 0.7019,
+        "auc": 0.7882,
+        "brier": 0.1623,
+        "threshold_0_5": {
+          "threshold": 0.5,
+          "n": 1013,
+          "TP": 645,
+          "FP": 175,
+          "FN": 66,
+          "TN": 127,
+          "precision": 0.7866,
+          "recall": 0.9072,
+          "f1": 0.8426,
+          "accuracy": 0.7621,
+          "fp_share_of_errors": 0.7261,
+          "cost_1_1": 241
+        }
+      },
+      "reproducibility": {
+        "reference_source": "data/processed/model_error_analysis.json",
+        "reference": {
+          "auc": 0.7882,
+          "brier": 0.1623,
+          "TP": 645,
+          "FP": 175,
+          "FN": 66,
+          "TN": 127,
+          "precision": 0.7866,
+          "recall": 0.9072,
+          "f1": 0.8426,
+          "accuracy": 0.7621
+        },
+        "actual": {
+          "auc": 0.7882,
+          "brier": 0.1623,
+          "TP": 645,
+          "FP": 175,
+          "FN": 66,
+          "TN": 127,
+          "precision": 0.7866,
+          "recall": 0.9072,
+          "f1": 0.8426,
+          "accuracy": 0.7621
+        },
+        "all_match": true,
+        "mismatches": []
+      }
+    },
+    "full_model": {
+      "config": {
+        "n_features": 76,
+        "train_n": 4000,
+        "test_n": 1000,
+        "model": "LightGBM LGB_PARAMS (500 trees, random_state=42)"
+      },
+      "baseline_0_5": {
+        "n": 1000,
+        "positive_rate": 0.723,
+        "auc": 0.8247,
+        "brier": 0.1437,
+        "threshold_0_5": {
+          "threshold": 0.5,
+          "n": 1000,
+          "TP": 658,
+          "FP": 144,
+          "FN": 65,
+          "TN": 133,
+          "precision": 0.8204,
+          "recall": 0.9101,
+          "f1": 0.863,
+          "accuracy": 0.791,
+          "fp_share_of_errors": 0.689,
+          "cost_1_1": 209
+        }
+      },
+      "reproducibility": {
+        "reference_source": "data/processed/model_error_analysis.json",
+        "reference": {
+          "auc": 0.8247,
+          "brier": 0.1437,
+          "TP": 658,
+          "FP": 144,
+          "FN": 65,
+          "TN": 133,
+          "precision": 0.8204,
+          "recall": 0.9101,
+          "f1": 0.863,
+          "accuracy": 0.791
+        },
+        "actual": {
+          "auc": 0.8247,
+          "brier": 0.1437,
+          "TP": 658,
+          "FP": 144,
+          "FN": 65,
+          "TN": 133,
+          "precision": 0.8204,
+          "recall": 0.9101,
+          "f1": 0.863,
+          "accuracy": 0.791
+        },
+        "all_match": true,
+        "mismatches": []
+      }
+    }
+  },
+  "threshold_sweep": {
+    "pre_release": {
+      "rows": [
+        {
+          "threshold": 0.3,
+          "n": 1013,
+          "TP": 688,
+          "FP": 232,
+          "FN": 23,
+          "TN": 70,
+          "precision": 0.7478,
+          "recall": 0.9677,
+          "f1": 0.8437,
+          "accuracy": 0.7483,
+          "fp_share_of_errors": 0.9098,
+          "cost_1_1": 255
+        },
+        {
+          "threshold": 0.35,
+          "n": 1013,
+          "TP": 682,
+          "FP": 217,
+          "FN": 29,
+          "TN": 85,
+          "precision": 0.7586,
+          "recall": 0.9592,
+          "f1": 0.8472,
+          "accuracy": 0.7572,
+          "fp_share_of_errors": 0.8821,
+          "cost_1_1": 246
+        },
+        {
+          "threshold": 0.4,
+          "n": 1013,
+          "TP": 672,
+          "FP": 203,
+          "FN": 39,
+          "TN": 99,
+          "precision": 0.768,
+          "recall": 0.9451,
+          "f1": 0.8474,
+          "accuracy": 0.7611,
+          "fp_share_of_errors": 0.8388,
+          "cost_1_1": 242
+        },
+        {
+          "threshold": 0.45,
+          "n": 1013,
+          "TP": 659,
+          "FP": 188,
+          "FN": 52,
+          "TN": 114,
+          "precision": 0.778,
+          "recall": 0.9269,
+          "f1": 0.846,
+          "accuracy": 0.7631,
+          "fp_share_of_errors": 0.7833,
+          "cost_1_1": 240
+        },
+        {
+          "threshold": 0.5,
+          "n": 1013,
+          "TP": 645,
+          "FP": 175,
+          "FN": 66,
+          "TN": 127,
+          "precision": 0.7866,
+          "recall": 0.9072,
+          "f1": 0.8426,
+          "accuracy": 0.7621,
+          "fp_share_of_errors": 0.7261,
+          "cost_1_1": 241
+        },
+        {
+          "threshold": 0.55,
+          "n": 1013,
+          "TP": 628,
+          "FP": 151,
+          "FN": 83,
+          "TN": 151,
+          "precision": 0.8062,
+          "recall": 0.8833,
+          "f1": 0.843,
+          "accuracy": 0.769,
+          "fp_share_of_errors": 0.6453,
+          "cost_1_1": 234
+        },
+        {
+          "threshold": 0.6,
+          "n": 1013,
+          "TP": 605,
+          "FP": 132,
+          "FN": 106,
+          "TN": 170,
+          "precision": 0.8209,
+          "recall": 0.8509,
+          "f1": 0.8356,
+          "accuracy": 0.7651,
+          "fp_share_of_errors": 0.5546,
+          "cost_1_1": 238
+        },
+        {
+          "threshold": 0.65,
+          "n": 1013,
+          "TP": 568,
+          "FP": 113,
+          "FN": 143,
+          "TN": 189,
+          "precision": 0.8341,
+          "recall": 0.7989,
+          "f1": 0.8161,
+          "accuracy": 0.7473,
+          "fp_share_of_errors": 0.4414,
+          "cost_1_1": 256
+        },
+        {
+          "threshold": 0.7,
+          "n": 1013,
+          "TP": 547,
+          "FP": 100,
+          "FN": 164,
+          "TN": 202,
+          "precision": 0.8454,
+          "recall": 0.7693,
+          "f1": 0.8056,
+          "accuracy": 0.7394,
+          "fp_share_of_errors": 0.3788,
+          "cost_1_1": 264
+        }
+      ],
+      "best_f1": {
+        "threshold": 0.4,
+        "n": 1013,
+        "TP": 672,
+        "FP": 203,
+        "FN": 39,
+        "TN": 99,
+        "precision": 0.768,
+        "recall": 0.9451,
+        "f1": 0.8474,
+        "accuracy": 0.7611,
+        "fp_share_of_errors": 0.8388,
+        "cost_1_1": 242
+      },
+      "at_0_5": {
+        "threshold": 0.5,
+        "n": 1013,
+        "TP": 645,
+        "FP": 175,
+        "FN": 66,
+        "TN": 127,
+        "precision": 0.7866,
+        "recall": 0.9072,
+        "f1": 0.8426,
+        "accuracy": 0.7621,
+        "fp_share_of_errors": 0.7261,
+        "cost_1_1": 241
+      }
+    },
+    "full_model": {
+      "rows": [
+        {
+          "threshold": 0.3,
+          "n": 1000,
+          "TP": 698,
+          "FP": 192,
+          "FN": 25,
+          "TN": 85,
+          "precision": 0.7843,
+          "recall": 0.9654,
+          "f1": 0.8655,
+          "accuracy": 0.783,
+          "fp_share_of_errors": 0.8848,
+          "cost_1_1": 217
+        },
+        {
+          "threshold": 0.35,
+          "n": 1000,
+          "TP": 692,
+          "FP": 178,
+          "FN": 31,
+          "TN": 99,
+          "precision": 0.7954,
+          "recall": 0.9571,
+          "f1": 0.8688,
+          "accuracy": 0.791,
+          "fp_share_of_errors": 0.8517,
+          "cost_1_1": 209
+        },
+        {
+          "threshold": 0.4,
+          "n": 1000,
+          "TP": 683,
+          "FP": 168,
+          "FN": 40,
+          "TN": 109,
+          "precision": 0.8026,
+          "recall": 0.9447,
+          "f1": 0.8679,
+          "accuracy": 0.792,
+          "fp_share_of_errors": 0.8077,
+          "cost_1_1": 208
+        },
+        {
+          "threshold": 0.45,
+          "n": 1000,
+          "TP": 669,
+          "FP": 156,
+          "FN": 54,
+          "TN": 121,
+          "precision": 0.8109,
+          "recall": 0.9253,
+          "f1": 0.8643,
+          "accuracy": 0.79,
+          "fp_share_of_errors": 0.7429,
+          "cost_1_1": 210
+        },
+        {
+          "threshold": 0.5,
+          "n": 1000,
+          "TP": 658,
+          "FP": 144,
+          "FN": 65,
+          "TN": 133,
+          "precision": 0.8204,
+          "recall": 0.9101,
+          "f1": 0.863,
+          "accuracy": 0.791,
+          "fp_share_of_errors": 0.689,
+          "cost_1_1": 209
+        },
+        {
+          "threshold": 0.55,
+          "n": 1000,
+          "TP": 643,
+          "FP": 131,
+          "FN": 80,
+          "TN": 146,
+          "precision": 0.8307,
+          "recall": 0.8893,
+          "f1": 0.8591,
+          "accuracy": 0.789,
+          "fp_share_of_errors": 0.6209,
+          "cost_1_1": 211
+        },
+        {
+          "threshold": 0.6,
+          "n": 1000,
+          "TP": 628,
+          "FP": 113,
+          "FN": 95,
+          "TN": 164,
+          "precision": 0.8475,
+          "recall": 0.8686,
+          "f1": 0.8579,
+          "accuracy": 0.792,
+          "fp_share_of_errors": 0.5433,
+          "cost_1_1": 208
+        },
+        {
+          "threshold": 0.65,
+          "n": 1000,
+          "TP": 608,
+          "FP": 104,
+          "FN": 115,
+          "TN": 173,
+          "precision": 0.8539,
+          "recall": 0.8409,
+          "f1": 0.8474,
+          "accuracy": 0.781,
+          "fp_share_of_errors": 0.4749,
+          "cost_1_1": 219
+        },
+        {
+          "threshold": 0.7,
+          "n": 1000,
+          "TP": 576,
+          "FP": 83,
+          "FN": 147,
+          "TN": 194,
+          "precision": 0.8741,
+          "recall": 0.7967,
+          "f1": 0.8336,
+          "accuracy": 0.77,
+          "fp_share_of_errors": 0.3609,
+          "cost_1_1": 230
+        }
+      ],
+      "best_f1": {
+        "threshold": 0.35,
+        "n": 1000,
+        "TP": 692,
+        "FP": 178,
+        "FN": 31,
+        "TN": 99,
+        "precision": 0.7954,
+        "recall": 0.9571,
+        "f1": 0.8688,
+        "accuracy": 0.791,
+        "fp_share_of_errors": 0.8517,
+        "cost_1_1": 209
+      },
+      "at_0_5": {
+        "threshold": 0.5,
+        "n": 1000,
+        "TP": 658,
+        "FP": 144,
+        "FN": 65,
+        "TN": 133,
+        "precision": 0.8204,
+        "recall": 0.9101,
+        "f1": 0.863,
+        "accuracy": 0.791,
+        "fp_share_of_errors": 0.689,
+        "cost_1_1": 209
+      }
+    }
+  },
+  "cost_analysis": {
+    "pre_release": {
+      "formula": "cost = c_fp * FP + c_fn * FN",
+      "scan_range": [
+        0.3,
+        0.7
+      ],
+      "scan_step": 0.01,
+      "tie_break": "并列最优时取更接近 0.50 的阈值（再取更小阈值）",
+      "assumption_note": "各成本比为假设情景，仅用于观察阈值随 FP/FN 相对代价变化的敏感性，不代表真实业务成本；c_fp 为把低口碑游戏判成高口碑的代价，c_fn 为漏掉真正高口碑游戏的代价。",
+      "ratios": {
+        "1:1": {
+          "c_fp": 1.0,
+          "c_fn": 1.0,
+          "best_threshold": 0.56,
+          "min_cost": 233,
+          "cost_at_0_5": 241,
+          "cost_reduction_vs_0_5": 0.0332,
+          "best_threshold_metrics": {
+            "TP": 625,
+            "FP": 147,
+            "FN": 86,
+            "TN": 155,
+            "precision": 0.8096,
+            "recall": 0.879,
+            "f1": 0.8429,
+            "accuracy": 0.77,
+            "fp_share_of_errors": 0.6309
+          },
+          "cost_curve": [
+            {
+              "threshold": 0.3,
+              "cost": 255
+            },
+            {
+              "threshold": 0.31,
+              "cost": 254
+            },
+            {
+              "threshold": 0.32,
+              "cost": 251
+            },
+            {
+              "threshold": 0.33,
+              "cost": 249
+            },
+            {
+              "threshold": 0.34,
+              "cost": 246
+            },
+            {
+              "threshold": 0.35,
+              "cost": 246
+            },
+            {
+              "threshold": 0.36,
+              "cost": 247
+            },
+            {
+              "threshold": 0.37,
+              "cost": 245
+            },
+            {
+              "threshold": 0.38,
+              "cost": 244
+            },
+            {
+              "threshold": 0.39,
+              "cost": 243
+            },
+            {
+              "threshold": 0.4,
+              "cost": 242
+            },
+            {
+              "threshold": 0.41,
+              "cost": 238
+            },
+            {
+              "threshold": 0.42,
+              "cost": 237
+            },
+            {
+              "threshold": 0.43,
+              "cost": 240
+            },
+            {
+              "threshold": 0.44,
+              "cost": 239
+            },
+            {
+              "threshold": 0.45,
+              "cost": 240
+            },
+            {
+              "threshold": 0.46,
+              "cost": 243
+            },
+            {
+              "threshold": 0.47,
+              "cost": 241
+            },
+            {
+              "threshold": 0.48,
+              "cost": 242
+            },
+            {
+              "threshold": 0.49,
+              "cost": 242
+            },
+            {
+              "threshold": 0.5,
+              "cost": 241
+            },
+            {
+              "threshold": 0.51,
+              "cost": 242
+            },
+            {
+              "threshold": 0.52,
+              "cost": 240
+            },
+            {
+              "threshold": 0.53,
+              "cost": 239
+            },
+            {
+              "threshold": 0.54,
+              "cost": 237
+            },
+            {
+              "threshold": 0.55,
+              "cost": 234
+            },
+            {
+              "threshold": 0.56,
+              "cost": 233
+            },
+            {
+              "threshold": 0.57,
+              "cost": 236
+            },
+            {
+              "threshold": 0.58,
+              "cost": 239
+            },
+            {
+              "threshold": 0.59,
+              "cost": 238
+            },
+            {
+              "threshold": 0.6,
+              "cost": 238
+            },
+            {
+              "threshold": 0.61,
+              "cost": 239
+            },
+            {
+              "threshold": 0.62,
+              "cost": 239
+            },
+            {
+              "threshold": 0.63,
+              "cost": 244
+            },
+            {
+              "threshold": 0.64,
+              "cost": 246
+            },
+            {
+              "threshold": 0.65,
+              "cost": 256
+            },
+            {
+              "threshold": 0.66,
+              "cost": 259
+            },
+            {
+              "threshold": 0.67,
+              "cost": 261
+            },
+            {
+              "threshold": 0.68,
+              "cost": 263
+            },
+            {
+              "threshold": 0.69,
+              "cost": 264
+            },
+            {
+              "threshold": 0.7,
+              "cost": 264
+            }
+          ]
+        },
+        "1:2": {
+          "c_fp": 1.0,
+          "c_fn": 2.0,
+          "best_threshold": 0.34,
+          "min_cost": 274,
+          "cost_at_0_5": 307,
+          "cost_reduction_vs_0_5": 0.1075,
+          "best_threshold_metrics": {
+            "TP": 683,
+            "FP": 218,
+            "FN": 28,
+            "TN": 84,
+            "precision": 0.758,
+            "recall": 0.9606,
+            "f1": 0.8474,
+            "accuracy": 0.7572,
+            "fp_share_of_errors": 0.8862
+          },
+          "cost_curve": [
+            {
+              "threshold": 0.3,
+              "cost": 278
+            },
+            {
+              "threshold": 0.31,
+              "cost": 279
+            },
+            {
+              "threshold": 0.32,
+              "cost": 277
+            },
+            {
+              "threshold": 0.33,
+              "cost": 277
+            },
+            {
+              "threshold": 0.34,
+              "cost": 274
+            },
+            {
+              "threshold": 0.35,
+              "cost": 275
+            },
+            {
+              "threshold": 0.36,
+              "cost": 279
+            },
+            {
+              "threshold": 0.37,
+              "cost": 278
+            },
+            {
+              "threshold": 0.38,
+              "cost": 279
+            },
+            {
+              "threshold": 0.39,
+              "cost": 280
+            },
+            {
+              "threshold": 0.4,
+              "cost": 281
+            },
+            {
+              "threshold": 0.41,
+              "cost": 279
+            },
+            {
+              "threshold": 0.42,
+              "cost": 280
+            },
+            {
+              "threshold": 0.43,
+              "cost": 287
+            },
+            {
+              "threshold": 0.44,
+              "cost": 287
+            },
+            {
+              "threshold": 0.45,
+              "cost": 292
+            },
+            {
+              "threshold": 0.46,
+              "cost": 299
+            },
+            {
+              "threshold": 0.47,
+              "cost": 298
+            },
+            {
+              "threshold": 0.48,
+              "cost": 303
+            },
+            {
+              "threshold": 0.49,
+              "cost": 307
+            },
+            {
+              "threshold": 0.5,
+              "cost": 307
+            },
+            {
+              "threshold": 0.51,
+              "cost": 314
+            },
+            {
+              "threshold": 0.52,
+              "cost": 316
+            },
+            {
+              "threshold": 0.53,
+              "cost": 316
+            },
+            {
+              "threshold": 0.54,
+              "cost": 318
+            },
+            {
+              "threshold": 0.55,
+              "cost": 317
+            },
+            {
+              "threshold": 0.56,
+              "cost": 319
+            },
+            {
+              "threshold": 0.57,
+              "cost": 328
+            },
+            {
+              "threshold": 0.58,
+              "cost": 335
+            },
+            {
+              "threshold": 0.59,
+              "cost": 337
+            },
+            {
+              "threshold": 0.6,
+              "cost": 344
+            },
+            {
+              "threshold": 0.61,
+              "cost": 350
+            },
+            {
+              "threshold": 0.62,
+              "cost": 356
+            },
+            {
+              "threshold": 0.63,
+              "cost": 370
+            },
+            {
+              "threshold": 0.64,
+              "cost": 378
+            },
+            {
+              "threshold": 0.65,
+              "cost": 399
+            },
+            {
+              "threshold": 0.66,
+              "cost": 407
+            },
+            {
+              "threshold": 0.67,
+              "cost": 412
+            },
+            {
+              "threshold": 0.68,
+              "cost": 419
+            },
+            {
+              "threshold": 0.69,
+              "cost": 424
+            },
+            {
+              "threshold": 0.7,
+              "cost": 428
+            }
+          ]
+        },
+        "1:3": {
+          "c_fp": 1.0,
+          "c_fn": 3.0,
+          "best_threshold": 0.3,
+          "min_cost": 301,
+          "cost_at_0_5": 373,
+          "cost_reduction_vs_0_5": 0.193,
+          "best_threshold_metrics": {
+            "TP": 688,
+            "FP": 232,
+            "FN": 23,
+            "TN": 70,
+            "precision": 0.7478,
+            "recall": 0.9677,
+            "f1": 0.8437,
+            "accuracy": 0.7483,
+            "fp_share_of_errors": 0.9098
+          },
+          "cost_curve": [
+            {
+              "threshold": 0.3,
+              "cost": 301
+            },
+            {
+              "threshold": 0.31,
+              "cost": 304
+            },
+            {
+              "threshold": 0.32,
+              "cost": 303
+            },
+            {
+              "threshold": 0.33,
+              "cost": 305
+            },
+            {
+              "threshold": 0.34,
+              "cost": 302
+            },
+            {
+              "threshold": 0.35,
+              "cost": 304
+            },
+            {
+              "threshold": 0.36,
+              "cost": 311
+            },
+            {
+              "threshold": 0.37,
+              "cost": 311
+            },
+            {
+              "threshold": 0.38,
+              "cost": 314
+            },
+            {
+              "threshold": 0.39,
+              "cost": 317
+            },
+            {
+              "threshold": 0.4,
+              "cost": 320
+            },
+            {
+              "threshold": 0.41,
+              "cost": 320
+            },
+            {
+              "threshold": 0.42,
+              "cost": 323
+            },
+            {
+              "threshold": 0.43,
+              "cost": 334
+            },
+            {
+              "threshold": 0.44,
+              "cost": 335
+            },
+            {
+              "threshold": 0.45,
+              "cost": 344
+            },
+            {
+              "threshold": 0.46,
+              "cost": 355
+            },
+            {
+              "threshold": 0.47,
+              "cost": 355
+            },
+            {
+              "threshold": 0.48,
+              "cost": 364
+            },
+            {
+              "threshold": 0.49,
+              "cost": 372
+            },
+            {
+              "threshold": 0.5,
+              "cost": 373
+            },
+            {
+              "threshold": 0.51,
+              "cost": 386
+            },
+            {
+              "threshold": 0.52,
+              "cost": 392
+            },
+            {
+              "threshold": 0.53,
+              "cost": 393
+            },
+            {
+              "threshold": 0.54,
+              "cost": 399
+            },
+            {
+              "threshold": 0.55,
+              "cost": 400
+            },
+            {
+              "threshold": 0.56,
+              "cost": 405
+            },
+            {
+              "threshold": 0.57,
+              "cost": 420
+            },
+            {
+              "threshold": 0.58,
+              "cost": 431
+            },
+            {
+              "threshold": 0.59,
+              "cost": 436
+            },
+            {
+              "threshold": 0.6,
+              "cost": 450
+            },
+            {
+              "threshold": 0.61,
+              "cost": 461
+            },
+            {
+              "threshold": 0.62,
+              "cost": 473
+            },
+            {
+              "threshold": 0.63,
+              "cost": 496
+            },
+            {
+              "threshold": 0.64,
+              "cost": 510
+            },
+            {
+              "threshold": 0.65,
+              "cost": 542
+            },
+            {
+              "threshold": 0.66,
+              "cost": 555
+            },
+            {
+              "threshold": 0.67,
+              "cost": 563
+            },
+            {
+              "threshold": 0.68,
+              "cost": 575
+            },
+            {
+              "threshold": 0.69,
+              "cost": 584
+            },
+            {
+              "threshold": 0.7,
+              "cost": 592
+            }
+          ]
+        },
+        "1:0.5": {
+          "c_fp": 1.0,
+          "c_fn": 0.5,
+          "best_threshold": 0.64,
+          "min_cost": 180,
+          "cost_at_0_5": 208,
+          "cost_reduction_vs_0_5": 0.1346,
+          "best_threshold_metrics": {
+            "TP": 579,
+            "FP": 114,
+            "FN": 132,
+            "TN": 188,
+            "precision": 0.8355,
+            "recall": 0.8143,
+            "f1": 0.8248,
+            "accuracy": 0.7572,
+            "fp_share_of_errors": 0.4634
+          },
+          "cost_curve": [
+            {
+              "threshold": 0.3,
+              "cost": 244
+            },
+            {
+              "threshold": 0.31,
+              "cost": 242
+            },
+            {
+              "threshold": 0.32,
+              "cost": 238
+            },
+            {
+              "threshold": 0.33,
+              "cost": 235
+            },
+            {
+              "threshold": 0.34,
+              "cost": 232
+            },
+            {
+              "threshold": 0.35,
+              "cost": 232
+            },
+            {
+              "threshold": 0.36,
+              "cost": 231
+            },
+            {
+              "threshold": 0.37,
+              "cost": 228
+            },
+            {
+              "threshold": 0.38,
+              "cost": 226
+            },
+            {
+              "threshold": 0.39,
+              "cost": 224
+            },
+            {
+              "threshold": 0.4,
+              "cost": 222
+            },
+            {
+              "threshold": 0.41,
+              "cost": 218
+            },
+            {
+              "threshold": 0.42,
+              "cost": 216
+            },
+            {
+              "threshold": 0.43,
+              "cost": 216
+            },
+            {
+              "threshold": 0.44,
+              "cost": 215
+            },
+            {
+              "threshold": 0.45,
+              "cost": 214
+            },
+            {
+              "threshold": 0.46,
+              "cost": 215
+            },
+            {
+              "threshold": 0.47,
+              "cost": 212
+            },
+            {
+              "threshold": 0.48,
+              "cost": 212
+            },
+            {
+              "threshold": 0.49,
+              "cost": 210
+            },
+            {
+              "threshold": 0.5,
+              "cost": 208
+            },
+            {
+              "threshold": 0.51,
+              "cost": 206
+            },
+            {
+              "threshold": 0.52,
+              "cost": 202
+            },
+            {
+              "threshold": 0.53,
+              "cost": 200
+            },
+            {
+              "threshold": 0.54,
+              "cost": 196
+            },
+            {
+              "threshold": 0.55,
+              "cost": 192
+            },
+            {
+              "threshold": 0.56,
+              "cost": 190
+            },
+            {
+              "threshold": 0.57,
+              "cost": 190
+            },
+            {
+              "threshold": 0.58,
+              "cost": 191
+            },
+            {
+              "threshold": 0.59,
+              "cost": 188
+            },
+            {
+              "threshold": 0.6,
+              "cost": 185
+            },
+            {
+              "threshold": 0.61,
+              "cost": 184
+            },
+            {
+              "threshold": 0.62,
+              "cost": 180
+            },
+            {
+              "threshold": 0.63,
+              "cost": 181
+            },
+            {
+              "threshold": 0.64,
+              "cost": 180
+            },
+            {
+              "threshold": 0.65,
+              "cost": 184
+            },
+            {
+              "threshold": 0.66,
+              "cost": 185
+            },
+            {
+              "threshold": 0.67,
+              "cost": 186
+            },
+            {
+              "threshold": 0.68,
+              "cost": 185
+            },
+            {
+              "threshold": 0.69,
+              "cost": 184
+            },
+            {
+              "threshold": 0.7,
+              "cost": 182
+            }
+          ]
+        }
+      }
+    },
+    "full_model": {
+      "formula": "cost = c_fp * FP + c_fn * FN",
+      "scan_range": [
+        0.3,
+        0.7
+      ],
+      "scan_step": 0.01,
+      "tie_break": "并列最优时取更接近 0.50 的阈值（再取更小阈值）",
+      "assumption_note": "各成本比为假设情景，仅用于观察阈值随 FP/FN 相对代价变化的敏感性，不代表真实业务成本；c_fp 为把低口碑游戏判成高口碑的代价，c_fn 为漏掉真正高口碑游戏的代价。",
+      "ratios": {
+        "1:1": {
+          "c_fp": 1.0,
+          "c_fn": 1.0,
+          "best_threshold": 0.57,
+          "min_cost": 201,
+          "cost_at_0_5": 209,
+          "cost_reduction_vs_0_5": 0.0383,
+          "best_threshold_metrics": {
+            "TP": 642,
+            "FP": 120,
+            "FN": 81,
+            "TN": 157,
+            "precision": 0.8425,
+            "recall": 0.888,
+            "f1": 0.8646,
+            "accuracy": 0.799,
+            "fp_share_of_errors": 0.597
+          },
+          "cost_curve": [
+            {
+              "threshold": 0.3,
+              "cost": 217
+            },
+            {
+              "threshold": 0.31,
+              "cost": 216
+            },
+            {
+              "threshold": 0.32,
+              "cost": 212
+            },
+            {
+              "threshold": 0.33,
+              "cost": 210
+            },
+            {
+              "threshold": 0.34,
+              "cost": 210
+            },
+            {
+              "threshold": 0.35,
+              "cost": 209
+            },
+            {
+              "threshold": 0.36,
+              "cost": 208
+            },
+            {
+              "threshold": 0.37,
+              "cost": 210
+            },
+            {
+              "threshold": 0.38,
+              "cost": 209
+            },
+            {
+              "threshold": 0.39,
+              "cost": 209
+            },
+            {
+              "threshold": 0.4,
+              "cost": 208
+            },
+            {
+              "threshold": 0.41,
+              "cost": 207
+            },
+            {
+              "threshold": 0.42,
+              "cost": 210
+            },
+            {
+              "threshold": 0.43,
+              "cost": 209
+            },
+            {
+              "threshold": 0.44,
+              "cost": 211
+            },
+            {
+              "threshold": 0.45,
+              "cost": 210
+            },
+            {
+              "threshold": 0.46,
+              "cost": 210
+            },
+            {
+              "threshold": 0.47,
+              "cost": 210
+            },
+            {
+              "threshold": 0.48,
+              "cost": 210
+            },
+            {
+              "threshold": 0.49,
+              "cost": 208
+            },
+            {
+              "threshold": 0.5,
+              "cost": 209
+            },
+            {
+              "threshold": 0.51,
+              "cost": 209
+            },
+            {
+              "threshold": 0.52,
+              "cost": 213
+            },
+            {
+              "threshold": 0.53,
+              "cost": 209
+            },
+            {
+              "threshold": 0.54,
+              "cost": 212
+            },
+            {
+              "threshold": 0.55,
+              "cost": 211
+            },
+            {
+              "threshold": 0.56,
+              "cost": 205
+            },
+            {
+              "threshold": 0.57,
+              "cost": 201
+            },
+            {
+              "threshold": 0.58,
+              "cost": 203
+            },
+            {
+              "threshold": 0.59,
+              "cost": 205
+            },
+            {
+              "threshold": 0.6,
+              "cost": 208
+            },
+            {
+              "threshold": 0.61,
+              "cost": 214
+            },
+            {
+              "threshold": 0.62,
+              "cost": 215
+            },
+            {
+              "threshold": 0.63,
+              "cost": 218
+            },
+            {
+              "threshold": 0.64,
+              "cost": 217
+            },
+            {
+              "threshold": 0.65,
+              "cost": 219
+            },
+            {
+              "threshold": 0.66,
+              "cost": 223
+            },
+            {
+              "threshold": 0.67,
+              "cost": 226
+            },
+            {
+              "threshold": 0.68,
+              "cost": 225
+            },
+            {
+              "threshold": 0.69,
+              "cost": 227
+            },
+            {
+              "threshold": 0.7,
+              "cost": 230
+            }
+          ]
+        },
+        "1:2": {
+          "c_fp": 1.0,
+          "c_fn": 2.0,
+          "best_threshold": 0.33,
+          "min_cost": 239,
+          "cost_at_0_5": 274,
+          "cost_reduction_vs_0_5": 0.1277,
+          "best_threshold_metrics": {
+            "TP": 694,
+            "FP": 181,
+            "FN": 29,
+            "TN": 96,
+            "precision": 0.7931,
+            "recall": 0.9599,
+            "f1": 0.8686,
+            "accuracy": 0.79,
+            "fp_share_of_errors": 0.8619
+          },
+          "cost_curve": [
+            {
+              "threshold": 0.3,
+              "cost": 242
+            },
+            {
+              "threshold": 0.31,
+              "cost": 241
+            },
+            {
+              "threshold": 0.32,
+              "cost": 239
+            },
+            {
+              "threshold": 0.33,
+              "cost": 239
+            },
+            {
+              "threshold": 0.34,
+              "cost": 240
+            },
+            {
+              "threshold": 0.35,
+              "cost": 240
+            },
+            {
+              "threshold": 0.36,
+              "cost": 242
+            },
+            {
+              "threshold": 0.37,
+              "cost": 247
+            },
+            {
+              "threshold": 0.38,
+              "cost": 246
+            },
+            {
+              "threshold": 0.39,
+              "cost": 248
+            },
+            {
+              "threshold": 0.4,
+              "cost": 248
+            },
+            {
+              "threshold": 0.41,
+              "cost": 249
+            },
+            {
+              "threshold": 0.42,
+              "cost": 256
+            },
+            {
+              "threshold": 0.43,
+              "cost": 258
+            },
+            {
+              "threshold": 0.44,
+              "cost": 263
+            },
+            {
+              "threshold": 0.45,
+              "cost": 264
+            },
+            {
+              "threshold": 0.46,
+              "cost": 265
+            },
+            {
+              "threshold": 0.47,
+              "cost": 269
+            },
+            {
+              "threshold": 0.48,
+              "cost": 271
+            },
+            {
+              "threshold": 0.49,
+              "cost": 271
+            },
+            {
+              "threshold": 0.5,
+              "cost": 274
+            },
+            {
+              "threshold": 0.51,
+              "cost": 275
+            },
+            {
+              "threshold": 0.52,
+              "cost": 283
+            },
+            {
+              "threshold": 0.53,
+              "cost": 282
+            },
+            {
+              "threshold": 0.54,
+              "cost": 290
+            },
+            {
+              "threshold": 0.55,
+              "cost": 291
+            },
+            {
+              "threshold": 0.56,
+              "cost": 285
+            },
+            {
+              "threshold": 0.57,
+              "cost": 282
+            },
+            {
+              "threshold": 0.58,
+              "cost": 290
+            },
+            {
+              "threshold": 0.59,
+              "cost": 295
+            },
+            {
+              "threshold": 0.6,
+              "cost": 303
+            },
+            {
+              "threshold": 0.61,
+              "cost": 317
+            },
+            {
+              "threshold": 0.62,
+              "cost": 323
+            },
+            {
+              "threshold": 0.63,
+              "cost": 330
+            },
+            {
+              "threshold": 0.64,
+              "cost": 330
+            },
+            {
+              "threshold": 0.65,
+              "cost": 334
+            },
+            {
+              "threshold": 0.66,
+              "cost": 346
+            },
+            {
+              "threshold": 0.67,
+              "cost": 356
+            },
+            {
+              "threshold": 0.68,
+              "cost": 358
+            },
+            {
+              "threshold": 0.69,
+              "cost": 365
+            },
+            {
+              "threshold": 0.7,
+              "cost": 377
+            }
+          ]
+        },
+        "1:3": {
+          "c_fp": 1.0,
+          "c_fn": 3.0,
+          "best_threshold": 0.32,
+          "min_cost": 266,
+          "cost_at_0_5": 339,
+          "cost_reduction_vs_0_5": 0.2153,
+          "best_threshold_metrics": {
+            "TP": 696,
+            "FP": 185,
+            "FN": 27,
+            "TN": 92,
+            "precision": 0.79,
+            "recall": 0.9627,
+            "f1": 0.8678,
+            "accuracy": 0.788,
+            "fp_share_of_errors": 0.8726
+          },
+          "cost_curve": [
+            {
+              "threshold": 0.3,
+              "cost": 267
+            },
+            {
+              "threshold": 0.31,
+              "cost": 266
+            },
+            {
+              "threshold": 0.32,
+              "cost": 266
+            },
+            {
+              "threshold": 0.33,
+              "cost": 268
+            },
+            {
+              "threshold": 0.34,
+              "cost": 270
+            },
+            {
+              "threshold": 0.35,
+              "cost": 271
+            },
+            {
+              "threshold": 0.36,
+              "cost": 276
+            },
+            {
+              "threshold": 0.37,
+              "cost": 284
+            },
+            {
+              "threshold": 0.38,
+              "cost": 283
+            },
+            {
+              "threshold": 0.39,
+              "cost": 287
+            },
+            {
+              "threshold": 0.4,
+              "cost": 288
+            },
+            {
+              "threshold": 0.41,
+              "cost": 291
+            },
+            {
+              "threshold": 0.42,
+              "cost": 302
+            },
+            {
+              "threshold": 0.43,
+              "cost": 307
+            },
+            {
+              "threshold": 0.44,
+              "cost": 315
+            },
+            {
+              "threshold": 0.45,
+              "cost": 318
+            },
+            {
+              "threshold": 0.46,
+              "cost": 320
+            },
+            {
+              "threshold": 0.47,
+              "cost": 328
+            },
+            {
+              "threshold": 0.48,
+              "cost": 332
+            },
+            {
+              "threshold": 0.49,
+              "cost": 334
+            },
+            {
+              "threshold": 0.5,
+              "cost": 339
+            },
+            {
+              "threshold": 0.51,
+              "cost": 341
+            },
+            {
+              "threshold": 0.52,
+              "cost": 353
+            },
+            {
+              "threshold": 0.53,
+              "cost": 355
+            },
+            {
+              "threshold": 0.54,
+              "cost": 368
+            },
+            {
+              "threshold": 0.55,
+              "cost": 371
+            },
+            {
+              "threshold": 0.56,
+              "cost": 365
+            },
+            {
+              "threshold": 0.57,
+              "cost": 363
+            },
+            {
+              "threshold": 0.58,
+              "cost": 377
+            },
+            {
+              "threshold": 0.59,
+              "cost": 385
+            },
+            {
+              "threshold": 0.6,
+              "cost": 398
+            },
+            {
+              "threshold": 0.61,
+              "cost": 420
+            },
+            {
+              "threshold": 0.62,
+              "cost": 431
+            },
+            {
+              "threshold": 0.63,
+              "cost": 442
+            },
+            {
+              "threshold": 0.64,
+              "cost": 443
+            },
+            {
+              "threshold": 0.65,
+              "cost": 449
+            },
+            {
+              "threshold": 0.66,
+              "cost": 469
+            },
+            {
+              "threshold": 0.67,
+              "cost": 486
+            },
+            {
+              "threshold": 0.68,
+              "cost": 491
+            },
+            {
+              "threshold": 0.69,
+              "cost": 503
+            },
+            {
+              "threshold": 0.7,
+              "cost": 524
+            }
+          ]
+        },
+        "1:0.5": {
+          "c_fp": 1.0,
+          "c_fn": 0.5,
+          "best_threshold": 0.7,
+          "min_cost": 156,
+          "cost_at_0_5": 176,
+          "cost_reduction_vs_0_5": 0.1133,
+          "best_threshold_metrics": {
+            "TP": 576,
+            "FP": 83,
+            "FN": 147,
+            "TN": 194,
+            "precision": 0.8741,
+            "recall": 0.7967,
+            "f1": 0.8336,
+            "accuracy": 0.77,
+            "fp_share_of_errors": 0.3609
+          },
+          "cost_curve": [
+            {
+              "threshold": 0.3,
+              "cost": 204
+            },
+            {
+              "threshold": 0.31,
+              "cost": 204
+            },
+            {
+              "threshold": 0.32,
+              "cost": 198
+            },
+            {
+              "threshold": 0.33,
+              "cost": 196
+            },
+            {
+              "threshold": 0.34,
+              "cost": 195
+            },
+            {
+              "threshold": 0.35,
+              "cost": 194
+            },
+            {
+              "threshold": 0.36,
+              "cost": 191
+            },
+            {
+              "threshold": 0.37,
+              "cost": 192
+            },
+            {
+              "threshold": 0.38,
+              "cost": 190
+            },
+            {
+              "threshold": 0.39,
+              "cost": 190
+            },
+            {
+              "threshold": 0.4,
+              "cost": 188
+            },
+            {
+              "threshold": 0.41,
+              "cost": 186
+            },
+            {
+              "threshold": 0.42,
+              "cost": 187
+            },
+            {
+              "threshold": 0.43,
+              "cost": 184
+            },
+            {
+              "threshold": 0.44,
+              "cost": 185
+            },
+            {
+              "threshold": 0.45,
+              "cost": 183
+            },
+            {
+              "threshold": 0.46,
+              "cost": 182
+            },
+            {
+              "threshold": 0.47,
+              "cost": 180
+            },
+            {
+              "threshold": 0.48,
+              "cost": 180
+            },
+            {
+              "threshold": 0.49,
+              "cost": 176
+            },
+            {
+              "threshold": 0.5,
+              "cost": 176
+            },
+            {
+              "threshold": 0.51,
+              "cost": 176
+            },
+            {
+              "threshold": 0.52,
+              "cost": 178
+            },
+            {
+              "threshold": 0.53,
+              "cost": 172
+            },
+            {
+              "threshold": 0.54,
+              "cost": 173
+            },
+            {
+              "threshold": 0.55,
+              "cost": 171
+            },
+            {
+              "threshold": 0.56,
+              "cost": 165
+            },
+            {
+              "threshold": 0.57,
+              "cost": 160
+            },
+            {
+              "threshold": 0.58,
+              "cost": 160
+            },
+            {
+              "threshold": 0.59,
+              "cost": 160
+            },
+            {
+              "threshold": 0.6,
+              "cost": 160
+            },
+            {
+              "threshold": 0.61,
+              "cost": 162
+            },
+            {
+              "threshold": 0.62,
+              "cost": 161
+            },
+            {
+              "threshold": 0.63,
+              "cost": 162
+            },
+            {
+              "threshold": 0.64,
+              "cost": 160
+            },
+            {
+              "threshold": 0.65,
+              "cost": 162
+            },
+            {
+              "threshold": 0.66,
+              "cost": 162
+            },
+            {
+              "threshold": 0.67,
+              "cost": 161
+            },
+            {
+              "threshold": 0.68,
+              "cost": 158
+            },
+            {
+              "threshold": 0.69,
+              "cost": 158
+            },
+            {
+              "threshold": 0.7,
+              "cost": 156
+            }
+          ]
+        }
+      }
+    }
+  },
+  "group_analysis": {
+    "pre_release": {
+      "by_price_band": {
+        "免费": {
+          "n": 65,
+          "positive_rate": 0.3846,
+          "best_f1_threshold": 0.56,
+          "best_f1": 0.8,
+          "f1_gain_vs_0_5": 0.0667,
+          "metrics_at_best": {
+            "TP": 22,
+            "FP": 8,
+            "FN": 3,
+            "TN": 32,
+            "precision": 0.7333,
+            "recall": 0.88,
+            "f1": 0.8,
+            "accuracy": 0.8308,
+            "fp_share_of_errors": 0.7273
+          },
+          "metrics_at_0_5": {
+            "TP": 22,
+            "FP": 13,
+            "FN": 3,
+            "TN": 27,
+            "precision": 0.6286,
+            "recall": 0.88,
+            "f1": 0.7333,
+            "accuracy": 0.7538,
+            "fp_share_of_errors": 0.8125
+          }
+        },
+        "<5": {
+          "n": 165,
+          "positive_rate": 0.8121,
+          "best_f1_threshold": 0.35,
+          "best_f1": 0.9014,
+          "f1_gain_vs_0_5": 0.0165,
+          "metrics_at_best": {
+            "TP": 128,
+            "FP": 22,
+            "FN": 6,
+            "TN": 9,
+            "precision": 0.8533,
+            "recall": 0.9552,
+            "f1": 0.9014,
+            "accuracy": 0.8303,
+            "fp_share_of_errors": 0.7857
+          },
+          "metrics_at_0_5": {
+            "TP": 123,
+            "FP": 21,
+            "FN": 11,
+            "TN": 10,
+            "precision": 0.8542,
+            "recall": 0.9179,
+            "f1": 0.8849,
+            "accuracy": 0.8061,
+            "fp_share_of_errors": 0.6562
+          }
+        },
+        "5-10": {
+          "n": 236,
+          "positive_rate": 0.8093,
+          "best_f1_threshold": 0.42,
+          "best_f1": 0.9254,
+          "f1_gain_vs_0_5": 0.0145,
+          "metrics_at_best": {
+            "TP": 186,
+            "FP": 25,
+            "FN": 5,
+            "TN": 20,
+            "precision": 0.8815,
+            "recall": 0.9738,
+            "f1": 0.9254,
+            "accuracy": 0.8729,
+            "fp_share_of_errors": 0.8333
+          },
+          "metrics_at_0_5": {
+            "TP": 179,
+            "FP": 23,
+            "FN": 12,
+            "TN": 22,
+            "precision": 0.8861,
+            "recall": 0.9372,
+            "f1": 0.9109,
+            "accuracy": 0.8517,
+            "fp_share_of_errors": 0.6571
+          }
+        },
+        "10-20": {
+          "n": 344,
+          "positive_rate": 0.7093,
+          "best_f1_threshold": 0.55,
+          "best_f1": 0.8478,
+          "f1_gain_vs_0_5": 0.0088,
+          "metrics_at_best": {
+            "TP": 220,
+            "FP": 55,
+            "FN": 24,
+            "TN": 45,
+            "precision": 0.8,
+            "recall": 0.9016,
+            "f1": 0.8478,
+            "accuracy": 0.7703,
+            "fp_share_of_errors": 0.6962
+          },
+          "metrics_at_0_5": {
+            "TP": 224,
+            "FP": 66,
+            "FN": 20,
+            "TN": 34,
+            "precision": 0.7724,
+            "recall": 0.918,
+            "f1": 0.839,
+            "accuracy": 0.75,
+            "fp_share_of_errors": 0.7674
+          }
+        },
+        "20+": {
+          "n": 203,
+          "positive_rate": 0.5764,
+          "best_f1_threshold": 0.35,
+          "best_f1": 0.756,
+          "f1_gain_vs_0_5": 0.0267,
+          "metrics_at_best": {
+            "TP": 110,
+            "FP": 64,
+            "FN": 7,
+            "TN": 22,
+            "precision": 0.6322,
+            "recall": 0.9402,
+            "f1": 0.756,
+            "accuracy": 0.6502,
+            "fp_share_of_errors": 0.9014
+          },
+          "metrics_at_0_5": {
+            "TP": 97,
+            "FP": 52,
+            "FN": 20,
+            "TN": 34,
+            "precision": 0.651,
+            "recall": 0.8291,
+            "f1": 0.7293,
+            "accuracy": 0.6453,
+            "fp_share_of_errors": 0.7222
+          }
+        }
+      },
+      "by_year_group": {
+        "2024-2025": {
+          "n": 612,
+          "positive_rate": 0.6977,
+          "best_f1_threshold": 0.35,
+          "best_f1": 0.853,
+          "f1_gain_vs_0_5": 0.0125,
+          "metrics_at_best": {
+            "TP": 415,
+            "FP": 131,
+            "FN": 12,
+            "TN": 54,
+            "precision": 0.7601,
+            "recall": 0.9719,
+            "f1": 0.853,
+            "accuracy": 0.7663,
+            "fp_share_of_errors": 0.9161
+          },
+          "metrics_at_0_5": {
+            "TP": 390,
+            "FP": 111,
+            "FN": 37,
+            "TN": 74,
+            "precision": 0.7784,
+            "recall": 0.9133,
+            "f1": 0.8405,
+            "accuracy": 0.7582,
+            "fp_share_of_errors": 0.75
+          }
+        },
+        "其他年份": {
+          "n": 401,
+          "positive_rate": 0.7082,
+          "best_f1_threshold": 0.55,
+          "best_f1": 0.8567,
+          "f1_gain_vs_0_5": 0.0109,
+          "metrics_at_best": {
+            "TP": 251,
+            "FP": 51,
+            "FN": 33,
+            "TN": 66,
+            "precision": 0.8311,
+            "recall": 0.8838,
+            "f1": 0.8567,
+            "accuracy": 0.7905,
+            "fp_share_of_errors": 0.6071
+          },
+          "metrics_at_0_5": {
+            "TP": 255,
+            "FP": 64,
+            "FN": 29,
+            "TN": 53,
+            "precision": 0.7994,
+            "recall": 0.8979,
+            "f1": 0.8458,
+            "accuracy": 0.7681,
+            "fp_share_of_errors": 0.6882
+          }
+        }
+      },
+      "note": "价格带口径同 eval_model_errors.py：免费 price==0；<5 为 0<price<5；5-10 为 5<=price<10；10-20 为 10<=price<20；20+ 为 price>=20。年份分组按 games.release_year：2024–2025 为“新游”，其余（发售前 split 为 2023/2026，全特征 split 为其他年份）归入“其他年份”。每组在 0.30–0.70（步长 0.01）上取 F1 最优阈值。"
+    },
+    "full_model": {
+      "by_price_band": {
+        "免费": {
+          "n": 153,
+          "positive_rate": 0.634,
+          "best_f1_threshold": 0.35,
+          "best_f1": 0.8657,
+          "f1_gain_vs_0_5": 0.0422,
+          "metrics_at_best": {
+            "TP": 87,
+            "FP": 17,
+            "FN": 10,
+            "TN": 39,
+            "precision": 0.8365,
+            "recall": 0.8969,
+            "f1": 0.8657,
+            "accuracy": 0.8235,
+            "fp_share_of_errors": 0.6296
+          },
+          "metrics_at_0_5": {
+            "TP": 77,
+            "FP": 13,
+            "FN": 20,
+            "TN": 43,
+            "precision": 0.8556,
+            "recall": 0.7938,
+            "f1": 0.8235,
+            "accuracy": 0.7843,
+            "fp_share_of_errors": 0.3939
+          }
+        },
+        "<5": {
+          "n": 350,
+          "positive_rate": 0.7543,
+          "best_f1_threshold": 0.33,
+          "best_f1": 0.8714,
+          "f1_gain_vs_0_5": 0.0026,
+          "metrics_at_best": {
+            "TP": 254,
+            "FP": 65,
+            "FN": 10,
+            "TN": 21,
+            "precision": 0.7962,
+            "recall": 0.9621,
+            "f1": 0.8714,
+            "accuracy": 0.7857,
+            "fp_share_of_errors": 0.8667
+          },
+          "metrics_at_0_5": {
+            "TP": 245,
+            "FP": 55,
+            "FN": 19,
+            "TN": 31,
+            "precision": 0.8167,
+            "recall": 0.928,
+            "f1": 0.8688,
+            "accuracy": 0.7886,
+            "fp_share_of_errors": 0.7432
+          }
+        },
+        "5-10": {
+          "n": 216,
+          "positive_rate": 0.7824,
+          "best_f1_threshold": 0.58,
+          "best_f1": 0.9148,
+          "f1_gain_vs_0_5": 0.0092,
+          "metrics_at_best": {
+            "TP": 161,
+            "FP": 22,
+            "FN": 8,
+            "TN": 25,
+            "precision": 0.8798,
+            "recall": 0.9527,
+            "f1": 0.9148,
+            "accuracy": 0.8611,
+            "fp_share_of_errors": 0.7333
+          },
+          "metrics_at_0_5": {
+            "TP": 163,
+            "FP": 28,
+            "FN": 6,
+            "TN": 19,
+            "precision": 0.8534,
+            "recall": 0.9645,
+            "f1": 0.9056,
+            "accuracy": 0.8426,
+            "fp_share_of_errors": 0.8235
+          }
+        },
+        "10-20": {
+          "n": 198,
+          "positive_rate": 0.702,
+          "best_f1_threshold": 0.62,
+          "best_f1": 0.8671,
+          "f1_gain_vs_0_5": 0.0184,
+          "metrics_at_best": {
+            "TP": 124,
+            "FP": 23,
+            "FN": 15,
+            "TN": 36,
+            "precision": 0.8435,
+            "recall": 0.8921,
+            "f1": 0.8671,
+            "accuracy": 0.8081,
+            "fp_share_of_errors": 0.6053
+          },
+          "metrics_at_0_5": {
+            "TP": 129,
+            "FP": 36,
+            "FN": 10,
+            "TN": 23,
+            "precision": 0.7818,
+            "recall": 0.9281,
+            "f1": 0.8487,
+            "accuracy": 0.7677,
+            "fp_share_of_errors": 0.7826
+          }
+        },
+        "20+": {
+          "n": 83,
+          "positive_rate": 0.6506,
+          "best_f1_threshold": 0.4,
+          "best_f1": 0.8276,
+          "f1_gain_vs_0_5": 0.0276,
+          "metrics_at_best": {
+            "TP": 48,
+            "FP": 14,
+            "FN": 6,
+            "TN": 15,
+            "precision": 0.7742,
+            "recall": 0.8889,
+            "f1": 0.8276,
+            "accuracy": 0.759,
+            "fp_share_of_errors": 0.7
+          },
+          "metrics_at_0_5": {
+            "TP": 44,
+            "FP": 12,
+            "FN": 10,
+            "TN": 17,
+            "precision": 0.7857,
+            "recall": 0.8148,
+            "f1": 0.8,
+            "accuracy": 0.7349,
+            "fp_share_of_errors": 0.5455
+          }
+        }
+      },
+      "by_year_group": {
+        "2024-2025": {
+          "n": 130,
+          "positive_rate": 0.7,
+          "best_f1_threshold": 0.43,
+          "best_f1": 0.8543,
+          "f1_gain_vs_0_5": 0.0149,
+          "metrics_at_best": {
+            "TP": 85,
+            "FP": 23,
+            "FN": 6,
+            "TN": 16,
+            "precision": 0.787,
+            "recall": 0.9341,
+            "f1": 0.8543,
+            "accuracy": 0.7769,
+            "fp_share_of_errors": 0.7931
+          },
+          "metrics_at_0_5": {
+            "TP": 81,
+            "FP": 21,
+            "FN": 10,
+            "TN": 18,
+            "precision": 0.7941,
+            "recall": 0.8901,
+            "f1": 0.8394,
+            "accuracy": 0.7615,
+            "fp_share_of_errors": 0.6774
+          }
+        },
+        "其他年份": {
+          "n": 870,
+          "positive_rate": 0.7264,
+          "best_f1_threshold": 0.33,
+          "best_f1": 0.8728,
+          "f1_gain_vs_0_5": 0.0064,
+          "metrics_at_best": {
+            "TP": 607,
+            "FP": 152,
+            "FN": 25,
+            "TN": 86,
+            "precision": 0.7997,
+            "recall": 0.9604,
+            "f1": 0.8728,
+            "accuracy": 0.7966,
+            "fp_share_of_errors": 0.8588
+          },
+          "metrics_at_0_5": {
+            "TP": 577,
+            "FP": 123,
+            "FN": 55,
+            "TN": 115,
+            "precision": 0.8243,
+            "recall": 0.913,
+            "f1": 0.8664,
+            "accuracy": 0.7954,
+            "fp_share_of_errors": 0.691
+          }
+        }
+      },
+      "note": "价格带口径同 eval_model_errors.py：免费 price==0；<5 为 0<price<5；5-10 为 5<=price<10；10-20 为 10<=price<20；20+ 为 price>=20。年份分组按 games.release_year：2024–2025 为“新游”，其余（发售前 split 为 2023/2026，全特征 split 为其他年份）归入“其他年份”。每组在 0.30–0.70（步长 0.01）上取 F1 最优阈值。"
+    }
+  },
+  "conclusion": {
+    "pre_release": {
+      "f1_best_threshold": 0.4,
+      "f1_best": 0.8474,
+      "f1_at_0_5": 0.8426,
+      "is_0_5_f1_optimal": false,
+      "delta_vs_0_5": {
+        "f1_delta": 0.0048,
+        "precision_delta": -0.0186,
+        "recall_delta": 0.0379,
+        "accuracy_delta": -0.001
+      },
+      "cost_optimal_thresholds": {
+        "1:1": 0.56,
+        "1:2": 0.34,
+        "1:3": 0.3,
+        "1:0.5": 0.64
+      },
+      "summary": "发售前模型时间外 split：F1 最优阈值 0.40，F1=0.8474（0.50 时 F1=0.8426，变化 +0.0048；Precision 0.7866→0.768，Recall 0.9072→0.9451）。0.50 并非 F1 最优。成本比最优阈值：1:1→0.56（成本 233 vs 0.5 时 241），1:2→0.34（成本 274 vs 0.5 时 307），1:3→0.30（成本 301 vs 0.5 时 373），1:0.5→0.64（成本 180 vs 0.5 时 208）。"
+    },
+    "full_model": {
+      "f1_best_threshold": 0.35,
+      "f1_best": 0.8688,
+      "f1_at_0_5": 0.863,
+      "is_0_5_f1_optimal": false,
+      "delta_vs_0_5": {
+        "f1_delta": 0.0058,
+        "precision_delta": -0.025,
+        "recall_delta": 0.047,
+        "accuracy_delta": 0.0
+      },
+      "cost_optimal_thresholds": {
+        "1:1": 0.57,
+        "1:2": 0.33,
+        "1:3": 0.32,
+        "1:0.5": 0.7
+      },
+      "summary": "全特征模型 holdout：F1 最优阈值 0.35，F1=0.8688（0.50 时 F1=0.863，变化 +0.0058；Precision 0.8204→0.7954，Recall 0.9101→0.9571）。0.50 并非 F1 最优。成本比最优阈值：1:1→0.57（成本 201 vs 0.5 时 209），1:2→0.33（成本 239 vs 0.5 时 274），1:3→0.32（成本 266 vs 0.5 时 339），1:0.5→0.70（成本 156 vs 0.5 时 176）。"
+    },
+    "group_findings": {
+      "pre_release_price": {
+        "免费": {
+          "n": 65,
+          "best_f1_threshold": 0.56,
+          "best_f1": 0.8,
+          "f1_gain_vs_0_5": 0.0667
+        },
+        "<5": {
+          "n": 165,
+          "best_f1_threshold": 0.35,
+          "best_f1": 0.9014,
+          "f1_gain_vs_0_5": 0.0165
+        },
+        "5-10": {
+          "n": 236,
+          "best_f1_threshold": 0.42,
+          "best_f1": 0.9254,
+          "f1_gain_vs_0_5": 0.0145
+        },
+        "10-20": {
+          "n": 344,
+          "best_f1_threshold": 0.55,
+          "best_f1": 0.8478,
+          "f1_gain_vs_0_5": 0.0088
+        },
+        "20+": {
+          "n": 203,
+          "best_f1_threshold": 0.35,
+          "best_f1": 0.756,
+          "f1_gain_vs_0_5": 0.0267
+        }
+      },
+      "pre_release_year": {
+        "2024-2025": {
+          "n": 612,
+          "best_f1_threshold": 0.35,
+          "best_f1": 0.853,
+          "f1_gain_vs_0_5": 0.0125
+        },
+        "其他年份": {
+          "n": 401,
+          "best_f1_threshold": 0.55,
+          "best_f1": 0.8567,
+          "f1_gain_vs_0_5": 0.0109
+        }
+      },
+      "full_model_price": {
+        "免费": {
+          "n": 153,
+          "best_f1_threshold": 0.35,
+          "best_f1": 0.8657,
+          "f1_gain_vs_0_5": 0.0422
+        },
+        "<5": {
+          "n": 350,
+          "best_f1_threshold": 0.33,
+          "best_f1": 0.8714,
+          "f1_gain_vs_0_5": 0.0026
+        },
+        "5-10": {
+          "n": 216,
+          "best_f1_threshold": 0.58,
+          "best_f1": 0.9148,
+          "f1_gain_vs_0_5": 0.0092
+        },
+        "10-20": {
+          "n": 198,
+          "best_f1_threshold": 0.62,
+          "best_f1": 0.8671,
+          "f1_gain_vs_0_5": 0.0184
+        },
+        "20+": {
+          "n": 83,
+          "best_f1_threshold": 0.4,
+          "best_f1": 0.8276,
+          "f1_gain_vs_0_5": 0.0276
+        }
+      },
+      "full_model_year": {
+        "2024-2025": {
+          "n": 130,
+          "best_f1_threshold": 0.43,
+          "best_f1": 0.8543,
+          "f1_gain_vs_0_5": 0.0149
+        },
+        "其他年份": {
+          "n": 870,
+          "best_f1_threshold": 0.33,
+          "best_f1": 0.8728,
+          "f1_gain_vs_0_5": 0.0064
+        }
+      },
+      "note": "分组最优阈值是在测试集上按 F1 直接挑选，存在样本内乐观偏差；样本 n<30 的组已标注仅供参考，不宜据此单独设阈值。"
+    },
+    "production_recommendation": {
+      "change_threshold_now": false,
+      "reason": "两个 split 的 F1 最优阈值与 0.50 差距很小，且阈值是在测试集上扫描得到、未经训练集/CV 内独立选择与验证；成本比最优阈值随假设成本比变化较大，缺乏真实业务成本依据。建议保持生产 API 的 0.5 硬分类阈值不变，仅在文档中提示“概率可调阈值、可按业务成本在验证集内重新选择”。",
+      "if_changed_impact": "当前 src/model/predict.py 中 predict_positive_rate / predict_pre_release 均固定 predicted_class = 1 if proba >= 0.5；若未来调整阈值，需在模型 bundle 或配置中引入可调阈值并同步 label 输出、API 文档、模型评估文档中的 F1/Accuracy/混淆矩阵（现均按 0.5 口径）。"
+    },
+    "scope_note": "本实验只读 data/steam.db，未修改生产特征、模型、阈值、API 或数据库；所有数字来自 scripts/exp_model_threshold.py 的真实运行输出。"
+  }
+}

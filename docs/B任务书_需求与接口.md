@@ -19,7 +19,7 @@
 | 自动化测试 **202 条** | `tests/` | `python -m pytest tests -q` → **202 passed**（含真实 uvicorn e2e，约 40–50 秒） |
 | 模型与指标 | `data/processed/model_positive_rate.joblib`、`model_pre_release.joblib`、`model_metrics.json`、`model_calibration.json` | 全特征 76 维：CV AUC 0.8137 / 留出 AUC 0.8247；发售前 90 维：CV AUC 0.8048 / 时间外 AUC 0.7882；概率校准（Brier/ECE/可靠性分箱）见 `model_calibration.json` 与 `docs/模型评估.md` §7 |
 | 市场/推荐评估产物 | `data/processed/market_v3.json`、`recommend_eval_v3.json`、`market_extra.json`、`recommend_eval.json` | 数据包内 `processed` 共 13 个运行产物（仓库 `data/processed/` 现有 19 JSON + 2 joblib，其中 6 个 `exp_*.json` 与 `api_bench.json`、`model_error_analysis.json` 不打包）；`market_v3.json` 为 `/api/analytics/ai` 的静态同源数据 |
-| 数据包 | 工作区根目录 `B数据包_steam数据与模型_v3.zip` | **以 `_v3` 为准**；旧包已改名 `过时勿用_B数据包_steam数据与模型_v2.zip`、`过时勿用_B数据包_steam数据与模型_初版.zip`，不要再用；解压到仓库根覆盖 `data/` |
+| 数据 | **已在 Git 仓库内**（v1.2，2026-12-24 起）：`data/steam.db` + `data/processed/` | 直接 `git pull` 即得，**不需要再解压数据包**；`data/raw/` 原始抓取数据仍在仓库外（可用采集脚本重生成）；历史包 `B数据包_steam数据与模型_v3.zip` 仅作离线备份 |
 | 文档包 | `docs/API文档.md`（v3.5）、`docs/模型评估.md`（含 §7 概率校准、§11–§15 实验、错误分析与回归/三档对照）、`docs/推荐评估.md`、`docs/评论数据质量.md`、`docs/实时性对比.md`、`docs/需求底稿.md`(v1.3)、`docs/接口契约.md`（v3.5）、`docs/B交接_评论与接口.md`、`docs/B联动清单_1224.md` | 已完成（接口实现以 `src/api/main.py` 为准） |
 | 新增脚本（A 侧，B 不需要跑，供查阅） | `scripts/analyze_market_v3.py`、`scripts/bench_market.py`、`scripts/eval_model_calibration.py`、`scripts/eval_recommend_quality.py` | 已跑通，产物见 `data/processed/` |
 
@@ -261,7 +261,7 @@ PUT /api/health → 405 {"code":405,"message":"方法不允许：PUT /api/health
 - **分支**：从最新 `main` 切 `b/前端看板`、`b/测试部署` 等；一个分支一件事；完成后提 PR 或告知 A 合并，**不要直接推 main**。
 - **只写这些路径**：`frontend/`（新建，放 Vue3 项目）、`deploy/`（Docker 相关）、`tests/e2e/`（或 `frontend/tests/`）、`docs/PPT/` 或 `ppt/`（PPT 产出）、以及你新增的 `scripts/` 评论分析改进（如需改 `scripts/analyze_reviews_baseline.py` 请先和 A 说一声，避免冲突）。
 - **不要动**：`src/`、`data/`、`scripts/` 下 A 的采集/ETL/质量脚本、`docs/` 下 A 的文档、`requirements.txt` 根依赖（如需新依赖，放到 `frontend/package.json` 或 `deploy/` 内）。
-- **数据不入库**：`data/` 已在 `.gitignore`；`data/steam.db` 与 `model_positive_rate.joblib` 在本地/挂载使用，不要提交。
+- **数据入库（v1.2 起）**：`data/steam.db` 与 `data/processed/` 已随仓库分发，`git pull` 即可；`data/raw/` 仍忽略。B 不要改/删 `data/` 下已跟踪文件（模型与数据由 A 维护），需要重跑脚本请在分支上并单独说明。
 - **提交信息**：`feat(b): ...` / `test(b): ...` / `docs(b): ...`，一次提交只做一件事。
 - **遇到接口字段不够用**：先告诉 A，不要自己改 `src/api/main.py`（接口已冻结，变更需走 `docs/接口契约.md` 变更记录）。
 

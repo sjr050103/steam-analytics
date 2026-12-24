@@ -1,0 +1,312 @@
+{
+  "model": "lightgbm",
+  "n_samples": 5000,
+  "n_features": 76,
+  "positive_ratio": 0.7228,
+  "cv": {
+    "folds": 5,
+    "auc_mean": 0.8137,
+    "auc_std": 0.0215,
+    "f1_mean": 0.8639,
+    "f1_std": 0.0153,
+    "accuracy_mean": 0.7938
+  },
+  "holdout": {
+    "auc": 0.8247,
+    "f1": 0.863,
+    "accuracy": 0.791
+  },
+  "feature_importance": [
+    {
+      "feature": "average_forever",
+      "importance": 0.4371
+    },
+    {
+      "feature": "ccu_log",
+      "importance": 0.1046
+    },
+    {
+      "feature": "median_forever",
+      "importance": 0.0994
+    },
+    {
+      "feature": "name_length",
+      "importance": 0.0737
+    },
+    {
+      "feature": "release_year",
+      "importance": 0.0682
+    },
+    {
+      "feature": "price",
+      "importance": 0.0635
+    },
+    {
+      "feature": "initial_price",
+      "importance": 0.0481
+    },
+    {
+      "feature": "owners_mid_log",
+      "importance": 0.0324
+    },
+    {
+      "feature": "genre_Indie",
+      "importance": 0.014
+    },
+    {
+      "feature": "tag_Open_World",
+      "importance": 0.0111
+    },
+    {
+      "feature": "tag_Great_Soundtrack",
+      "importance": 0.0103
+    },
+    {
+      "feature": "tag_Multiplayer",
+      "importance": 0.0098
+    },
+    {
+      "feature": "tag_Indie",
+      "importance": 0.0095
+    },
+    {
+      "feature": "discount",
+      "importance": 0.0093
+    },
+    {
+      "feature": "tag_Funny",
+      "importance": 0.009
+    }
+  ],
+  "pre_release": {
+    "n_samples": 5000,
+    "n_features": 90,
+    "positive_ratio": 0.7228,
+    "cv": {
+      "folds": 5,
+      "auc_mean": 0.8048,
+      "auc_std": 0.0178,
+      "f1_mean": 0.8619,
+      "f1_std": 0.0085,
+      "accuracy_mean": 0.7884
+    },
+    "temporal_2023": {
+      "train_n": 3987,
+      "test_n": 1013,
+      "auc": 0.7882,
+      "f1": 0.8426,
+      "accuracy": 0.7621
+    },
+    "rolling": [
+      {
+        "test_year": 2022,
+        "train_n": 3609,
+        "test_n": 378,
+        "auc": 0.7723,
+        "f1": 0.8605,
+        "accuracy": 0.7804
+      },
+      {
+        "test_year": 2023,
+        "train_n": 3987,
+        "test_n": 387,
+        "auc": 0.8111,
+        "f1": 0.8468,
+        "accuracy": 0.77
+      },
+      {
+        "test_year": 2024,
+        "train_n": 4374,
+        "test_n": 418,
+        "auc": 0.7969,
+        "f1": 0.8599,
+        "accuracy": 0.7895
+      },
+      {
+        "test_year": 2025,
+        "train_n": 4792,
+        "test_n": 194,
+        "auc": 0.7381,
+        "f1": 0.8,
+        "accuracy": 0.7062
+      }
+    ],
+    "model_comparison": {
+      "logistic_regression": {
+        "auc_mean": 0.7757,
+        "auc_std": 0.0217,
+        "f1_mean": 0.8494,
+        "f1_std": 0.0077,
+        "accuracy_mean": 0.7662
+      },
+      "random_forest": {
+        "auc_mean": 0.8009,
+        "auc_std": 0.0185,
+        "f1_mean": 0.8661,
+        "f1_std": 0.0074,
+        "accuracy_mean": 0.7882
+      },
+      "lightgbm": {
+        "auc_mean": 0.8048,
+        "auc_std": 0.0178,
+        "f1_mean": 0.8619,
+        "f1_std": 0.0085,
+        "accuracy_mean": 0.7884
+      }
+    },
+    "feature_importance": [
+      {
+        "feature": "developer_prior_positive_rate",
+        "importance": 0.4571
+      },
+      {
+        "feature": "achievements",
+        "importance": 0.0817
+      },
+      {
+        "feature": "languages_count",
+        "importance": 0.0678
+      },
+      {
+        "feature": "name_length",
+        "importance": 0.0651
+      },
+      {
+        "feature": "price",
+        "importance": 0.0607
+      },
+      {
+        "feature": "categories_count",
+        "importance": 0.0557
+      },
+      {
+        "feature": "initial_price",
+        "importance": 0.0553
+      },
+      {
+        "feature": "release_year",
+        "importance": 0.0546
+      },
+      {
+        "feature": "developer_history_count",
+        "importance": 0.0222
+      },
+      {
+        "feature": "name_words",
+        "importance": 0.0221
+      },
+      {
+        "feature": "platforms_count",
+        "importance": 0.0157
+      },
+      {
+        "feature": "category_Steam_Cloud",
+        "importance": 0.0115
+      },
+      {
+        "feature": "tag_Great_Soundtrack",
+        "importance": 0.0107
+      },
+      {
+        "feature": "tag_Story_Rich",
+        "importance": 0.0103
+      },
+      {
+        "feature": "genre_Indie",
+        "importance": 0.0095
+      }
+    ],
+    "feature_names": [
+      "price",
+      "initial_price",
+      "is_free",
+      "release_year",
+      "name_length",
+      "name_words",
+      "achievements",
+      "platforms_count",
+      "categories_count",
+      "languages_count",
+      "required_age",
+      "developer_prior_positive_rate",
+      "developer_history_count",
+      "genre_Indie",
+      "genre_Action",
+      "genre_Adventure",
+      "genre_RPG",
+      "genre_Simulation",
+      "genre_Strategy",
+      "genre_Casual",
+      "genre_Free_To_Play",
+      "genre_Massively_Multiplayer",
+      "genre_Early_Access",
+      "genre_Sports",
+      "genre_Racing",
+      "genre_Utilities",
+      "genre_Design_Illustration",
+      "genre_Animation_Modeling",
+      "tag_Singleplayer",
+      "tag_Action",
+      "tag_Adventure",
+      "tag_Multiplayer",
+      "tag_Indie",
+      "tag_Atmospheric",
+      "tag_Story_Rich",
+      "tag_RPG",
+      "tag_Simulation",
+      "tag_Strategy",
+      "tag_Open_World",
+      "tag_Casual",
+      "tag_Co_op",
+      "tag_Great_Soundtrack",
+      "tag_2D",
+      "tag_First_Person",
+      "tag_Funny",
+      "tag_Exploration",
+      "tag_Shooter",
+      "tag_Third_Person",
+      "tag_Fantasy",
+      "tag_Sandbox",
+      "tag_Horror",
+      "tag_Puzzle",
+      "tag_Online_Co_Op",
+      "tag_Sci_fi",
+      "tag_Survival",
+      "tag_Difficult",
+      "tag_FPS",
+      "tag_3D",
+      "tag_Anime",
+      "tag_Cute",
+      "tag_Female_Protagonist",
+      "tag_Gore",
+      "tag_Pixel_Graphics",
+      "tag_Violent",
+      "tag_Comedy",
+      "tag_Psychological_Horror",
+      "tag_PvP",
+      "tag_Free_to_Play",
+      "tag_Early_Access",
+      "tag_Character_Customization",
+      "tag_Controller",
+      "tag_Colorful",
+      "tag_Realistic",
+      "tag_Action_Adventure",
+      "tag_Building",
+      "tag_Family_Friendly",
+      "tag_Tactical",
+      "tag_Choices_Matter",
+      "category_Single_player",
+      "category_Family_Sharing",
+      "category_Steam_Achievements",
+      "category_Steam_Cloud",
+      "category_Steam_Trading_Cards",
+      "category_Full_controller_support",
+      "category_Multi_player",
+      "category_Co_op",
+      "category_PvP",
+      "category_Online_PvP",
+      "category_Online_Co_op",
+      "category_Partial_Controller_Support"
+    ]
+  }
+}

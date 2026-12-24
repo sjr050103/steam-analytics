@@ -1,0 +1,1835 @@
+{
+  "meta": {
+    "script": "scripts/exp_model_regression_robust.py",
+    "generated_at": "2026-12-24 12:00:22",
+    "seeds": [
+      42,
+      7,
+      2024,
+      123,
+      2025
+    ],
+    "n_seeds": 5,
+    "lgb_params_classifier": {
+      "objective": "binary",
+      "n_estimators": 500,
+      "learning_rate": 0.03,
+      "num_leaves": 31,
+      "max_depth": -1,
+      "min_child_samples": 20,
+      "subsample": 0.8,
+      "subsample_freq": 1,
+      "colsample_bytree": 0.8,
+      "reg_lambda": 1.0,
+      "random_state": 42,
+      "n_jobs": -1,
+      "verbose": -1
+    },
+    "lgb_params_regressor": {
+      "n_estimators": 500,
+      "learning_rate": 0.03,
+      "num_leaves": 31,
+      "max_depth": -1,
+      "min_child_samples": 20,
+      "subsample": 0.8,
+      "subsample_freq": 1,
+      "colsample_bytree": 0.8,
+      "reg_lambda": 1.0,
+      "random_state": 42,
+      "n_jobs": -1,
+      "verbose": -1,
+      "objective": "regression"
+    },
+    "lgb_params_multiclass": {
+      "objective": "multiclass",
+      "n_estimators": 500,
+      "learning_rate": 0.03,
+      "num_leaves": 31,
+      "max_depth": -1,
+      "min_child_samples": 20,
+      "subsample": 0.8,
+      "subsample_freq": 1,
+      "colsample_bytree": 0.8,
+      "reg_lambda": 1.0,
+      "random_state": 42,
+      "n_jobs": -1,
+      "verbose": -1,
+      "num_class": 3
+    },
+    "model_random_state": "each model uses random_state=seed (overrides LGB_PARAMS.random_state=42)",
+    "test_size": 0.2,
+    "baseline_threshold": 0.5,
+    "rate_threshold": 0.8,
+    "positive_definition": "y = 1 if positive_rate >= 0.8 else 0",
+    "regression_target": "positive_rate (continuous, from games.positive_rate, read-only)",
+    "three_class_A": "low: r<0.70; mid: 0.70<=r<0.85; high: r>=0.85",
+    "three_class_B": "low: r<0.70; mid: 0.70<=r<0.80; high: r>=0.80",
+    "full_model_split": "per seed: 80/20 stratified holdout, random_state=seed, stratify=y",
+    "pre_release_split": "fixed: release_year<=2022 train (3987) / >=2023 test (1013), only model seed varies",
+    "metric_note": "浮点 round 4 位；Δ = 方案 − 基线（同种子同 split）；回归 pred>=0.8 判正类的 F1/Acc/P/R 对比基线阈值 0.5；回归排序 AUC = 以预测好评率为打分对二分类标签 y 的 ROC-AUC；delta_mae = 回归 MAE − 基线概率(proba)相对 positive_rate 的 MAE（负值=回归更优）；三档 high-only = argmax 为 high 档判正类；三档 A 的 high 档为 >=0.85，与二分类正类(>=0.8)定义不完全一致，仅作对照；三档 B 的 high 档即 >=0.8，可直接对比；summary.std 为总体标准差 ddof=0。",
+    "reproducibility_seed42_vs_single_seed_json": {
+      "full_model": {
+        "actual": {
+          "baseline_f1": 0.863,
+          "baseline_acc": 0.791,
+          "baseline_auc": 0.8247,
+          "regression_mae": 0.0677,
+          "regression_rmse": 0.096,
+          "regression_spearman": 0.6301,
+          "regression_pred08_f1": 0.8548,
+          "regression_auc": 0.8316,
+          "three_A_acc": 0.667,
+          "three_A_macro_f1": 0.5561,
+          "three_B_high_only_f1": 0.8687,
+          "three_B_macro_f1": 0.5115
+        },
+        "mismatches": [],
+        "all_match": true
+      },
+      "pre_release": {
+        "actual": {
+          "baseline_f1": 0.8426,
+          "baseline_acc": 0.7621,
+          "baseline_auc": 0.7882,
+          "regression_mae": 0.0817,
+          "regression_rmse": 0.1127,
+          "regression_spearman": 0.5624,
+          "regression_pred08_f1": 0.8411,
+          "regression_auc": 0.7916,
+          "three_A_acc": 0.6269,
+          "three_A_macro_f1": 0.4645,
+          "three_B_high_only_f1": 0.8453,
+          "three_B_macro_f1": 0.4351
+        },
+        "mismatches": [],
+        "all_match": true
+      },
+      "reference_found": true
+    },
+    "elapsed_seconds": 109.22
+  },
+  "per_split": {
+    "full_model": {
+      "per_seed": [
+        {
+          "seed": 42,
+          "baseline": {
+            "n": 1000,
+            "positive_rate": 0.723,
+            "auc": 0.8247,
+            "brier": 0.1437,
+            "mae_vs_rate": 0.1656,
+            "rmse_vs_rate": 0.2441,
+            "TP": 658,
+            "FP": 144,
+            "FN": 65,
+            "TN": 133,
+            "precision": 0.8204,
+            "recall": 0.9101,
+            "f1": 0.863,
+            "accuracy": 0.791
+          },
+          "regression": {
+            "mae": 0.0677,
+            "rmse": 0.096,
+            "pearson": 0.617,
+            "spearman": 0.6301,
+            "mean_pred": 0.8429,
+            "min_pred": 0.5468,
+            "max_pred": 0.997,
+            "n_out_of_0_1": 0,
+            "mae_clipped": 0.0677,
+            "rmse_clipped": 0.096,
+            "auc_sort": 0.8316,
+            "brier_clipped": 0.1833,
+            "pred08_f1": 0.8548,
+            "pred08_acc": 0.788,
+            "pred08_precision": 0.8467,
+            "pred08_recall": 0.8631,
+            "pred08_TP": 624,
+            "pred08_FP": 113,
+            "pred08_FN": 99,
+            "pred08_TN": 164
+          },
+          "three_class": {
+            "A_070_085": {
+              "name": "三档 A：low<0.70 / 0.70<=mid<0.85 / high>=0.85",
+              "accuracy": 0.667,
+              "macro_f1": 0.5561,
+              "weighted_f1": 0.6465,
+              "per_class_f1": {
+                "low": 0.4205,
+                "mid": 0.4532,
+                "high": 0.7946
+              },
+              "high_only": {
+                "TP": 595,
+                "FP": 98,
+                "FN": 128,
+                "TN": 179,
+                "precision": 0.8586,
+                "recall": 0.823,
+                "f1": 0.8404,
+                "accuracy": 0.774
+              }
+            },
+            "B_070_080": {
+              "name": "三档 B：low<0.70 / 0.70<=mid<0.80 / high>=0.80",
+              "accuracy": 0.756,
+              "macro_f1": 0.5115,
+              "weighted_f1": 0.7175,
+              "per_class_f1": {
+                "low": 0.4227,
+                "mid": 0.2432,
+                "high": 0.8687
+              },
+              "high_only": {
+                "TP": 688,
+                "FP": 173,
+                "FN": 35,
+                "TN": 104,
+                "precision": 0.7991,
+                "recall": 0.9516,
+                "f1": 0.8687,
+                "accuracy": 0.792
+              }
+            }
+          },
+          "deltas": {
+            "regression": {
+              "delta_f1": -0.0082,
+              "delta_acc": -0.003,
+              "delta_precision": 0.0263,
+              "delta_recall": -0.047,
+              "delta_auc": 0.0069,
+              "delta_mae": -0.0979,
+              "delta_brier_clipped": 0.0396
+            },
+            "threeA": {
+              "delta_high_only_f1": -0.0226,
+              "delta_high_only_acc": -0.017,
+              "delta_high_only_precision": 0.0382,
+              "delta_high_only_recall": -0.0871,
+              "delta_3class_acc_vs_binary_acc": -0.124
+            },
+            "threeB": {
+              "delta_high_only_f1": 0.0057,
+              "delta_high_only_acc": 0.001,
+              "delta_high_only_precision": -0.0213,
+              "delta_high_only_recall": 0.0415,
+              "delta_3class_acc_vs_binary_acc": -0.035
+            }
+          },
+          "split_note": "80/20 stratified holdout, random_state=42"
+        },
+        {
+          "seed": 7,
+          "baseline": {
+            "n": 1000,
+            "positive_rate": 0.723,
+            "auc": 0.8043,
+            "brier": 0.1536,
+            "mae_vs_rate": 0.1723,
+            "rmse_vs_rate": 0.2552,
+            "TP": 650,
+            "FP": 143,
+            "FN": 73,
+            "TN": 134,
+            "precision": 0.8197,
+            "recall": 0.899,
+            "f1": 0.8575,
+            "accuracy": 0.784
+          },
+          "regression": {
+            "mae": 0.0699,
+            "rmse": 0.097,
+            "pearson": 0.6007,
+            "spearman": 0.6055,
+            "mean_pred": 0.8419,
+            "min_pred": 0.416,
+            "max_pred": 0.9842,
+            "n_out_of_0_1": 0,
+            "mae_clipped": 0.0699,
+            "rmse_clipped": 0.097,
+            "auc_sort": 0.8107,
+            "brier_clipped": 0.1846,
+            "pred08_f1": 0.8446,
+            "pred08_acc": 0.773,
+            "pred08_precision": 0.836,
+            "pred08_recall": 0.8534,
+            "pred08_TP": 617,
+            "pred08_FP": 121,
+            "pred08_FN": 106,
+            "pred08_TN": 156
+          },
+          "three_class": {
+            "A_070_085": {
+              "name": "三档 A：low<0.70 / 0.70<=mid<0.85 / high>=0.85",
+              "accuracy": 0.657,
+              "macro_f1": 0.5511,
+              "weighted_f1": 0.6421,
+              "per_class_f1": {
+                "low": 0.4246,
+                "mid": 0.4468,
+                "high": 0.782
+              },
+              "high_only": {
+                "TP": 575,
+                "FP": 101,
+                "FN": 148,
+                "TN": 176,
+                "precision": 0.8506,
+                "recall": 0.7953,
+                "f1": 0.822,
+                "accuracy": 0.751
+              }
+            },
+            "B_070_080": {
+              "name": "三档 B：low<0.70 / 0.70<=mid<0.80 / high>=0.80",
+              "accuracy": 0.741,
+              "macro_f1": 0.494,
+              "weighted_f1": 0.7046,
+              "per_class_f1": {
+                "low": 0.3913,
+                "mid": 0.2295,
+                "high": 0.8613
+              },
+              "high_only": {
+                "TP": 677,
+                "FP": 172,
+                "FN": 46,
+                "TN": 105,
+                "precision": 0.7974,
+                "recall": 0.9364,
+                "f1": 0.8613,
+                "accuracy": 0.782
+              }
+            }
+          },
+          "deltas": {
+            "regression": {
+              "delta_f1": -0.0129,
+              "delta_acc": -0.011,
+              "delta_precision": 0.0163,
+              "delta_recall": -0.0456,
+              "delta_auc": 0.0064,
+              "delta_mae": -0.1024,
+              "delta_brier_clipped": 0.031
+            },
+            "threeA": {
+              "delta_high_only_f1": -0.0355,
+              "delta_high_only_acc": -0.033,
+              "delta_high_only_precision": 0.0309,
+              "delta_high_only_recall": -0.1037,
+              "delta_3class_acc_vs_binary_acc": -0.127
+            },
+            "threeB": {
+              "delta_high_only_f1": 0.0038,
+              "delta_high_only_acc": -0.002,
+              "delta_high_only_precision": -0.0223,
+              "delta_high_only_recall": 0.0374,
+              "delta_3class_acc_vs_binary_acc": -0.043
+            }
+          },
+          "split_note": "80/20 stratified holdout, random_state=7"
+        },
+        {
+          "seed": 2024,
+          "baseline": {
+            "n": 1000,
+            "positive_rate": 0.723,
+            "auc": 0.8272,
+            "brier": 0.1357,
+            "mae_vs_rate": 0.175,
+            "rmse_vs_rate": 0.2583,
+            "TP": 660,
+            "FP": 123,
+            "FN": 63,
+            "TN": 154,
+            "precision": 0.8429,
+            "recall": 0.9129,
+            "f1": 0.8765,
+            "accuracy": 0.814
+          },
+          "regression": {
+            "mae": 0.0701,
+            "rmse": 0.0999,
+            "pearson": 0.5862,
+            "spearman": 0.605,
+            "mean_pred": 0.8428,
+            "min_pred": 0.5342,
+            "max_pred": 0.9888,
+            "n_out_of_0_1": 0,
+            "mae_clipped": 0.0701,
+            "rmse_clipped": 0.0999,
+            "auc_sort": 0.8252,
+            "brier_clipped": 0.1819,
+            "pred08_f1": 0.8638,
+            "pred08_acc": 0.8,
+            "pred08_precision": 0.851,
+            "pred08_recall": 0.8769,
+            "pred08_TP": 634,
+            "pred08_FP": 111,
+            "pred08_FN": 89,
+            "pred08_TN": 166
+          },
+          "three_class": {
+            "A_070_085": {
+              "name": "三档 A：low<0.70 / 0.70<=mid<0.85 / high>=0.85",
+              "accuracy": 0.654,
+              "macro_f1": 0.5116,
+              "weighted_f1": 0.6355,
+              "per_class_f1": {
+                "low": 0.3015,
+                "mid": 0.4326,
+                "high": 0.8006
+              },
+              "high_only": {
+                "TP": 588,
+                "FP": 89,
+                "FN": 135,
+                "TN": 188,
+                "precision": 0.8685,
+                "recall": 0.8133,
+                "f1": 0.84,
+                "accuracy": 0.776
+              }
+            },
+            "B_070_080": {
+              "name": "三档 B：low<0.70 / 0.70<=mid<0.80 / high>=0.80",
+              "accuracy": 0.757,
+              "macro_f1": 0.5033,
+              "weighted_f1": 0.7229,
+              "per_class_f1": {
+                "low": 0.3732,
+                "mid": 0.2555,
+                "high": 0.8811
+              },
+              "high_only": {
+                "TP": 689,
+                "FP": 152,
+                "FN": 34,
+                "TN": 125,
+                "precision": 0.8193,
+                "recall": 0.953,
+                "f1": 0.8811,
+                "accuracy": 0.814
+              }
+            }
+          },
+          "deltas": {
+            "regression": {
+              "delta_f1": -0.0127,
+              "delta_acc": -0.014,
+              "delta_precision": 0.0081,
+              "delta_recall": -0.036,
+              "delta_auc": -0.002,
+              "delta_mae": -0.1049,
+              "delta_brier_clipped": 0.0462
+            },
+            "threeA": {
+              "delta_high_only_f1": -0.0365,
+              "delta_high_only_acc": -0.038,
+              "delta_high_only_precision": 0.0256,
+              "delta_high_only_recall": -0.0996,
+              "delta_3class_acc_vs_binary_acc": -0.16
+            },
+            "threeB": {
+              "delta_high_only_f1": 0.0046,
+              "delta_high_only_acc": 0.0,
+              "delta_high_only_precision": -0.0236,
+              "delta_high_only_recall": 0.0401,
+              "delta_3class_acc_vs_binary_acc": -0.057
+            }
+          },
+          "split_note": "80/20 stratified holdout, random_state=2024"
+        },
+        {
+          "seed": 123,
+          "baseline": {
+            "n": 1000,
+            "positive_rate": 0.723,
+            "auc": 0.8388,
+            "brier": 0.1359,
+            "mae_vs_rate": 0.1756,
+            "rmse_vs_rate": 0.2542,
+            "TP": 653,
+            "FP": 124,
+            "FN": 70,
+            "TN": 153,
+            "precision": 0.8404,
+            "recall": 0.9032,
+            "f1": 0.8707,
+            "accuracy": 0.806
+          },
+          "regression": {
+            "mae": 0.0701,
+            "rmse": 0.0951,
+            "pearson": 0.6382,
+            "spearman": 0.6233,
+            "mean_pred": 0.8369,
+            "min_pred": 0.4881,
+            "max_pred": 0.9789,
+            "n_out_of_0_1": 0,
+            "mae_clipped": 0.0701,
+            "rmse_clipped": 0.0951,
+            "auc_sort": 0.8387,
+            "brier_clipped": 0.1797,
+            "pred08_f1": 0.8487,
+            "pred08_acc": 0.784,
+            "pred08_precision": 0.8596,
+            "pred08_recall": 0.8382,
+            "pred08_TP": 606,
+            "pred08_FP": 99,
+            "pred08_FN": 117,
+            "pred08_TN": 178
+          },
+          "three_class": {
+            "A_070_085": {
+              "name": "三档 A：low<0.70 / 0.70<=mid<0.85 / high>=0.85",
+              "accuracy": 0.666,
+              "macro_f1": 0.5643,
+              "weighted_f1": 0.6491,
+              "per_class_f1": {
+                "low": 0.4308,
+                "mid": 0.4731,
+                "high": 0.7891
+              },
+              "high_only": {
+                "TP": 582,
+                "FP": 91,
+                "FN": 141,
+                "TN": 186,
+                "precision": 0.8648,
+                "recall": 0.805,
+                "f1": 0.8338,
+                "accuracy": 0.768
+              }
+            },
+            "B_070_080": {
+              "name": "三档 B：low<0.70 / 0.70<=mid<0.80 / high>=0.80",
+              "accuracy": 0.755,
+              "macro_f1": 0.5137,
+              "weighted_f1": 0.7206,
+              "per_class_f1": {
+                "low": 0.439,
+                "mid": 0.2301,
+                "high": 0.8719
+              },
+              "high_only": {
+                "TP": 684,
+                "FP": 162,
+                "FN": 39,
+                "TN": 115,
+                "precision": 0.8085,
+                "recall": 0.9461,
+                "f1": 0.8719,
+                "accuracy": 0.799
+              }
+            }
+          },
+          "deltas": {
+            "regression": {
+              "delta_f1": -0.022,
+              "delta_acc": -0.022,
+              "delta_precision": 0.0192,
+              "delta_recall": -0.065,
+              "delta_auc": -0.0001,
+              "delta_mae": -0.1055,
+              "delta_brier_clipped": 0.0438
+            },
+            "threeA": {
+              "delta_high_only_f1": -0.0369,
+              "delta_high_only_acc": -0.038,
+              "delta_high_only_precision": 0.0244,
+              "delta_high_only_recall": -0.0982,
+              "delta_3class_acc_vs_binary_acc": -0.14
+            },
+            "threeB": {
+              "delta_high_only_f1": 0.0012,
+              "delta_high_only_acc": -0.007,
+              "delta_high_only_precision": -0.0319,
+              "delta_high_only_recall": 0.0429,
+              "delta_3class_acc_vs_binary_acc": -0.051
+            }
+          },
+          "split_note": "80/20 stratified holdout, random_state=123"
+        },
+        {
+          "seed": 2025,
+          "baseline": {
+            "n": 1000,
+            "positive_rate": 0.723,
+            "auc": 0.8091,
+            "brier": 0.1506,
+            "mae_vs_rate": 0.1654,
+            "rmse_vs_rate": 0.2468,
+            "TP": 653,
+            "FP": 155,
+            "FN": 70,
+            "TN": 122,
+            "precision": 0.8082,
+            "recall": 0.9032,
+            "f1": 0.853,
+            "accuracy": 0.775
+          },
+          "regression": {
+            "mae": 0.0693,
+            "rmse": 0.098,
+            "pearson": 0.5694,
+            "spearman": 0.622,
+            "mean_pred": 0.8406,
+            "min_pred": 0.5178,
+            "max_pred": 0.9903,
+            "n_out_of_0_1": 0,
+            "mae_clipped": 0.0693,
+            "rmse_clipped": 0.098,
+            "auc_sort": 0.8139,
+            "brier_clipped": 0.1848,
+            "pred08_f1": 0.8476,
+            "pred08_acc": 0.777,
+            "pred08_precision": 0.8378,
+            "pred08_recall": 0.8575,
+            "pred08_TP": 620,
+            "pred08_FP": 120,
+            "pred08_FN": 103,
+            "pred08_TN": 157
+          },
+          "three_class": {
+            "A_070_085": {
+              "name": "三档 A：low<0.70 / 0.70<=mid<0.85 / high>=0.85",
+              "accuracy": 0.675,
+              "macro_f1": 0.5536,
+              "weighted_f1": 0.6574,
+              "per_class_f1": {
+                "low": 0.3858,
+                "mid": 0.4715,
+                "high": 0.8034
+              },
+              "high_only": {
+                "TP": 589,
+                "FP": 98,
+                "FN": 134,
+                "TN": 179,
+                "precision": 0.8574,
+                "recall": 0.8147,
+                "f1": 0.8355,
+                "accuracy": 0.768
+              }
+            },
+            "B_070_080": {
+              "name": "三档 B：low<0.70 / 0.70<=mid<0.80 / high>=0.80",
+              "accuracy": 0.746,
+              "macro_f1": 0.4852,
+              "weighted_f1": 0.7045,
+              "per_class_f1": {
+                "low": 0.3881,
+                "mid": 0.2,
+                "high": 0.8676
+              },
+              "high_only": {
+                "TP": 685,
+                "FP": 171,
+                "FN": 38,
+                "TN": 106,
+                "precision": 0.8002,
+                "recall": 0.9474,
+                "f1": 0.8676,
+                "accuracy": 0.791
+              }
+            }
+          },
+          "deltas": {
+            "regression": {
+              "delta_f1": -0.0054,
+              "delta_acc": 0.002,
+              "delta_precision": 0.0296,
+              "delta_recall": -0.0457,
+              "delta_auc": 0.0048,
+              "delta_mae": -0.0961,
+              "delta_brier_clipped": 0.0342
+            },
+            "threeA": {
+              "delta_high_only_f1": -0.0175,
+              "delta_high_only_acc": -0.007,
+              "delta_high_only_precision": 0.0492,
+              "delta_high_only_recall": -0.0885,
+              "delta_3class_acc_vs_binary_acc": -0.1
+            },
+            "threeB": {
+              "delta_high_only_f1": 0.0146,
+              "delta_high_only_acc": 0.016,
+              "delta_high_only_precision": -0.008,
+              "delta_high_only_recall": 0.0442,
+              "delta_3class_acc_vs_binary_acc": -0.029
+            }
+          },
+          "split_note": "80/20 stratified holdout, random_state=2025"
+        }
+      ],
+      "summary": {
+        "metrics": {
+          "baseline_auc": {
+            "mean": 0.8208,
+            "std": 0.0126,
+            "min": 0.8043,
+            "max": 0.8388
+          },
+          "baseline_brier": {
+            "mean": 0.1439,
+            "std": 0.0074,
+            "min": 0.1357,
+            "max": 0.1536
+          },
+          "baseline_f1": {
+            "mean": 0.8641,
+            "std": 0.0085,
+            "min": 0.853,
+            "max": 0.8765
+          },
+          "baseline_acc": {
+            "mean": 0.794,
+            "std": 0.0142,
+            "min": 0.775,
+            "max": 0.814
+          },
+          "baseline_precision": {
+            "mean": 0.8263,
+            "std": 0.0133,
+            "min": 0.8082,
+            "max": 0.8429
+          },
+          "baseline_recall": {
+            "mean": 0.9057,
+            "std": 0.0051,
+            "min": 0.899,
+            "max": 0.9129
+          },
+          "baseline_mae_vs_rate": {
+            "mean": 0.1708,
+            "std": 0.0045,
+            "min": 0.1654,
+            "max": 0.1756
+          },
+          "reg_mae": {
+            "mean": 0.0694,
+            "std": 0.0009,
+            "min": 0.0677,
+            "max": 0.0701
+          },
+          "reg_rmse": {
+            "mean": 0.0972,
+            "std": 0.0017,
+            "min": 0.0951,
+            "max": 0.0999
+          },
+          "reg_pearson": {
+            "mean": 0.6023,
+            "std": 0.0239,
+            "min": 0.5694,
+            "max": 0.6382
+          },
+          "reg_spearman": {
+            "mean": 0.6172,
+            "std": 0.0101,
+            "min": 0.605,
+            "max": 0.6301
+          },
+          "reg_pred08_f1": {
+            "mean": 0.8519,
+            "std": 0.0068,
+            "min": 0.8446,
+            "max": 0.8638
+          },
+          "reg_pred08_acc": {
+            "mean": 0.7844,
+            "std": 0.0094,
+            "min": 0.773,
+            "max": 0.8
+          },
+          "reg_pred08_precision": {
+            "mean": 0.8462,
+            "std": 0.0087,
+            "min": 0.836,
+            "max": 0.8596
+          },
+          "reg_pred08_recall": {
+            "mean": 0.8578,
+            "std": 0.0126,
+            "min": 0.8382,
+            "max": 0.8769
+          },
+          "reg_auc_sort": {
+            "mean": 0.824,
+            "std": 0.0105,
+            "min": 0.8107,
+            "max": 0.8387
+          },
+          "reg_delta_f1": {
+            "mean": -0.0122,
+            "std": 0.0056,
+            "min": -0.022,
+            "max": -0.0054
+          },
+          "reg_delta_acc": {
+            "mean": -0.0096,
+            "std": 0.0084,
+            "min": -0.022,
+            "max": 0.002
+          },
+          "reg_delta_auc": {
+            "mean": 0.0032,
+            "std": 0.0036,
+            "min": -0.002,
+            "max": 0.0069
+          },
+          "reg_delta_precision": {
+            "mean": 0.0199,
+            "std": 0.0076,
+            "min": 0.0081,
+            "max": 0.0296
+          },
+          "reg_delta_recall": {
+            "mean": -0.0479,
+            "std": 0.0094,
+            "min": -0.065,
+            "max": -0.036
+          },
+          "reg_delta_mae": {
+            "mean": -0.1014,
+            "std": 0.0038,
+            "min": -0.1055,
+            "max": -0.0961
+          },
+          "reg_delta_brier_clipped": {
+            "mean": 0.039,
+            "std": 0.0057,
+            "min": 0.031,
+            "max": 0.0462
+          },
+          "threeA_acc": {
+            "mean": 0.6638,
+            "std": 0.0075,
+            "min": 0.654,
+            "max": 0.675
+          },
+          "threeA_macro_f1": {
+            "mean": 0.5473,
+            "std": 0.0184,
+            "min": 0.5116,
+            "max": 0.5643
+          },
+          "threeA_weighted_f1": {
+            "mean": 0.6461,
+            "std": 0.0073,
+            "min": 0.6355,
+            "max": 0.6574
+          },
+          "threeA_high_only_f1": {
+            "mean": 0.8343,
+            "std": 0.0067,
+            "min": 0.822,
+            "max": 0.8404
+          },
+          "threeA_high_only_acc": {
+            "mean": 0.7674,
+            "std": 0.0088,
+            "min": 0.751,
+            "max": 0.776
+          },
+          "threeA_high_only_precision": {
+            "mean": 0.86,
+            "std": 0.0062,
+            "min": 0.8506,
+            "max": 0.8685
+          },
+          "threeA_high_only_recall": {
+            "mean": 0.8103,
+            "std": 0.0094,
+            "min": 0.7953,
+            "max": 0.823
+          },
+          "threeA_delta_high_only_f1": {
+            "mean": -0.0298,
+            "std": 0.0081,
+            "min": -0.0369,
+            "max": -0.0175
+          },
+          "threeA_delta_high_only_acc": {
+            "mean": -0.0266,
+            "std": 0.0125,
+            "min": -0.038,
+            "max": -0.007
+          },
+          "threeA_delta_high_only_precision": {
+            "mean": 0.0337,
+            "std": 0.0092,
+            "min": 0.0244,
+            "max": 0.0492
+          },
+          "threeA_delta_high_only_recall": {
+            "mean": -0.0954,
+            "std": 0.0065,
+            "min": -0.1037,
+            "max": -0.0871
+          },
+          "threeB_acc": {
+            "mean": 0.751,
+            "std": 0.0064,
+            "min": 0.741,
+            "max": 0.757
+          },
+          "threeB_macro_f1": {
+            "mean": 0.5015,
+            "std": 0.0107,
+            "min": 0.4852,
+            "max": 0.5137
+          },
+          "threeB_weighted_f1": {
+            "mean": 0.714,
+            "std": 0.0079,
+            "min": 0.7045,
+            "max": 0.7229
+          },
+          "threeB_high_only_f1": {
+            "mean": 0.8701,
+            "std": 0.0065,
+            "min": 0.8613,
+            "max": 0.8811
+          },
+          "threeB_high_only_acc": {
+            "mean": 0.7956,
+            "std": 0.0107,
+            "min": 0.782,
+            "max": 0.814
+          },
+          "threeB_high_only_precision": {
+            "mean": 0.8049,
+            "std": 0.0082,
+            "min": 0.7974,
+            "max": 0.8193
+          },
+          "threeB_high_only_recall": {
+            "mean": 0.9469,
+            "std": 0.0058,
+            "min": 0.9364,
+            "max": 0.953
+          },
+          "threeB_delta_high_only_f1": {
+            "mean": 0.006,
+            "std": 0.0046,
+            "min": 0.0012,
+            "max": 0.0146
+          },
+          "threeB_delta_high_only_acc": {
+            "mean": 0.0016,
+            "std": 0.0077,
+            "min": -0.007,
+            "max": 0.016
+          },
+          "threeB_delta_high_only_precision": {
+            "mean": -0.0214,
+            "std": 0.0077,
+            "min": -0.0319,
+            "max": -0.008
+          },
+          "threeB_delta_high_only_recall": {
+            "mean": 0.0412,
+            "std": 0.0024,
+            "min": 0.0374,
+            "max": 0.0442
+          }
+        },
+        "counts": {
+          "n_seeds": 5,
+          "regression_f1_beats_baseline": 0,
+          "regression_acc_beats_baseline": 1,
+          "regression_auc_beats_baseline": 3,
+          "regression_precision_beats_baseline": 5,
+          "regression_recall_beats_baseline": 0,
+          "regression_mae_beats_baseline": 5,
+          "threeA_high_only_f1_beats_baseline": 0,
+          "threeA_high_only_acc_beats_baseline": 0,
+          "threeB_high_only_f1_beats_baseline": 5,
+          "threeB_high_only_acc_beats_baseline": 2,
+          "threeB_high_only_precision_beats_baseline": 0,
+          "threeB_high_only_recall_beats_baseline": 5,
+          "regression_brier_clipped_beats_baseline": 0
+        },
+        "note": "mean/std/min/max 基于 5 个种子的 per_seed 指标（std 为总体标准差 ddof=0）；计数为差值严格 >0 的种子数（regression_mae_beats_baseline 为 delta_mae<0 的种子数）；delta_mae = 回归 MAE − 基线概率相对 positive_rate 的 MAE（负值表示回归更好）。"
+      }
+    },
+    "pre_release": {
+      "per_seed": [
+        {
+          "seed": 42,
+          "baseline": {
+            "n": 1013,
+            "positive_rate": 0.7019,
+            "auc": 0.7882,
+            "brier": 0.1623,
+            "mae_vs_rate": 0.1708,
+            "rmse_vs_rate": 0.242,
+            "TP": 645,
+            "FP": 175,
+            "FN": 66,
+            "TN": 127,
+            "precision": 0.7866,
+            "recall": 0.9072,
+            "f1": 0.8426,
+            "accuracy": 0.7621
+          },
+          "regression": {
+            "mae": 0.0817,
+            "rmse": 0.1127,
+            "pearson": 0.525,
+            "spearman": 0.5624,
+            "mean_pred": 0.8405,
+            "min_pred": 0.5428,
+            "max_pred": 0.9825,
+            "n_out_of_0_1": 0,
+            "mae_clipped": 0.0817,
+            "rmse_clipped": 0.1127,
+            "auc_sort": 0.7916,
+            "brier_clipped": 0.2028,
+            "pred08_f1": 0.8411,
+            "pred08_acc": 0.771,
+            "pred08_precision": 0.8198,
+            "pred08_recall": 0.8636,
+            "pred08_TP": 614,
+            "pred08_FP": 135,
+            "pred08_FN": 97,
+            "pred08_TN": 167
+          },
+          "three_class": {
+            "A_070_085": {
+              "name": "三档 A：low<0.70 / 0.70<=mid<0.85 / high>=0.85",
+              "accuracy": 0.6269,
+              "macro_f1": 0.4645,
+              "weighted_f1": 0.5936,
+              "per_class_f1": {
+                "low": 0.2062,
+                "mid": 0.4052,
+                "high": 0.7821
+              },
+              "high_only": {
+                "TP": 586,
+                "FP": 125,
+                "FN": 125,
+                "TN": 177,
+                "precision": 0.8242,
+                "recall": 0.8242,
+                "f1": 0.8242,
+                "accuracy": 0.7532
+              }
+            },
+            "B_070_080": {
+              "name": "三档 B：low<0.70 / 0.70<=mid<0.80 / high>=0.80",
+              "accuracy": 0.7147,
+              "macro_f1": 0.4351,
+              "weighted_f1": 0.6616,
+              "per_class_f1": {
+                "low": 0.2574,
+                "mid": 0.2026,
+                "high": 0.8453
+              },
+              "high_only": {
+                "TP": 675,
+                "FP": 211,
+                "FN": 36,
+                "TN": 91,
+                "precision": 0.7619,
+                "recall": 0.9494,
+                "f1": 0.8453,
+                "accuracy": 0.7562
+              }
+            }
+          },
+          "deltas": {
+            "regression": {
+              "delta_f1": -0.0015,
+              "delta_acc": 0.0089,
+              "delta_precision": 0.0332,
+              "delta_recall": -0.0436,
+              "delta_auc": 0.0034,
+              "delta_mae": -0.0891,
+              "delta_brier_clipped": 0.0405
+            },
+            "threeA": {
+              "delta_high_only_f1": -0.0184,
+              "delta_high_only_acc": -0.0089,
+              "delta_high_only_precision": 0.0376,
+              "delta_high_only_recall": -0.083,
+              "delta_3class_acc_vs_binary_acc": -0.1352
+            },
+            "threeB": {
+              "delta_high_only_f1": 0.0027,
+              "delta_high_only_acc": -0.0059,
+              "delta_high_only_precision": -0.0247,
+              "delta_high_only_recall": 0.0422,
+              "delta_3class_acc_vs_binary_acc": -0.0474
+            }
+          },
+          "split_note": "fixed time split: release_year<=2022 train / >=2023 test"
+        },
+        {
+          "seed": 7,
+          "baseline": {
+            "n": 1013,
+            "positive_rate": 0.7019,
+            "auc": 0.7856,
+            "brier": 0.163,
+            "mae_vs_rate": 0.1736,
+            "rmse_vs_rate": 0.2467,
+            "TP": 641,
+            "FP": 168,
+            "FN": 70,
+            "TN": 134,
+            "precision": 0.7923,
+            "recall": 0.9015,
+            "f1": 0.8434,
+            "accuracy": 0.7651
+          },
+          "regression": {
+            "mae": 0.0815,
+            "rmse": 0.1126,
+            "pearson": 0.5266,
+            "spearman": 0.567,
+            "mean_pred": 0.8413,
+            "min_pred": 0.5333,
+            "max_pred": 0.9838,
+            "n_out_of_0_1": 0,
+            "mae_clipped": 0.0815,
+            "rmse_clipped": 0.1126,
+            "auc_sort": 0.7924,
+            "brier_clipped": 0.2029,
+            "pred08_f1": 0.8357,
+            "pred08_acc": 0.7621,
+            "pred08_precision": 0.8108,
+            "pred08_recall": 0.8622,
+            "pred08_TP": 613,
+            "pred08_FP": 143,
+            "pred08_FN": 98,
+            "pred08_TN": 159
+          },
+          "three_class": {
+            "A_070_085": {
+              "name": "三档 A：low<0.70 / 0.70<=mid<0.85 / high>=0.85",
+              "accuracy": 0.6259,
+              "macro_f1": 0.473,
+              "weighted_f1": 0.5977,
+              "per_class_f1": {
+                "low": 0.2289,
+                "mid": 0.408,
+                "high": 0.7821
+              },
+              "high_only": {
+                "TP": 577,
+                "FP": 116,
+                "FN": 134,
+                "TN": 186,
+                "precision": 0.8326,
+                "recall": 0.8115,
+                "f1": 0.8219,
+                "accuracy": 0.7532
+              }
+            },
+            "B_070_080": {
+              "name": "三档 B：low<0.70 / 0.70<=mid<0.80 / high>=0.80",
+              "accuracy": 0.7157,
+              "macro_f1": 0.4306,
+              "weighted_f1": 0.6601,
+              "per_class_f1": {
+                "low": 0.2537,
+                "mid": 0.1918,
+                "high": 0.8464
+              },
+              "high_only": {
+                "TP": 678,
+                "FP": 213,
+                "FN": 33,
+                "TN": 89,
+                "precision": 0.7609,
+                "recall": 0.9536,
+                "f1": 0.8464,
+                "accuracy": 0.7572
+              }
+            }
+          },
+          "deltas": {
+            "regression": {
+              "delta_f1": -0.0077,
+              "delta_acc": -0.003,
+              "delta_precision": 0.0185,
+              "delta_recall": -0.0393,
+              "delta_auc": 0.0068,
+              "delta_mae": -0.0921,
+              "delta_brier_clipped": 0.0399
+            },
+            "threeA": {
+              "delta_high_only_f1": -0.0215,
+              "delta_high_only_acc": -0.0119,
+              "delta_high_only_precision": 0.0403,
+              "delta_high_only_recall": -0.09,
+              "delta_3class_acc_vs_binary_acc": -0.1392
+            },
+            "threeB": {
+              "delta_high_only_f1": 0.003,
+              "delta_high_only_acc": -0.0079,
+              "delta_high_only_precision": -0.0314,
+              "delta_high_only_recall": 0.0521,
+              "delta_3class_acc_vs_binary_acc": -0.0494
+            }
+          },
+          "split_note": "fixed time split: release_year<=2022 train / >=2023 test"
+        },
+        {
+          "seed": 2024,
+          "baseline": {
+            "n": 1013,
+            "positive_rate": 0.7019,
+            "auc": 0.7806,
+            "brier": 0.1648,
+            "mae_vs_rate": 0.1715,
+            "rmse_vs_rate": 0.2424,
+            "TP": 642,
+            "FP": 171,
+            "FN": 69,
+            "TN": 131,
+            "precision": 0.7897,
+            "recall": 0.903,
+            "f1": 0.8425,
+            "accuracy": 0.7631
+          },
+          "regression": {
+            "mae": 0.0818,
+            "rmse": 0.113,
+            "pearson": 0.5217,
+            "spearman": 0.5655,
+            "mean_pred": 0.841,
+            "min_pred": 0.5513,
+            "max_pred": 0.9791,
+            "n_out_of_0_1": 0,
+            "mae_clipped": 0.0818,
+            "rmse_clipped": 0.113,
+            "auc_sort": 0.7918,
+            "brier_clipped": 0.2031,
+            "pred08_f1": 0.8316,
+            "pred08_acc": 0.7562,
+            "pred08_precision": 0.8069,
+            "pred08_recall": 0.8579,
+            "pred08_TP": 610,
+            "pred08_FP": 146,
+            "pred08_FN": 101,
+            "pred08_TN": 156
+          },
+          "three_class": {
+            "A_070_085": {
+              "name": "三档 A：low<0.70 / 0.70<=mid<0.85 / high>=0.85",
+              "accuracy": 0.6318,
+              "macro_f1": 0.4784,
+              "weighted_f1": 0.602,
+              "per_class_f1": {
+                "low": 0.2335,
+                "mid": 0.4183,
+                "high": 0.7835
+              },
+              "high_only": {
+                "TP": 580,
+                "FP": 121,
+                "FN": 131,
+                "TN": 181,
+                "precision": 0.8274,
+                "recall": 0.8158,
+                "f1": 0.8215,
+                "accuracy": 0.7512
+              }
+            },
+            "B_070_080": {
+              "name": "三档 B：low<0.70 / 0.70<=mid<0.80 / high>=0.80",
+              "accuracy": 0.7177,
+              "macro_f1": 0.4372,
+              "weighted_f1": 0.6633,
+              "per_class_f1": {
+                "low": 0.2673,
+                "mid": 0.1973,
+                "high": 0.847
+              },
+              "high_only": {
+                "TP": 678,
+                "FP": 212,
+                "FN": 33,
+                "TN": 90,
+                "precision": 0.7618,
+                "recall": 0.9536,
+                "f1": 0.847,
+                "accuracy": 0.7581
+              }
+            }
+          },
+          "deltas": {
+            "regression": {
+              "delta_f1": -0.0109,
+              "delta_acc": -0.0069,
+              "delta_precision": 0.0172,
+              "delta_recall": -0.0451,
+              "delta_auc": 0.0112,
+              "delta_mae": -0.0897,
+              "delta_brier_clipped": 0.0383
+            },
+            "threeA": {
+              "delta_high_only_f1": -0.021,
+              "delta_high_only_acc": -0.0119,
+              "delta_high_only_precision": 0.0377,
+              "delta_high_only_recall": -0.0872,
+              "delta_3class_acc_vs_binary_acc": -0.1313
+            },
+            "threeB": {
+              "delta_high_only_f1": 0.0045,
+              "delta_high_only_acc": -0.005,
+              "delta_high_only_precision": -0.0279,
+              "delta_high_only_recall": 0.0506,
+              "delta_3class_acc_vs_binary_acc": -0.0454
+            }
+          },
+          "split_note": "fixed time split: release_year<=2022 train / >=2023 test"
+        },
+        {
+          "seed": 123,
+          "baseline": {
+            "n": 1013,
+            "positive_rate": 0.7019,
+            "auc": 0.7831,
+            "brier": 0.1642,
+            "mae_vs_rate": 0.171,
+            "rmse_vs_rate": 0.2439,
+            "TP": 640,
+            "FP": 176,
+            "FN": 71,
+            "TN": 126,
+            "precision": 0.7843,
+            "recall": 0.9001,
+            "f1": 0.8382,
+            "accuracy": 0.7562
+          },
+          "regression": {
+            "mae": 0.0817,
+            "rmse": 0.1125,
+            "pearson": 0.5276,
+            "spearman": 0.5651,
+            "mean_pred": 0.8411,
+            "min_pred": 0.5404,
+            "max_pred": 0.9784,
+            "n_out_of_0_1": 0,
+            "mae_clipped": 0.0817,
+            "rmse_clipped": 0.1125,
+            "auc_sort": 0.7964,
+            "brier_clipped": 0.2023,
+            "pred08_f1": 0.8378,
+            "pred08_acc": 0.766,
+            "pred08_precision": 0.816,
+            "pred08_recall": 0.8608,
+            "pred08_TP": 612,
+            "pred08_FP": 138,
+            "pred08_FN": 99,
+            "pred08_TN": 164
+          },
+          "three_class": {
+            "A_070_085": {
+              "name": "三档 A：low<0.70 / 0.70<=mid<0.85 / high>=0.85",
+              "accuracy": 0.6239,
+              "macro_f1": 0.4724,
+              "weighted_f1": 0.5945,
+              "per_class_f1": {
+                "low": 0.2328,
+                "mid": 0.4093,
+                "high": 0.775
+              },
+              "high_only": {
+                "TP": 577,
+                "FP": 120,
+                "FN": 134,
+                "TN": 182,
+                "precision": 0.8278,
+                "recall": 0.8115,
+                "f1": 0.8196,
+                "accuracy": 0.7493
+              }
+            },
+            "B_070_080": {
+              "name": "三档 B：low<0.70 / 0.70<=mid<0.80 / high>=0.80",
+              "accuracy": 0.7167,
+              "macro_f1": 0.4434,
+              "weighted_f1": 0.6653,
+              "per_class_f1": {
+                "low": 0.2802,
+                "mid": 0.2044,
+                "high": 0.8457
+              },
+              "high_only": {
+                "TP": 674,
+                "FP": 209,
+                "FN": 37,
+                "TN": 93,
+                "precision": 0.7633,
+                "recall": 0.948,
+                "f1": 0.8457,
+                "accuracy": 0.7572
+              }
+            }
+          },
+          "deltas": {
+            "regression": {
+              "delta_f1": -0.0004,
+              "delta_acc": 0.0098,
+              "delta_precision": 0.0317,
+              "delta_recall": -0.0393,
+              "delta_auc": 0.0133,
+              "delta_mae": -0.0893,
+              "delta_brier_clipped": 0.0381
+            },
+            "threeA": {
+              "delta_high_only_f1": -0.0186,
+              "delta_high_only_acc": -0.0069,
+              "delta_high_only_precision": 0.0435,
+              "delta_high_only_recall": -0.0886,
+              "delta_3class_acc_vs_binary_acc": -0.1323
+            },
+            "threeB": {
+              "delta_high_only_f1": 0.0075,
+              "delta_high_only_acc": 0.001,
+              "delta_high_only_precision": -0.021,
+              "delta_high_only_recall": 0.0479,
+              "delta_3class_acc_vs_binary_acc": -0.0395
+            }
+          },
+          "split_note": "fixed time split: release_year<=2022 train / >=2023 test"
+        },
+        {
+          "seed": 2025,
+          "baseline": {
+            "n": 1013,
+            "positive_rate": 0.7019,
+            "auc": 0.7821,
+            "brier": 0.1658,
+            "mae_vs_rate": 0.1714,
+            "rmse_vs_rate": 0.2439,
+            "TP": 637,
+            "FP": 172,
+            "FN": 74,
+            "TN": 130,
+            "precision": 0.7874,
+            "recall": 0.8959,
+            "f1": 0.8382,
+            "accuracy": 0.7572
+          },
+          "regression": {
+            "mae": 0.0809,
+            "rmse": 0.1122,
+            "pearson": 0.5318,
+            "spearman": 0.5698,
+            "mean_pred": 0.8415,
+            "min_pred": 0.5715,
+            "max_pred": 0.9792,
+            "n_out_of_0_1": 0,
+            "mae_clipped": 0.0809,
+            "rmse_clipped": 0.1122,
+            "auc_sort": 0.7959,
+            "brier_clipped": 0.2023,
+            "pred08_f1": 0.832,
+            "pred08_acc": 0.7591,
+            "pred08_precision": 0.8151,
+            "pred08_recall": 0.8495,
+            "pred08_TP": 604,
+            "pred08_FP": 137,
+            "pred08_FN": 107,
+            "pred08_TN": 165
+          },
+          "three_class": {
+            "A_070_085": {
+              "name": "三档 A：low<0.70 / 0.70<=mid<0.85 / high>=0.85",
+              "accuracy": 0.6308,
+              "macro_f1": 0.4779,
+              "weighted_f1": 0.6006,
+              "per_class_f1": {
+                "low": 0.2383,
+                "mid": 0.4132,
+                "high": 0.7823
+              },
+              "high_only": {
+                "TP": 582,
+                "FP": 121,
+                "FN": 129,
+                "TN": 181,
+                "precision": 0.8279,
+                "recall": 0.8186,
+                "f1": 0.8232,
+                "accuracy": 0.7532
+              }
+            },
+            "B_070_080": {
+              "name": "三档 B：low<0.70 / 0.70<=mid<0.80 / high>=0.80",
+              "accuracy": 0.7177,
+              "macro_f1": 0.4484,
+              "weighted_f1": 0.6687,
+              "per_class_f1": {
+                "low": 0.2829,
+                "mid": 0.2146,
+                "high": 0.8476
+              },
+              "high_only": {
+                "TP": 673,
+                "FP": 204,
+                "FN": 38,
+                "TN": 98,
+                "precision": 0.7674,
+                "recall": 0.9466,
+                "f1": 0.8476,
+                "accuracy": 0.7611
+              }
+            }
+          },
+          "deltas": {
+            "regression": {
+              "delta_f1": -0.0062,
+              "delta_acc": 0.0019,
+              "delta_precision": 0.0277,
+              "delta_recall": -0.0464,
+              "delta_auc": 0.0138,
+              "delta_mae": -0.0905,
+              "delta_brier_clipped": 0.0365
+            },
+            "threeA": {
+              "delta_high_only_f1": -0.015,
+              "delta_high_only_acc": -0.004,
+              "delta_high_only_precision": 0.0405,
+              "delta_high_only_recall": -0.0773,
+              "delta_3class_acc_vs_binary_acc": -0.1264
+            },
+            "threeB": {
+              "delta_high_only_f1": 0.0094,
+              "delta_high_only_acc": 0.0039,
+              "delta_high_only_precision": -0.02,
+              "delta_high_only_recall": 0.0507,
+              "delta_3class_acc_vs_binary_acc": -0.0395
+            }
+          },
+          "split_note": "fixed time split: release_year<=2022 train / >=2023 test"
+        }
+      ],
+      "summary": {
+        "metrics": {
+          "baseline_auc": {
+            "mean": 0.7839,
+            "std": 0.0027,
+            "min": 0.7806,
+            "max": 0.7882
+          },
+          "baseline_brier": {
+            "mean": 0.164,
+            "std": 0.0012,
+            "min": 0.1623,
+            "max": 0.1658
+          },
+          "baseline_f1": {
+            "mean": 0.841,
+            "std": 0.0023,
+            "min": 0.8382,
+            "max": 0.8434
+          },
+          "baseline_acc": {
+            "mean": 0.7607,
+            "std": 0.0035,
+            "min": 0.7562,
+            "max": 0.7651
+          },
+          "baseline_precision": {
+            "mean": 0.7881,
+            "std": 0.0027,
+            "min": 0.7843,
+            "max": 0.7923
+          },
+          "baseline_recall": {
+            "mean": 0.9015,
+            "std": 0.0037,
+            "min": 0.8959,
+            "max": 0.9072
+          },
+          "baseline_mae_vs_rate": {
+            "mean": 0.1717,
+            "std": 0.001,
+            "min": 0.1708,
+            "max": 0.1736
+          },
+          "reg_mae": {
+            "mean": 0.0815,
+            "std": 0.0003,
+            "min": 0.0809,
+            "max": 0.0818
+          },
+          "reg_rmse": {
+            "mean": 0.1126,
+            "std": 0.0003,
+            "min": 0.1122,
+            "max": 0.113
+          },
+          "reg_pearson": {
+            "mean": 0.5265,
+            "std": 0.0033,
+            "min": 0.5217,
+            "max": 0.5318
+          },
+          "reg_spearman": {
+            "mean": 0.566,
+            "std": 0.0024,
+            "min": 0.5624,
+            "max": 0.5698
+          },
+          "reg_pred08_f1": {
+            "mean": 0.8356,
+            "std": 0.0036,
+            "min": 0.8316,
+            "max": 0.8411
+          },
+          "reg_pred08_acc": {
+            "mean": 0.7629,
+            "std": 0.0052,
+            "min": 0.7562,
+            "max": 0.771
+          },
+          "reg_pred08_precision": {
+            "mean": 0.8137,
+            "std": 0.0045,
+            "min": 0.8069,
+            "max": 0.8198
+          },
+          "reg_pred08_recall": {
+            "mean": 0.8588,
+            "std": 0.005,
+            "min": 0.8495,
+            "max": 0.8636
+          },
+          "reg_auc_sort": {
+            "mean": 0.7936,
+            "std": 0.0021,
+            "min": 0.7916,
+            "max": 0.7964
+          },
+          "reg_delta_f1": {
+            "mean": -0.0053,
+            "std": 0.0039,
+            "min": -0.0109,
+            "max": -0.0004
+          },
+          "reg_delta_acc": {
+            "mean": 0.0021,
+            "std": 0.0065,
+            "min": -0.0069,
+            "max": 0.0098
+          },
+          "reg_delta_auc": {
+            "mean": 0.0097,
+            "std": 0.004,
+            "min": 0.0034,
+            "max": 0.0138
+          },
+          "reg_delta_precision": {
+            "mean": 0.0257,
+            "std": 0.0066,
+            "min": 0.0172,
+            "max": 0.0332
+          },
+          "reg_delta_recall": {
+            "mean": -0.0427,
+            "std": 0.0029,
+            "min": -0.0464,
+            "max": -0.0393
+          },
+          "reg_delta_mae": {
+            "mean": -0.0901,
+            "std": 0.0011,
+            "min": -0.0921,
+            "max": -0.0891
+          },
+          "reg_delta_brier_clipped": {
+            "mean": 0.0387,
+            "std": 0.0014,
+            "min": 0.0365,
+            "max": 0.0405
+          },
+          "threeA_acc": {
+            "mean": 0.6279,
+            "std": 0.003,
+            "min": 0.6239,
+            "max": 0.6318
+          },
+          "threeA_macro_f1": {
+            "mean": 0.4732,
+            "std": 0.005,
+            "min": 0.4645,
+            "max": 0.4784
+          },
+          "threeA_weighted_f1": {
+            "mean": 0.5977,
+            "std": 0.0033,
+            "min": 0.5936,
+            "max": 0.602
+          },
+          "threeA_high_only_f1": {
+            "mean": 0.8221,
+            "std": 0.0016,
+            "min": 0.8196,
+            "max": 0.8242
+          },
+          "threeA_high_only_acc": {
+            "mean": 0.752,
+            "std": 0.0016,
+            "min": 0.7493,
+            "max": 0.7532
+          },
+          "threeA_high_only_precision": {
+            "mean": 0.828,
+            "std": 0.0027,
+            "min": 0.8242,
+            "max": 0.8326
+          },
+          "threeA_high_only_recall": {
+            "mean": 0.8163,
+            "std": 0.0048,
+            "min": 0.8115,
+            "max": 0.8242
+          },
+          "threeA_delta_high_only_f1": {
+            "mean": -0.0189,
+            "std": 0.0023,
+            "min": -0.0215,
+            "max": -0.015
+          },
+          "threeA_delta_high_only_acc": {
+            "mean": -0.0087,
+            "std": 0.003,
+            "min": -0.0119,
+            "max": -0.004
+          },
+          "threeA_delta_high_only_precision": {
+            "mean": 0.0399,
+            "std": 0.0022,
+            "min": 0.0376,
+            "max": 0.0435
+          },
+          "threeA_delta_high_only_recall": {
+            "mean": -0.0852,
+            "std": 0.0046,
+            "min": -0.09,
+            "max": -0.0773
+          },
+          "threeB_acc": {
+            "mean": 0.7165,
+            "std": 0.0012,
+            "min": 0.7147,
+            "max": 0.7177
+          },
+          "threeB_macro_f1": {
+            "mean": 0.4389,
+            "std": 0.0063,
+            "min": 0.4306,
+            "max": 0.4484
+          },
+          "threeB_weighted_f1": {
+            "mean": 0.6638,
+            "std": 0.003,
+            "min": 0.6601,
+            "max": 0.6687
+          },
+          "threeB_high_only_f1": {
+            "mean": 0.8464,
+            "std": 0.0008,
+            "min": 0.8453,
+            "max": 0.8476
+          },
+          "threeB_high_only_acc": {
+            "mean": 0.758,
+            "std": 0.0017,
+            "min": 0.7562,
+            "max": 0.7611
+          },
+          "threeB_high_only_precision": {
+            "mean": 0.7631,
+            "std": 0.0023,
+            "min": 0.7609,
+            "max": 0.7674
+          },
+          "threeB_high_only_recall": {
+            "mean": 0.9502,
+            "std": 0.0029,
+            "min": 0.9466,
+            "max": 0.9536
+          },
+          "threeB_delta_high_only_f1": {
+            "mean": 0.0054,
+            "std": 0.0026,
+            "min": 0.0027,
+            "max": 0.0094
+          },
+          "threeB_delta_high_only_acc": {
+            "mean": -0.0028,
+            "std": 0.0045,
+            "min": -0.0079,
+            "max": 0.0039
+          },
+          "threeB_delta_high_only_precision": {
+            "mean": -0.025,
+            "std": 0.0043,
+            "min": -0.0314,
+            "max": -0.02
+          },
+          "threeB_delta_high_only_recall": {
+            "mean": 0.0487,
+            "std": 0.0035,
+            "min": 0.0422,
+            "max": 0.0521
+          }
+        },
+        "counts": {
+          "n_seeds": 5,
+          "regression_f1_beats_baseline": 0,
+          "regression_acc_beats_baseline": 3,
+          "regression_auc_beats_baseline": 5,
+          "regression_precision_beats_baseline": 5,
+          "regression_recall_beats_baseline": 0,
+          "regression_mae_beats_baseline": 5,
+          "threeA_high_only_f1_beats_baseline": 0,
+          "threeA_high_only_acc_beats_baseline": 0,
+          "threeB_high_only_f1_beats_baseline": 5,
+          "threeB_high_only_acc_beats_baseline": 2,
+          "threeB_high_only_precision_beats_baseline": 0,
+          "threeB_high_only_recall_beats_baseline": 5,
+          "regression_brier_clipped_beats_baseline": 0
+        },
+        "note": "mean/std/min/max 基于 5 个种子的 per_seed 指标（std 为总体标准差 ddof=0）；计数为差值严格 >0 的种子数（regression_mae_beats_baseline 为 delta_mae<0 的种子数）；delta_mae = 回归 MAE − 基线概率相对 positive_rate 的 MAE（负值表示回归更好）。"
+      }
+    }
+  },
+  "conclusion": {
+    "keep_binary_production": true,
+    "basis": {
+      "n_seeds": 5,
+      "regression_f1_beats_baseline_full_model": 0,
+      "regression_f1_beats_baseline_pre_release": 0,
+      "regression_auc_beats_baseline_full_model": 3,
+      "regression_auc_beats_baseline_pre_release": 5,
+      "threeB_high_only_f1_beats_baseline_full_model": 5,
+      "threeB_high_only_f1_beats_baseline_pre_release": 5,
+      "threeB_high_only_precision_beats_baseline_full_model": 0,
+      "threeB_high_only_precision_beats_baseline_pre_release": 0,
+      "threeB_high_only_acc_beats_baseline_full_model": 2,
+      "threeB_high_only_acc_beats_baseline_pre_release": 2,
+      "regression_brier_clipped_beats_baseline_full_model": 0,
+      "regression_brier_clipped_beats_baseline_pre_release": 0,
+      "rule": "仅当以下任一条件满足时才建议改生产：(a) 回归 pred>=0.8 F1 在两个 split 均超过半数种子优于基线；或 (b) 三档 B high-only F1、Precision、Accuracy 在两个 split 均超过半数种子优于基线。本实验回归 F1 为 0/5 且 Brier 明显更差；三档 B high-only F1 虽 5/5 略高，但 Precision 0/5 且 Acc 仅 2/5，均不满足，故维持二分类。"
+    },
+    "reason": "多 split 种子稳健性复验（5 个种子；全特征 split 随种子重切，发售前时间外 split 固定仅变模型种子）与 §15 单种子结论一致，维持生产二分类模型不变：(1) 回归：全特征 MAE 0.0694±0.0009（0.0677~0.0701）、Spearman 0.6172±0.0101（0.605~0.6301），发售前 MAE 0.0815±0.0003（0.0809~0.0818）、Spearman 0.566±0.0024（0.5624~0.5698）；pred>=0.8 判定 F1 相对基线 ΔF1 全特征 -0.0122±0.0056（-0.022~-0.0054）（超过基线 0/5），发售前 -0.0053±0.0039（-0.0109~-0.0004）（超过基线 0/5），ΔAcc 全特征 -0.0096±0.0084（-0.022~0.002）（超过 1/5）、发售前 0.0021±0.0065（-0.0069~0.0098）（超过 3/5）；排序 AUC 相对基线 ΔAUC 全特征 0.0032±0.0036（-0.002~0.0069）（超过基线 3/5），发售前 0.0097±0.004（0.0034~0.0138）（超过基线 5/5），虽点估计略高但幅度仅约 0.003~0.010；回归输出作二分类概率的 Brier 差值（截断后 − 基线）全特征 0.039±0.0057（0.031~0.0462）、发售前 0.0387±0.0014（0.0365~0.0405），均明显劣于基线（0/5 与 0/5 优于基线）。(2) 三档 A（<0.70 / 0.70–0.85 / ≥0.85）：macro-F1 全特征 0.5473±0.0184（0.5116~0.5643）、发售前 0.4732±0.005（0.4645~0.4784）；high-only 还原二分类 F1 差值全特征 -0.0298±0.0081（-0.0369~-0.0175）、发售前 -0.0189±0.0023（-0.0215~-0.015），超过基线 0/5 与 0/5，稳定低于基线。(3) 三档 B（<0.70 / 0.70–0.80 / ≥0.80）：macro-F1 全特征 0.5015±0.0107（0.4852~0.5137）、发售前 0.4389±0.0063（0.4306~0.4484）；high-only 还原二分类 F1 差值全特征 0.006±0.0046（0.0012~0.0146）（超过基线 5/5），发售前 0.0054±0.0026（0.0027~0.0094）（超过基线 5/5），但 Precision 差值全特征 -0.0214±0.0077（-0.0319~-0.008）、发售前 -0.025±0.0043（-0.0314~-0.02）（优于基线 0/5 与 0/5），Recall 差值全特征 0.0412±0.0024（0.0374~0.0442）、发售前 0.0487±0.0035（0.0422~0.0521），Acc 差值全特征 0.0016±0.0077（-0.007~0.016）（超过 2/5）、发售前 -0.0028±0.0045（-0.0079~0.0039）（超过 2/5），本质是以 Precision 明显下降换 Recall 上升的阈值偏移，而非稳定综合优势。结论：回归 F1 在全部种子均低于基线且 Brier 明显更差，三档 A 稳定更差，三档 B 仅以 Precision 换 Recall；单种子的方向性差异在多 split 种子下不足以支持改生产，保持二分类。",
+    "external_wording": "对外仍保留二分类概率输出与 0.5 默认阈值；回归/三档结果仅作离线探索（未上生产），不改变生产模型的 predicted_class 与高口碑判定口径。",
+    "scope_note": "本实验只读 data/steam.db，未修改生产特征、模型、阈值、API、文档或测试；所有数字来自 scripts/exp_model_regression_robust.py 的真实运行输出；回归目标 positive_rate 仅用于训练/评估标签，未作为特征。"
+  }
+}

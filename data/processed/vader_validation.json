@@ -1,0 +1,641 @@
+{
+  "n": 50000,
+  "thresholds": {
+    "pos": 0.05,
+    "neg": -0.05
+  },
+  "definitions": {
+    "strict": "预测正面 = compound >= 0.05，预测负面 = compound <= -0.05，其余为中性；严格正确 = (voted_up==1 且预测正面) 或 (voted_up==0 且预测负面)，中性算未命中。",
+    "lenient": "预测正面 = compound >= 0.05（其余都算预测负面），准确率 = ((compound>=0.05) == voted_up) 的比例。"
+  },
+  "strict": {
+    "accuracy": 0.7401,
+    "positive": {
+      "precision": 0.9121,
+      "recall": 0.7907,
+      "f1": 0.8471
+    },
+    "negative": {
+      "precision": 0.3196,
+      "recall": 0.4055,
+      "f1": 0.3575
+    }
+  },
+  "lenient": {
+    "accuracy": 0.7521
+  },
+  "confusion": {
+    "voted_up_1": {
+      "positive": 34336,
+      "neutral": 3410,
+      "negative": 5677
+    },
+    "voted_up_0": {
+      "positive": 3308,
+      "neutral": 602,
+      "negative": 2667
+    }
+  },
+  "by_app": [
+    {
+      "appid": 10,
+      "name": "Counter-Strike",
+      "n": 500,
+      "strict_accuracy": 0.764
+    },
+    {
+      "appid": 240,
+      "name": "Counter-Strike: Source",
+      "n": 500,
+      "strict_accuracy": 0.754
+    },
+    {
+      "appid": 400,
+      "name": "Portal",
+      "n": 500,
+      "strict_accuracy": 0.818
+    },
+    {
+      "appid": 440,
+      "name": "Team Fortress 2",
+      "n": 500,
+      "strict_accuracy": 0.722
+    },
+    {
+      "appid": 550,
+      "name": "Left 4 Dead 2",
+      "n": 500,
+      "strict_accuracy": 0.722
+    },
+    {
+      "appid": 570,
+      "name": "Dota 2",
+      "n": 500,
+      "strict_accuracy": 0.71
+    },
+    {
+      "appid": 620,
+      "name": "Portal 2",
+      "n": 500,
+      "strict_accuracy": 0.848
+    },
+    {
+      "appid": 1250,
+      "name": "Killing Floor",
+      "n": 500,
+      "strict_accuracy": 0.71
+    },
+    {
+      "appid": 4000,
+      "name": "Garry's Mod",
+      "n": 500,
+      "strict_accuracy": 0.68
+    },
+    {
+      "appid": 7670,
+      "name": "BioShock™",
+      "n": 500,
+      "strict_accuracy": 0.822
+    },
+    {
+      "appid": 8190,
+      "name": "Just Cause 2",
+      "n": 500,
+      "strict_accuracy": 0.74
+    },
+    {
+      "appid": 8870,
+      "name": "BioShock Infinite: Legacy Edition",
+      "n": 500,
+      "strict_accuracy": 0.836
+    },
+    {
+      "appid": 8930,
+      "name": "Sid Meier's Civilization® V",
+      "n": 500,
+      "strict_accuracy": 0.788
+    },
+    {
+      "appid": 10090,
+      "name": "Call of Duty: World at War",
+      "n": 500,
+      "strict_accuracy": 0.75
+    },
+    {
+      "appid": 12210,
+      "name": "Grand Theft Auto IV: The Complete Edition",
+      "n": 500,
+      "strict_accuracy": 0.586
+    },
+    {
+      "appid": 22370,
+      "name": "Fallout 3: Game of the Year Edition",
+      "n": 500,
+      "strict_accuracy": 0.7
+    },
+    {
+      "appid": 22380,
+      "name": "Fallout: New Vegas",
+      "n": 500,
+      "strict_accuracy": 0.774
+    },
+    {
+      "appid": 24240,
+      "name": "PAYDAY™ The Heist",
+      "n": 500,
+      "strict_accuracy": 0.742
+    },
+    {
+      "appid": 34330,
+      "name": "Total War: SHOGUN 2",
+      "n": 500,
+      "strict_accuracy": 0.684
+    },
+    {
+      "appid": 48700,
+      "name": "Mount & Blade: Warband",
+      "n": 500,
+      "strict_accuracy": 0.766
+    },
+    {
+      "appid": 49520,
+      "name": "Borderlands 2",
+      "n": 500,
+      "strict_accuracy": 0.78
+    },
+    {
+      "appid": 65980,
+      "name": "Sid Meier's Civilization®: Beyond Earth™",
+      "n": 500,
+      "strict_accuracy": 0.622
+    },
+    {
+      "appid": 104900,
+      "name": "ORION: Prelude",
+      "n": 500,
+      "strict_accuracy": 0.684
+    },
+    {
+      "appid": 105600,
+      "name": "Terraria",
+      "n": 500,
+      "strict_accuracy": 0.786
+    },
+    {
+      "appid": 107100,
+      "name": "Bastion",
+      "n": 500,
+      "strict_accuracy": 0.896
+    },
+    {
+      "appid": 107410,
+      "name": "Arma 3",
+      "n": 500,
+      "strict_accuracy": 0.728
+    },
+    {
+      "appid": 113200,
+      "name": "The Binding of Isaac",
+      "n": 500,
+      "strict_accuracy": 0.736
+    },
+    {
+      "appid": 113400,
+      "name": "APB Reloaded",
+      "n": 500,
+      "strict_accuracy": 0.6
+    },
+    {
+      "appid": 200210,
+      "name": "Realm of the Mad God Exalt",
+      "n": 500,
+      "strict_accuracy": 0.69
+    },
+    {
+      "appid": 200510,
+      "name": "XCOM: Enemy Unknown",
+      "n": 500,
+      "strict_accuracy": 0.768
+    },
+    {
+      "appid": 200710,
+      "name": "Torchlight II",
+      "n": 500,
+      "strict_accuracy": 0.842
+    },
+    {
+      "appid": 201810,
+      "name": "Wolfenstein: The New Order",
+      "n": 500,
+      "strict_accuracy": 0.834
+    },
+    {
+      "appid": 203160,
+      "name": "Tomb Raider Game of the Year",
+      "n": 500,
+      "strict_accuracy": 0.868
+    },
+    {
+      "appid": 203770,
+      "name": "Crusader Kings II",
+      "n": 500,
+      "strict_accuracy": 0.704
+    },
+    {
+      "appid": 204360,
+      "name": "Castle Crashers®",
+      "n": 500,
+      "strict_accuracy": 0.828
+    },
+    {
+      "appid": 205100,
+      "name": "Dishonored",
+      "n": 500,
+      "strict_accuracy": 0.786
+    },
+    {
+      "appid": 206420,
+      "name": "Saints Row IV: Re-Elected",
+      "n": 500,
+      "strict_accuracy": 0.79
+    },
+    {
+      "appid": 206440,
+      "name": "To the Moon",
+      "n": 500,
+      "strict_accuracy": 0.86
+    },
+    {
+      "appid": 208650,
+      "name": "Batman™: Arkham Knight",
+      "n": 500,
+      "strict_accuracy": 0.698
+    },
+    {
+      "appid": 212680,
+      "name": "FTL: Faster Than Light",
+      "n": 500,
+      "strict_accuracy": 0.754
+    },
+    {
+      "appid": 214490,
+      "name": "Alien: Isolation",
+      "n": 500,
+      "strict_accuracy": 0.734
+    },
+    {
+      "appid": 214950,
+      "name": "Total War: ROME II - Emperor Edition",
+      "n": 500,
+      "strict_accuracy": 0.682
+    },
+    {
+      "appid": 218230,
+      "name": "PlanetSide 2",
+      "n": 500,
+      "strict_accuracy": 0.73
+    },
+    {
+      "appid": 218620,
+      "name": "PAYDAY 2",
+      "n": 500,
+      "strict_accuracy": 0.684
+    },
+    {
+      "appid": 219150,
+      "name": "Hotline Miami",
+      "n": 500,
+      "strict_accuracy": 0.642
+    },
+    {
+      "appid": 219640,
+      "name": "Chivalry: Medieval Warfare",
+      "n": 500,
+      "strict_accuracy": 0.642
+    },
+    {
+      "appid": 219740,
+      "name": "Don't Starve",
+      "n": 500,
+      "strict_accuracy": 0.8
+    },
+    {
+      "appid": 220200,
+      "name": "Kerbal Space Program",
+      "n": 500,
+      "strict_accuracy": 0.752
+    },
+    {
+      "appid": 220240,
+      "name": "Far Cry 3",
+      "n": 500,
+      "strict_accuracy": 0.758
+    },
+    {
+      "appid": 221380,
+      "name": "Age of Empires II (Retired)",
+      "n": 500,
+      "strict_accuracy": 0.794
+    },
+    {
+      "appid": 221640,
+      "name": "Super Hexagon",
+      "n": 500,
+      "strict_accuracy": 0.668
+    },
+    {
+      "appid": 222880,
+      "name": "Insurgency",
+      "n": 500,
+      "strict_accuracy": 0.744
+    },
+    {
+      "appid": 224260,
+      "name": "No More Room in Hell",
+      "n": 500,
+      "strict_accuracy": 0.748
+    },
+    {
+      "appid": 225080,
+      "name": "Brothers - A Tale of Two Sons",
+      "n": 500,
+      "strict_accuracy": 0.888
+    },
+    {
+      "appid": 227300,
+      "name": "Euro Truck Simulator 2",
+      "n": 500,
+      "strict_accuracy": 0.814
+    },
+    {
+      "appid": 230410,
+      "name": "Warframe",
+      "n": 500,
+      "strict_accuracy": 0.818
+    },
+    {
+      "appid": 231430,
+      "name": "Company of Heroes 2",
+      "n": 500,
+      "strict_accuracy": 0.732
+    },
+    {
+      "appid": 232430,
+      "name": "Gone Home",
+      "n": 500,
+      "strict_accuracy": 0.776
+    },
+    {
+      "appid": 234140,
+      "name": "Mad Max",
+      "n": 500,
+      "strict_accuracy": 0.772
+    },
+    {
+      "appid": 237930,
+      "name": "Transistor",
+      "n": 500,
+      "strict_accuracy": 0.894
+    },
+    {
+      "appid": 238320,
+      "name": "Outlast",
+      "n": 500,
+      "strict_accuracy": 0.666
+    },
+    {
+      "appid": 238460,
+      "name": "BattleBlock Theater®",
+      "n": 500,
+      "strict_accuracy": 0.834
+    },
+    {
+      "appid": 238960,
+      "name": "Path of Exile",
+      "n": 500,
+      "strict_accuracy": 0.848
+    },
+    {
+      "appid": 239030,
+      "name": "Papers, Please",
+      "n": 500,
+      "strict_accuracy": 0.774
+    },
+    {
+      "appid": 239140,
+      "name": "Dying Light",
+      "n": 500,
+      "strict_accuracy": 0.734
+    },
+    {
+      "appid": 239820,
+      "name": "Game Dev Tycoon",
+      "n": 500,
+      "strict_accuracy": 0.836
+    },
+    {
+      "appid": 241540,
+      "name": "State of Decay",
+      "n": 500,
+      "strict_accuracy": 0.758
+    },
+    {
+      "appid": 241930,
+      "name": "Middle-earth™: Shadow of Mordor™",
+      "n": 500,
+      "strict_accuracy": 0.766
+    },
+    {
+      "appid": 242920,
+      "name": "Banished",
+      "n": 500,
+      "strict_accuracy": 0.754
+    },
+    {
+      "appid": 250600,
+      "name": "The Plan",
+      "n": 500,
+      "strict_accuracy": 0.762
+    },
+    {
+      "appid": 250900,
+      "name": "The Binding of Isaac: Rebirth",
+      "n": 500,
+      "strict_accuracy": 0.768
+    },
+    {
+      "appid": 252950,
+      "name": "Rocket League®",
+      "n": 500,
+      "strict_accuracy": 0.836
+    },
+    {
+      "appid": 255710,
+      "name": "Cities: Skylines",
+      "n": 500,
+      "strict_accuracy": 0.786
+    },
+    {
+      "appid": 261030,
+      "name": "The Walking Dead: Season Two",
+      "n": 500,
+      "strict_accuracy": 0.762
+    },
+    {
+      "appid": 265630,
+      "name": "Fistful of Frags",
+      "n": 500,
+      "strict_accuracy": 0.668
+    },
+    {
+      "appid": 265930,
+      "name": "Goat Simulator",
+      "n": 500,
+      "strict_accuracy": 0.656
+    },
+    {
+      "appid": 268500,
+      "name": "XCOM® 2",
+      "n": 500,
+      "strict_accuracy": 0.658
+    },
+    {
+      "appid": 271590,
+      "name": "Grand Theft Auto V Legacy",
+      "n": 500,
+      "strict_accuracy": 0.658
+    },
+    {
+      "appid": 273350,
+      "name": "Evolve Stage 2",
+      "n": 500,
+      "strict_accuracy": 0.674
+    },
+    {
+      "appid": 275850,
+      "name": "No Man's Sky",
+      "n": 500,
+      "strict_accuracy": 0.704
+    },
+    {
+      "appid": 282070,
+      "name": "This War of Mine",
+      "n": 500,
+      "strict_accuracy": 0.596
+    },
+    {
+      "appid": 287700,
+      "name": "METAL GEAR SOLID V: THE PHANTOM PAIN",
+      "n": 500,
+      "strict_accuracy": 0.714
+    },
+    {
+      "appid": 291480,
+      "name": "Warface: Clutch",
+      "n": 500,
+      "strict_accuracy": 0.722
+    },
+    {
+      "appid": 292030,
+      "name": "The Witcher 3: Wild Hunt",
+      "n": 500,
+      "strict_accuracy": 0.812
+    },
+    {
+      "appid": 304050,
+      "name": "Trove",
+      "n": 500,
+      "strict_accuracy": 0.74
+    },
+    {
+      "appid": 311210,
+      "name": "Call of Duty®: Black Ops III",
+      "n": 500,
+      "strict_accuracy": 0.62
+    },
+    {
+      "appid": 322170,
+      "name": "Geometry Dash",
+      "n": 500,
+      "strict_accuracy": 0.77
+    },
+    {
+      "appid": 333930,
+      "name": "Dirty Bomb®",
+      "n": 500,
+      "strict_accuracy": 0.724
+    },
+    {
+      "appid": 346900,
+      "name": "AdVenture Capitalist",
+      "n": 500,
+      "strict_accuracy": 0.632
+    },
+    {
+      "appid": 359320,
+      "name": "Elite Dangerous",
+      "n": 500,
+      "strict_accuracy": 0.678
+    },
+    {
+      "appid": 359550,
+      "name": "Tom Clancy's Rainbow Six® Siege X",
+      "n": 500,
+      "strict_accuracy": 0.684
+    },
+    {
+      "appid": 363970,
+      "name": "Clicker Heroes",
+      "n": 500,
+      "strict_accuracy": 0.6
+    },
+    {
+      "appid": 364360,
+      "name": "Total War: WARHAMMER",
+      "n": 500,
+      "strict_accuracy": 0.692
+    },
+    {
+      "appid": 365590,
+      "name": "Tom Clancy’s The Division™",
+      "n": 500,
+      "strict_accuracy": 0.662
+    },
+    {
+      "appid": 374320,
+      "name": "DARK SOULS™ III",
+      "n": 500,
+      "strict_accuracy": 0.68
+    },
+    {
+      "appid": 379720,
+      "name": "DOOM",
+      "n": 500,
+      "strict_accuracy": 0.708
+    },
+    {
+      "appid": 381210,
+      "name": "Dead by Daylight",
+      "n": 500,
+      "strict_accuracy": 0.62
+    },
+    {
+      "appid": 383870,
+      "name": "Firewatch",
+      "n": 500,
+      "strict_accuracy": 0.82
+    },
+    {
+      "appid": 391540,
+      "name": "Undertale",
+      "n": 500,
+      "strict_accuracy": 0.792
+    },
+    {
+      "appid": 417860,
+      "name": "Emily is Away",
+      "n": 500,
+      "strict_accuracy": 0.596
+    }
+  ]
+}

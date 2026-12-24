@@ -15,7 +15,7 @@
 | 数据 | 游戏：FronkonGames 官方 `games.csv`（2026-12-20 快照）前 **5,000** 款（`games` 31 列 = 基础 18 列 + v2 8 列 + v3 5 列扩展；`game_tags` 95,130 条 / 462 个标签）；评论：everyinfra 英文评论 **100 款 × 500 条 = 50,000 条**（`seed=42`）；SteamSpy 实时抓取仅用于时效性对比 |
 | 功能 | 市场看板、相似推荐、偏好推荐、好评率预测（全特征 + 发售前双模型）、评论口碑与差评主题 |
 | 技术 | Python + SQLite + FastAPI + pytest；前端 Vue3 + ECharts（B 负责，A 不参与页面）；`deploy/` 已预留（当前仅 `.gitkeep`，未落地 Docker） |
-| 数据包 | `B数据包_steam数据与模型_v3.zip`（工作区根；旧包已改名 `过时勿用_*`） |
+| 数据 | **已入库**（v1.4，2026-12-24 起）：`data/steam.db` + `data/processed/` 随 Git 分发，`git pull` 即得；`data/raw/` 原始数据（约 1.2GB）不入库。历史 `B数据包_steam数据与模型_v3.zip` 仅作离线备份 |
 | 演示 | 本地启动 |
 | 不做 | 登录权限、实时链路、协同过滤主链路、本地大模型、多模型对比 |
 
