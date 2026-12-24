@@ -414,6 +414,25 @@ def analytics_publishers():
     return ok(market.publisher_concentration())
 
 
+@app.get("/api/analytics/ai")
+def analytics_ai():
+    """AI 使用披露洞察（uses_ai=1 的占比、按年份/品类、披露组与未披露组好评率对比）。
+
+    另附 DLC 数量结构（dlc）与详情字段覆盖度（detail_coverage），均来自 games 表 v3 新列。
+    """
+    try:
+        from src.analysis import market
+    except Exception as exc:  # noqa: BLE001
+        return fail(500, f"分析模块未就绪：{exc}")
+    return ok(
+        {
+            "ai_disclosure": market.ai_disclosure(),
+            "dlc": market.dlc_structure(),
+            "detail_coverage": market.detail_coverage(),
+        }
+    )
+
+
 # ---------------------------------------------------------------- 评论口碑（读 review_summary，B 产出）
 def _parse_keywords(value: Any) -> list[str]:
     if not value:
@@ -646,6 +665,66 @@ def analytics_reviews_games(limit: int = 100):
             }
             for r in rows
         ]
+    )
+
+
+@app.get("/api/analytics/reviews/samples")
+def analytics_reviews_samples(appid: int, n: int = 3):
+    """代表性评论样本：好评/差评各最多 n 条（优先 80–400 字符的短评，便于页面展示）。
+
+    - n 自动收敛到 1–10；
+    - 返回 positive/negative 两个数组，每条含 review_id / text / voted_up；
+    - 优先取长度 80–400 的评论；不足 n 条时按长度升序补齐（最多截断到 500 字符）。
+    """
+    n = min(max(n, 1), 10)
+    conn = get_conn()
+    try:
+        game = conn.execute(
+            "SELECT appid, name FROM games WHERE appid = ?", (appid,)
+        ).fetchone()
+        if game is None:
+            return fail(404, f"游戏 {appid} 不存在")
+        result: dict[str, Any] = {}
+        for label, up in (("positive", 1), ("negative", 0)):
+            rows = conn.execute(
+                """SELECT review_id, review_text FROM reviews
+                   WHERE appid = ? AND voted_up = ?
+                     AND LENGTH(review_text) BETWEEN 80 AND 400
+                   ORDER BY review_id LIMIT ?""",
+                (appid, up, n),
+            ).fetchall()
+            if len(rows) < n:
+                rows = conn.execute(
+                    """SELECT review_id, review_text FROM reviews
+                       WHERE appid = ? AND voted_up = ?
+                       ORDER BY LENGTH(review_text) ASC, review_id LIMIT ?""",
+                    (appid, up, n),
+                ).fetchall()
+            result[label] = [
+                {
+                    "review_id": r["review_id"],
+                    "text": str(r["review_text"])[:500],
+                    "voted_up": bool(up),
+                }
+                for r in rows
+            ]
+        counts = conn.execute(
+            """SELECT SUM(CASE WHEN voted_up = 1 THEN 1 ELSE 0 END) AS pos,
+                      SUM(CASE WHEN voted_up = 0 THEN 1 ELSE 0 END) AS neg
+               FROM reviews WHERE appid = ?""",
+            (appid,),
+        ).fetchone()
+    finally:
+        conn.close()
+    return ok(
+        {
+            "appid": appid,
+            "name": game["name"],
+            "positive_total": int(counts["pos"] or 0),
+            "negative_total": int(counts["neg"] or 0),
+            "positive": result["positive"],
+            "negative": result["negative"],
+        }
     )
 
 

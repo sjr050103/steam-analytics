@@ -106,7 +106,9 @@ def test_e2e_all_get_routes(base_url):
         "/api/analytics/metacritic",
         "/api/analytics/publishers",
         "/api/analytics/reviews?appid=105600",
+        "/api/analytics/reviews/samples?appid=105600&n=2",
         "/api/analytics/reviews/games?limit=5",
+        "/api/analytics/ai",
         "/api/predict/730",
     ]
     with httpx.Client(base_url=base_url, timeout=30) as c:

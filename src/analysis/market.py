@@ -9,8 +9,11 @@
 
 from __future__ import annotations
 
+import copy
 import math
 import sqlite3
+import threading
+from collections import OrderedDict
 from contextlib import closing
 from pathlib import Path
 from typing import Any
@@ -46,6 +49,44 @@ def _connect(db_path: str | Path | None) -> sqlite3.Connection:
         raise FileNotFoundError(f"数据库不存在: {path}")
     uri = "file:" + quote(path.as_posix(), safe="/:") + "?mode=ro"
     return sqlite3.connect(uri, uri=True)
+
+
+_CACHE_MAX = 256
+_CACHE: "OrderedDict[tuple, Any]" = OrderedDict()
+_CACHE_LOCK = threading.Lock()
+_MISS = object()
+
+
+def _clear_cache() -> None:
+    """清空模块级结果缓存（供基准测试/调试使用）。"""
+    with _CACHE_LOCK:
+        _CACHE.clear()
+
+
+def _db_signature(db_path: str | Path | None) -> tuple[str, int, int]:
+    """返回数据库缓存键：解析后的绝对路径 + mtime_ns + 文件大小。"""
+    path = _resolve_db(db_path).resolve()
+    if not path.is_file():
+        raise FileNotFoundError(f"数据库不存在: {path}")
+    st = path.stat()
+    return (str(path), st.st_mtime_ns, st.st_size)
+
+
+def _cached(key: tuple, compute) -> Any:
+    """线程安全的结果缓存：命中/返回均使用深拷贝，避免调用方污染缓存。"""
+    with _CACHE_LOCK:
+        hit = _CACHE.get(key, _MISS)
+        if hit is not _MISS:
+            return copy.deepcopy(hit)
+    value = compute()
+    with _CACHE_LOCK:
+        hit = _CACHE.get(key, _MISS)
+        if hit is not _MISS:
+            return copy.deepcopy(hit)
+        if len(_CACHE) >= _CACHE_MAX:
+            _CACHE.popitem(last=False)  # FIFO 淘汰最旧条目
+        _CACHE[key] = value
+    return copy.deepcopy(value)
 
 
 def _r(value: Any, ndigits: int) -> float | None:
@@ -134,7 +175,11 @@ def _genre_stats(conn: sqlite3.Connection) -> list[dict]:
 
 
 def overview(db_path: str | Path | None = None) -> dict:
-    """市场总览。"""
+    """市场总览（结果按 db 文件 mtime 缓存，返回副本）。"""
+    return _cached(("overview",) + _db_signature(db_path), lambda: _overview_impl(db_path))
+
+
+def _overview_impl(db_path: str | Path | None = None) -> dict:
     with closing(_connect(db_path)) as conn:
         total_games = conn.execute("SELECT COUNT(*) FROM games").fetchone()[0]
         total_tags = conn.execute("SELECT COUNT(DISTINCT tag) FROM game_tags").fetchone()[0]
@@ -165,7 +210,11 @@ def overview(db_path: str | Path | None = None) -> dict:
 
 
 def by_year(db_path: str | Path | None = None) -> list[dict]:
-    """按发布年份聚合，year 升序，排除 release_year 为 NULL 的行。"""
+    """按发布年份聚合，year 升序，排除 release_year 为 NULL 的行（结果带缓存）。"""
+    return _cached(("by_year",) + _db_signature(db_path), lambda: _by_year_impl(db_path))
+
+
+def _by_year_impl(db_path: str | Path | None = None) -> list[dict]:
     with closing(_connect(db_path)) as conn:
         rows = conn.execute(
             "SELECT release_year, COUNT(*) AS games, AVG(positive_rate) AS avg_pr, "
@@ -187,16 +236,28 @@ def by_year(db_path: str | Path | None = None) -> list[dict]:
 
 
 def by_genre(db_path: str | Path | None = None, top: int = 10) -> list[dict]:
-    """按品类聚合（genres 按逗号拆分），games 降序、genre 升序，取前 top。"""
+    """按品类聚合（genres 按逗号拆分），games 降序、genre 升序，取前 top（结果带缓存）。"""
     top = int(top)
     if top <= 0:
         return []
+    return _cached(
+        ("by_genre", top) + _db_signature(db_path), lambda: _by_genre_impl(db_path, top)
+    )
+
+
+def _by_genre_impl(db_path: str | Path | None = None, top: int = 10) -> list[dict]:
     with closing(_connect(db_path)) as conn:
         return _genre_stats(conn)[:top]
 
 
 def price_bands(db_path: str | Path | None = None) -> list[dict]:
-    """价格带分布：固定 7 档且顺序固定，0 款也保留；price 为 NULL 的行排除。"""
+    """价格带分布：固定 7 档且顺序固定，0 款也保留；price 为 NULL 的行排除（结果带缓存）。"""
+    return _cached(
+        ("price_bands",) + _db_signature(db_path), lambda: _price_bands_impl(db_path)
+    )
+
+
+def _price_bands_impl(db_path: str | Path | None = None) -> list[dict]:
     sql = """
         SELECT band, COUNT(*) AS games, AVG(positive_rate) AS avg_pr,
                AVG(owners_mid) AS avg_owners
@@ -233,7 +294,14 @@ def price_bands(db_path: str | Path | None = None) -> list[dict]:
 
 
 def positive_rate_distribution(db_path: str | Path | None = None) -> list[dict]:
-    """好评率分布：固定 5 档（左闭右开，最后一档含 100%），positive_rate 为 NULL 排除。"""
+    """好评率分布：固定 5 档（左闭右开，最后一档含 100%），positive_rate 为 NULL 排除（结果带缓存）。"""
+    return _cached(
+        ("positive_rate_distribution",) + _db_signature(db_path),
+        lambda: _positive_rate_distribution_impl(db_path),
+    )
+
+
+def _positive_rate_distribution_impl(db_path: str | Path | None = None) -> list[dict]:
     sql = """
         SELECT bucket, COUNT(*) AS games
         FROM (
@@ -255,24 +323,46 @@ def positive_rate_distribution(db_path: str | Path | None = None) -> list[dict]:
 
 
 def top_tags(db_path: str | Path | None = None, top: int = 20) -> list[dict]:
-    """热门标签：按 games 降序、tag 升序，取前 top。"""
+    """热门标签：按 games 降序、tag 升序，取前 top（结果带缓存）。
+
+    性能：原 SQL 需对 95k 行 game_tags 回表 95k 次（约 400ms）；改为一次读
+    games(appid, positive_rate) 与 game_tags(tag, appid) 在内存聚合（约 40ms），
+    口径与结果与原 SQL 完全一致（主键 (appid, tag) 保证 COUNT(*) == COUNT(DISTINCT appid)）。
+    """
     top = int(top)
     if top <= 0:
         return []
-    sql = """
-        SELECT t.tag AS tag, COUNT(DISTINCT t.appid) AS games,
-               AVG(g.positive_rate) AS avg_pr
-        FROM game_tags t
-        LEFT JOIN games g ON g.appid = t.appid
-        GROUP BY t.tag
-        ORDER BY games DESC, tag ASC
-        LIMIT ?
-    """
+    return _cached(
+        ("top_tags", top) + _db_signature(db_path), lambda: _top_tags_impl(db_path, top)
+    )
+
+
+def _top_tags_impl(db_path: str | Path | None = None, top: int = 20) -> list[dict]:
     with closing(_connect(db_path)) as conn:
-        rows = conn.execute(sql, (top,)).fetchall()
+        pr_map = {
+            int(appid): pr
+            for appid, pr in conn.execute("SELECT appid, positive_rate FROM games")
+        }
+        tag_rows = conn.execute("SELECT tag, appid FROM game_tags").fetchall()
+    acc: dict[str, list[float]] = {}  # tag -> [games, pr_sum, pr_n]
+    for tag, appid in tag_rows:
+        st = acc.get(tag)
+        if st is None:
+            st = [0, 0.0, 0]
+            acc[tag] = st
+        st[0] += 1
+        pr = pr_map.get(int(appid))
+        if pr is not None:
+            st[1] += float(pr)
+            st[2] += 1
+    ordered = sorted(acc.items(), key=lambda kv: (-kv[1][0], kv[0]))[:top]
     return [
-        {"tag": tag, "games": int(games), "avg_positive_rate": _r(avg_pr, 4)}
-        for tag, games, avg_pr in rows
+        {
+            "tag": tag,
+            "games": int(st[0]),
+            "avg_positive_rate": _r(st[1] / st[2], 4) if st[2] else None,
+        }
+        for tag, st in ordered
     ]
 
 
@@ -285,6 +375,15 @@ def top_games(
     top = int(top)
     if top <= 0:
         return []
+    return _cached(
+        ("top_games", top, by) + _db_signature(db_path),
+        lambda: _top_games_impl(db_path, top, by),
+    )
+
+
+def _top_games_impl(
+    db_path: str | Path | None = None, top: int = 10, by: str = "reviews"
+) -> list[dict]:
     order_sql = {
         "reviews": "reviews_total DESC, appid ASC",
         "positive_rate": "positive_rate DESC, reviews_total DESC, appid ASC",
@@ -339,7 +438,7 @@ def _metacritic_empty() -> dict:
 
 
 def metacritic_vs_positive_rate(db_path: str | Path | None = None) -> dict:
-    """媒体评分（metacritic）与玩家好评率（positive_rate）的一致性与分歧。
+    """媒体评分（metacritic）与玩家好评率（positive_rate）的一致性与分歧（结果带缓存）。
 
     - 仅统计 metacritic > 0 且 positive_rate 非 NULL 的游戏；
     - coverage_rate = n / 游戏总数，保留 4 位；
@@ -349,6 +448,13 @@ def metacritic_vs_positive_rate(db_path: str | Path | None = None) -> dict:
     - buckets 固定 5 档（<60, 60-69, 70-79, 80-89, 90+），空档保留 n=0；
     - top_divergences 按 abs(diff_pp) 降序取前 10（同值按 appid 升序）。
     """
+    return _cached(
+        ("metacritic_vs_positive_rate",) + _db_signature(db_path),
+        lambda: _metacritic_vs_positive_rate_impl(db_path),
+    )
+
+
+def _metacritic_vs_positive_rate_impl(db_path: str | Path | None = None) -> dict:
     try:
         with closing(_connect(db_path)) as conn:
             total_games = int(conn.execute("SELECT COUNT(*) FROM games").fetchone()[0])
@@ -447,7 +553,7 @@ def _publisher_empty() -> dict:
 
 
 def publisher_concentration(db_path: str | Path | None = None) -> dict:
-    """发行商评论量集中度。
+    """发行商评论量集中度（结果带缓存）。
 
     - 过滤 publisher 为 NULL / 空串 / 纯空白的行；按 publisher 原字符串分组
       （publisher 含逗号的多发行商按原字符串视为同一发行商，不做拆分）；
@@ -457,6 +563,13 @@ def publisher_concentration(db_path: str | Path | None = None) -> dict:
     - cr5/cr10/cr20 为前 5/10/20 发行商评论量份额（0–1，保留 4 位）；
     - hhi = SUM(share^2) * 10000（保留 1 位）。
     """
+    return _cached(
+        ("publisher_concentration",) + _db_signature(db_path),
+        lambda: _publisher_concentration_impl(db_path),
+    )
+
+
+def _publisher_concentration_impl(db_path: str | Path | None = None) -> dict:
     try:
         with closing(_connect(db_path)) as conn:
             rows = conn.execute(
@@ -529,6 +642,220 @@ def publisher_concentration(db_path: str | Path | None = None) -> dict:
     }
 
 
+# ---------------------------------------------------------------- v3：AI 披露 / DLC 结构 / 详情覆盖度
+_DLC_BUCKETS = ["0", "1-2", "3-5", "6-20", "21+"]
+
+
+def _median(values: list[float]) -> float | None:
+    if not values:
+        return None
+    vals = sorted(values)
+    n = len(vals)
+    mid = n // 2
+    if n % 2:
+        return float(vals[mid])
+    return (vals[mid - 1] + vals[mid]) / 2.0
+
+
+def ai_disclosure(db_path: str | Path | None = None) -> dict:
+    """AI 使用披露统计（games.uses_ai=1 表示开发商在商店页披露使用 AI）。
+
+    - total_games / disclosed / share；
+    - review_rate：披露组 vs 未披露组（uses_ai=0，含未知）的好评率均值/中位数与均价；
+    - by_year：按 release_year 的 games / disclosed / share（含全部年份，近年样本少请看 games）；
+    - by_genre：按 games 降序前 10 个品类的 games / disclosed / share；
+    - disclosed_games：按评论数降序前 10 款披露游戏（ai_disclosure 截断 200 字）。
+    """
+    return _cached(
+        ("ai_disclosure",) + _db_signature(db_path),
+        lambda: _ai_disclosure_impl(db_path),
+    )
+
+
+def _ai_disclosure_impl(db_path: str | Path | None = None) -> dict:
+    with closing(_connect(db_path)) as conn:
+        total = int(conn.execute("SELECT COUNT(*) FROM games").fetchone()[0])
+        disclosed = int(
+            conn.execute("SELECT COUNT(*) FROM games WHERE uses_ai = 1").fetchone()[0]
+        )
+        year_rows = conn.execute(
+            "SELECT release_year, COUNT(*), "
+            "COALESCE(SUM(CASE WHEN uses_ai = 1 THEN 1 ELSE 0 END), 0) "
+            "FROM games WHERE release_year IS NOT NULL "
+            "GROUP BY release_year ORDER BY release_year"
+        ).fetchall()
+        rate_rows = conn.execute(
+            "SELECT uses_ai, positive_rate, price FROM games "
+            "WHERE positive_rate IS NOT NULL"
+        ).fetchall()
+        genre_rows = conn.execute("SELECT genres, uses_ai FROM games").fetchall()
+        top_rows = conn.execute(
+            "SELECT appid, name, release_year, positive_rate, ai_disclosure "
+            "FROM games WHERE uses_ai = 1 "
+            "ORDER BY COALESCE(positive, 0) + COALESCE(negative, 0) DESC, appid ASC "
+            "LIMIT 10"
+        ).fetchall()
+
+    groups: dict[int, dict[str, list[float]]] = {
+        0: {"pr": [], "price": []},
+        1: {"pr": [], "price": []},
+    }
+    for uses_ai, pr, price in rate_rows:
+        g = groups[1 if int(uses_ai or 0) == 1 else 0]
+        g["pr"].append(float(pr))
+        if price is not None:
+            g["price"].append(float(price))
+
+    def _group_stat(g: dict[str, list[float]]) -> dict:
+        pr, price = g["pr"], g["price"]
+        return {
+            "n": len(pr),
+            "avg_positive_rate": _r(sum(pr) / len(pr), 4) if pr else None,
+            "median_positive_rate": _r(_median(pr), 4),
+            "avg_price": _r(sum(price) / len(price), 2) if price else None,
+        }
+
+    by_year = [
+        {
+            "year": int(y),
+            "games": int(n),
+            "disclosed": int(d),
+            "share": _r(d / n, 4) if n else None,
+        }
+        for y, n, d in year_rows
+    ]
+    genre_acc: dict[str, list[int]] = {}
+    for genres_raw, uses_ai in genre_rows:
+        for g in _parse_genres(genres_raw):
+            st = genre_acc.setdefault(g, [0, 0])
+            st[0] += 1
+            if int(uses_ai or 0) == 1:
+                st[1] += 1
+    by_genre = [
+        {
+            "genre": g,
+            "games": st[0],
+            "disclosed": st[1],
+            "share": _r(st[1] / st[0], 4) if st[0] else None,
+        }
+        for g, st in sorted(genre_acc.items(), key=lambda kv: (-kv[1][0], kv[0]))[:10]
+    ]
+    return {
+        "total_games": total,
+        "disclosed": disclosed,
+        "share": _r(disclosed / total, 4) if total else 0.0,
+        "review_rate": {
+            "disclosed": _group_stat(groups[1]),
+            "not_disclosed": _group_stat(groups[0]),
+        },
+        "by_year": by_year,
+        "by_genre": by_genre,
+        "disclosed_games": [
+            {
+                "appid": int(a),
+                "name": name,
+                "release_year": int(y) if y is not None else None,
+                "positive_rate": _r(pr, 4),
+                "ai_disclosure": str(disc or "")[:200],
+            }
+            for a, name, y, pr, disc in top_rows
+        ],
+    }
+
+
+def dlc_structure(db_path: str | Path | None = None) -> dict:
+    """DLC 数量结构：固定 5 档（0 / 1-2 / 3-5 / 6-20 / 21+）的好评率/均价/拥有量 + 总体统计。"""
+    return _cached(
+        ("dlc_structure",) + _db_signature(db_path),
+        lambda: _dlc_structure_impl(db_path),
+    )
+
+
+def _dlc_structure_impl(db_path: str | Path | None = None) -> dict:
+    sql = """
+        SELECT band, COUNT(*) AS games, AVG(positive_rate) AS avg_pr,
+               AVG(price) AS avg_price, AVG(owners_mid) AS avg_owners
+        FROM (
+            SELECT CASE
+                       WHEN COALESCE(dlc_count, 0) <= 0 THEN '0'
+                       WHEN dlc_count <= 2 THEN '1-2'
+                       WHEN dlc_count <= 5 THEN '3-5'
+                       WHEN dlc_count <= 20 THEN '6-20'
+                       ELSE '21+'
+                   END AS band,
+                   positive_rate, price, owners_mid
+            FROM games
+        )
+        GROUP BY band
+    """
+    with closing(_connect(db_path)) as conn:
+        stats = {
+            b: (n, pr, price, ow)
+            for b, n, pr, price, ow in conn.execute(sql).fetchall()
+        }
+        dlc_vals = [
+            int(x or 0)
+            for (x,) in conn.execute("SELECT COALESCE(dlc_count, 0) FROM games")
+        ]
+    buckets = []
+    for band in _DLC_BUCKETS:
+        n, pr, price, ow = stats.get(band, (0, None, None, None))
+        buckets.append(
+            {
+                "bucket": band,
+                "games": int(n),
+                "avg_positive_rate": _r(pr, 4) if n else None,
+                "avg_price": _r(price, 2) if n else None,
+                "avg_owners_mid": _r(ow, 2) if n else None,
+            }
+        )
+    return {
+        "total_games": len(dlc_vals),
+        "total_dlc": int(sum(dlc_vals)),
+        "mean": _r(sum(dlc_vals) / len(dlc_vals), 2) if dlc_vals else None,
+        "median": _r(_median([float(x) for x in dlc_vals]), 2),
+        "max": int(max(dlc_vals)) if dlc_vals else 0,
+        "games_with_dlc": int(sum(1 for x in dlc_vals if x > 0)),
+        "buckets": buckets,
+    }
+
+
+def detail_coverage(db_path: str | Path | None = None) -> dict:
+    """详情字段覆盖度：简介/官网/AI 披露文本非空占比。"""
+    return _cached(
+        ("detail_coverage",) + _db_signature(db_path),
+        lambda: _detail_coverage_impl(db_path),
+    )
+
+
+def _detail_coverage_impl(db_path: str | Path | None = None) -> dict:
+    with closing(_connect(db_path)) as conn:
+        total = int(conn.execute("SELECT COUNT(*) FROM games").fetchone()[0])
+        about = int(
+            conn.execute(
+                "SELECT COUNT(*) FROM games WHERE about_the_game IS NOT NULL AND TRIM(about_the_game) <> ''"
+            ).fetchone()[0]
+        )
+        website = int(
+            conn.execute(
+                "SELECT COUNT(*) FROM games WHERE website IS NOT NULL AND TRIM(website) <> ''"
+            ).fetchone()[0]
+        )
+        disclosure = int(
+            conn.execute(
+                "SELECT COUNT(*) FROM games WHERE ai_disclosure IS NOT NULL AND TRIM(ai_disclosure) <> ''"
+            ).fetchone()[0]
+        )
+    return {
+        "total_games": total,
+        "about_non_empty": about,
+        "website_non_empty": website,
+        "ai_disclosure_non_empty": disclosure,
+        "about_coverage": _r(about / total, 4) if total else 0.0,
+        "website_coverage": _r(website / total, 4) if total else 0.0,
+    }
+
+
 if __name__ == "__main__":
     import json
     import time
@@ -558,4 +885,9 @@ if __name__ == "__main__":
     _run("top_games(top=10, by='reviews')", top_games, top=10, by="reviews")
     _run("top_games(top=5, by='positive_rate')", top_games, top=5, by="positive_rate")
     _run("top_games(top=5, by='ccu')", top_games, top=5, by="ccu")
+    _run("metacritic_vs_positive_rate", metacritic_vs_positive_rate)
+    _run("publisher_concentration", publisher_concentration)
+    _run("ai_disclosure", ai_disclosure)
+    _run("dlc_structure", dlc_structure)
+    _run("detail_coverage", detail_coverage)
     print(f"\n全部自测完成，总耗时 {(time.perf_counter() - t_all) * 1000:.1f} ms")

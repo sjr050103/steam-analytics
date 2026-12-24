@@ -652,3 +652,49 @@ def test_market_publisher_concentration():
     assert shares == sorted(shares, reverse=True)
     assert sum(shares) == pytest.approx(data["cr20"], abs=1e-3)
     _assert_jsonable(data)
+
+
+# ---------------------------------------------------------------- v3 新增：AI 披露 / DLC / 缓存
+def test_market_v3_functions():
+    ai = market.ai_disclosure()
+    assert ai["total_games"] == 5000 and ai["disclosed"] == 109
+    assert ai["review_rate"]["disclosed"]["n"] == 109
+    assert ai["review_rate"]["not_disclosed"]["n"] == 4891
+    assert ai["by_year"] == sorted(ai["by_year"], key=lambda r: r["year"])
+    assert len(ai["by_genre"]) == 10
+    assert len(ai["disclosed_games"]) == 10
+    _assert_jsonable(ai)
+
+    dlc = market.dlc_structure()
+    assert [b["bucket"] for b in dlc["buckets"]] == ["0", "1-2", "3-5", "6-20", "21+"]
+    assert sum(b["games"] for b in dlc["buckets"]) == 5000
+    assert dlc["games_with_dlc"] == 2907
+    _assert_jsonable(dlc)
+
+    cov = market.detail_coverage()
+    assert cov["about_non_empty"] == 4973 and cov["website_non_empty"] == 3956
+    assert cov["ai_disclosure_non_empty"] == 109
+    _assert_jsonable(cov)
+
+
+def test_market_cache_returns_copy_and_matches_sql():
+    market._clear_cache()
+    a = market.overview()
+    a["total_games"] = -1
+    b = market.overview()
+    assert b["total_games"] == 5000  # 修改返回值不污染缓存
+
+    conn = sqlite3.connect(DB_STR)
+    try:
+        rows = conn.execute(
+            "SELECT t.tag, COUNT(DISTINCT t.appid), AVG(g.positive_rate) "
+            "FROM game_tags t LEFT JOIN games g ON g.appid = t.appid "
+            "GROUP BY t.tag ORDER BY 2 DESC, 1 ASC LIMIT 20"
+        ).fetchall()
+    finally:
+        conn.close()
+    tags = market.top_tags(top=20)
+    assert [t["tag"] for t in tags] == [r[0] for r in rows]
+    assert [t["games"] for t in tags] == [r[1] for r in rows]
+    for t, r in zip(tags, rows):
+        assert abs(t["avg_positive_rate"] - round(r[2], 4)) <= 1e-9

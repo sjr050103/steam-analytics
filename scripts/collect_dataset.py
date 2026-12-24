@@ -54,6 +54,12 @@ WANT = [
     "categories",
     "supported_languages",
     "required_age",
+    # v3 扩展字段：详情页简介/官网/DLC 数 + AI 披露分析
+    "about_the_game",
+    "website",
+    "dlc_count",
+    "uses_ai",
+    "ai_disclosure",
 ]
 
 
@@ -276,6 +282,12 @@ def main() -> None:
                 "categories": join_list(cell(row, "categories")),
                 "languages_count": count_languages(cell(row, "supported_languages")),
                 "required_age": to_int(cell(row, "required_age")),
+                # v3 扩展字段
+                "about_the_game": str(cell(row, "about_the_game") or "").strip(),
+                "website": str(cell(row, "website") or "").strip(),
+                "dlc_count": to_int(cell(row, "dlc_count")),
+                "uses_ai": to_bool(cell(row, "uses_ai")),
+                "ai_disclosure": str(cell(row, "ai_disclosure") or "").strip(),
             }
         path_out = out_dir / f"page_{page:03d}.json"
         path_out.write_text(json.dumps(batch, ensure_ascii=False, indent=2), encoding="utf-8")

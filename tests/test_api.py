@@ -651,3 +651,78 @@ def test_unhandled_exception_500_envelope(monkeypatch):
     body = resp.json()
     assert body["code"] == 500 and body["data"] is None
     assert "boom" not in body["message"]  # 不把内部异常信息暴露给调用方
+
+
+# ---------------------------------------------------------------- v3 新增：评论样本
+def test_analytics_reviews_samples():
+    data = _get_ok("/api/analytics/reviews/samples?appid=105600&n=2")
+    assert data["appid"] == 105600 and data["name"] == "Terraria"
+    assert data["positive_total"] == 487 and data["negative_total"] == 13
+    assert len(data["positive"]) == 2 and len(data["negative"]) == 2
+    for key, up in (("positive", True), ("negative", False)):
+        for s in data[key]:
+            assert set(s.keys()) == {"review_id", "text", "voted_up"}
+            assert s["voted_up"] is up
+            assert isinstance(s["text"], str) and s["text"]
+            assert len(s["text"]) <= 500
+            # 与数据库一致
+            row = _db_query(
+                "SELECT voted_up, review_text FROM reviews WHERE review_id = ?",
+                (s["review_id"],),
+            )
+            assert len(row) == 1 and row[0][0] == (1 if up else 0)
+            assert row[0][1].startswith(s["text"])
+
+
+def test_analytics_reviews_samples_n_clamped():
+    data = _get_ok("/api/analytics/reviews/samples?appid=105600&n=999")
+    assert len(data["positive"]) <= 10 and len(data["negative"]) <= 10
+    assert len(data["negative"]) == 10  # 差评共 13 条，n 上限 10
+
+
+def test_analytics_reviews_samples_no_reviews():
+    data = _get_ok("/api/analytics/reviews/samples?appid=730")
+    assert data["positive_total"] == 0 and data["negative_total"] == 0
+    assert data["positive"] == [] and data["negative"] == []
+
+
+def test_analytics_reviews_samples_404():
+    _assert_error(client.get("/api/analytics/reviews/samples?appid=99999999"), 404, 404)
+
+
+# ---------------------------------------------------------------- v3 新增：详情字段与 AI 披露
+def test_game_detail_v3_fields():
+    data = _get_ok("/api/games/730")
+    assert isinstance(data["about_the_game"], str) and len(data["about_the_game"]) > 50
+    assert isinstance(data["website"], str) and data["website"].startswith("http")
+    assert isinstance(data["dlc_count"], int) and data["dlc_count"] >= 0
+    assert data["uses_ai"] in (0, 1)
+    assert isinstance(data["ai_disclosure"], str)
+
+
+def test_analytics_ai():
+    data = _get_ok("/api/analytics/ai")
+    ai = data["ai_disclosure"]
+    assert ai["total_games"] == 5000 and ai["disclosed"] == 109
+    assert abs(ai["share"] - 109 / 5000) <= 0.0001
+    assert ai["review_rate"]["disclosed"]["n"] == 109
+    assert ai["review_rate"]["not_disclosed"]["n"] == 4891
+    years = [r["year"] for r in ai["by_year"]]
+    assert len(years) >= 20 and years == sorted(years)
+    y2025 = next(r for r in ai["by_year"] if r["year"] == 2025)
+    assert y2025["games"] == 194 and y2025["disclosed"] == 16
+    assert len(ai["by_genre"]) == 10
+    assert all({"genre", "games", "disclosed", "share"} <= set(g.keys()) for g in ai["by_genre"])
+    assert len(ai["disclosed_games"]) == 10
+    for g in ai["disclosed_games"]:
+        assert {"appid", "name", "release_year", "positive_rate", "ai_disclosure"} <= set(g.keys())
+        assert isinstance(g["ai_disclosure"], str) and g["ai_disclosure"]
+
+    dlc = data["dlc"]
+    assert [b["bucket"] for b in dlc["buckets"]] == ["0", "1-2", "3-5", "6-20", "21+"]
+    assert sum(b["games"] for b in dlc["buckets"]) == 5000
+    assert dlc["games_with_dlc"] == 2907
+
+    cov = data["detail_coverage"]
+    assert cov["about_non_empty"] == 4973 and cov["website_non_empty"] == 3956
+    assert cov["ai_disclosure_non_empty"] == 109

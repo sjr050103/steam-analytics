@@ -313,3 +313,51 @@ def test_processed_v2_artifacts():
     ev = json.loads((processed / "recommend_eval.json").read_text(encoding="utf-8"))
     assert {"hit_rate_at_10", "random_baseline", "genre_jaccard", "rare_genre_hit"} <= set(ev.keys())
     assert ev["n_games_evaluated"] > 0
+
+
+# ---------------------------------------------------------------- v3 扩展字段与产物
+def test_games_v3_columns_populated(conn):
+    """v3 新增的详情/AI 披露字段已入库且取值合理。"""
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(games)")}
+    for col in ("about_the_game", "website", "dlc_count", "uses_ai", "ai_disclosure"):
+        assert col in cols, col
+    assert _scalar(conn, "SELECT COUNT(*) FROM games WHERE TRIM(about_the_game) <> ''") == 4973
+    assert _scalar(conn, "SELECT COUNT(*) FROM games WHERE TRIM(website) <> ''") == 3956
+    assert _scalar(conn, "SELECT COUNT(*) FROM games WHERE uses_ai = 1") == 109
+    assert _scalar(conn, "SELECT COUNT(*) FROM games WHERE uses_ai NOT IN (0, 1)") == 0
+    assert _scalar(conn, "SELECT COUNT(*) FROM games WHERE dlc_count < 0") == 0
+    assert _scalar(conn, "SELECT COUNT(*) FROM games WHERE dlc_count > 0") == 2907
+    # uses_ai=1 必有披露文本，=0 必无
+    assert _scalar(conn, "SELECT COUNT(*) FROM games WHERE uses_ai = 1 AND TRIM(ai_disclosure) = ''") == 0
+    assert _scalar(conn, "SELECT COUNT(*) FROM games WHERE uses_ai = 0 AND TRIM(ai_disclosure) <> ''") == 0
+    # 简介文本不应残留 HTML 标签
+    assert _scalar(conn, "SELECT COUNT(*) FROM games WHERE about_the_game LIKE '%<%>%'") == 0
+
+
+def test_processed_v3_artifacts():
+    """v3 评估产物齐全且结构符合约定。"""
+    processed = ROOT / "data" / "processed"
+    cal = json.loads((processed / "model_calibration.json").read_text(encoding="utf-8"))
+    strict = cal["full_model"]["strict_holdout"]
+    assert strict["n"] == 1000
+    assert {"brier", "log_loss", "ece", "bins"} <= set(strict.keys())
+    assert len(strict["bins"]) == 10
+    assert 0 < strict["ece"] < 0.05
+    pre = cal["pre_release"]["temporal_2023"]
+    assert pre["n"] == 1013
+    assert {"has_history", "no_history"} <= set(pre["by_developer_history"].keys())
+    assert {"2023", "2024", "2025", "2026"} == set(pre["by_year"].keys())
+
+    rec = json.loads((processed / "recommend_eval_v3.json").read_text(encoding="utf-8"))
+    assert rec["n_evaluated"] == 4987
+    assert {"similar", "diversity", "cold_start", "preference"} <= set(rec.keys())
+    assert rec["preference"]["filter_violation_rate"] == 0.0
+    assert rec["preference"]["reason_empty_rate"] == 0.0
+    assert rec["preference"]["breakdown_max_err"] <= 0.0002
+
+    m3 = json.loads((processed / "market_v3.json").read_text(encoding="utf-8"))
+    assert {"ai_disclosure", "dlc", "detail_coverage"} <= set(m3.keys())
+    assert m3["ai_disclosure"]["total_games"] == EXPECTED_GAMES
+    assert m3["ai_disclosure"]["disclosed"] == 109
+    assert len(m3["dlc"]["buckets"]) == 5
+    assert sum(b["games"] for b in m3["dlc"]["buckets"]) == EXPECTED_GAMES

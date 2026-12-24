@@ -104,6 +104,11 @@ def load_games(raw_dir: Path, details_dir: Path):
                 item.get("categories") or "",
                 to_int(item.get("languages_count")),
                 to_int(item.get("required_age")),
+                item.get("about_the_game") or "",
+                item.get("website") or "",
+                to_int(item.get("dlc_count")),
+                to_int(item.get("uses_ai")),
+                item.get("ai_disclosure") or "",
             )
             tags = detail.get("tags") or item.get("tags") or {}
             if isinstance(tags, dict):
@@ -166,8 +171,9 @@ def main() -> None:
             owners_min, owners_max, owners_mid, price, initial_price, discount,
             average_forever, median_forever, ccu, genres, release_year,
             metacritic, achievements, windows, mac, linux, categories,
-            languages_count, required_age
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            languages_count, required_age,
+            about_the_game, website, dlc_count, uses_ai, ai_disclosure
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         games,
     )
     conn.execute("DELETE FROM game_tags")

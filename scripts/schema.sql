@@ -28,7 +28,13 @@ CREATE TABLE IF NOT EXISTS games (
     linux INTEGER DEFAULT 0,
     categories TEXT,
     languages_count INTEGER DEFAULT 0,
-    required_age INTEGER DEFAULT 0
+    required_age INTEGER DEFAULT 0,
+    -- v3：详情展示（简介/官网/DLC 数）与 AI 披露分析（uses_ai=1 表示开发商披露使用 AI）
+    about_the_game TEXT,
+    website TEXT,
+    dlc_count INTEGER DEFAULT 0,
+    uses_ai INTEGER DEFAULT 0,
+    ai_disclosure TEXT
 );
 
 CREATE TABLE IF NOT EXISTS game_tags (
