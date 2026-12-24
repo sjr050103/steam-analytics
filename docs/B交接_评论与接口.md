@@ -24,7 +24,7 @@
 | `appid` | INTEGER | 100 款游戏，每款 **500** 条 |
 | `steamid` | TEXT | **全部为空字符串 `''`**（原始数据集没有用户 ID）→ 做不了用户级去重/检测 |
 | `voted_up` | INTEGER | 真实推荐标签：1=好评，0=差评（50,000 条中 43423 好评 / 6577 差评，整体 86.85% 好评） |
-| `timestamp` | INTEGER | **全部为 NULL** → 不能做时间趋势/按日期聚合；`review_summary.date` 固定 `'all'` |
+| `timestamp` | INTEGER | **全部为 0（无真实时间戳）** → 不能做时间趋势/按日期聚合；`review_summary.date` 固定 `'all'` |
 | `playtime_forever` | INTEGER | **全部为 0** → 不能做"游玩时长 vs 好评率"分析 |
 | `review_text` | TEXT | 英文评论文本，长度 15–8000 字符，中位长度 135 字；入库前已剔除 `Early Access Review` 模板、非 ASCII 占比 ≥5% 的文本、同游戏重复文本；跨游戏相同文本 75 组 168 条（正常现象，非同一游戏内重复） |
 
@@ -117,7 +117,7 @@ CREATE TABLE review_summary (
 - `sentiment_score`：每条评论 VADER `compound`（[-1,1]）的均值，`round(x, 4)`。
 - `negative_keywords`：JSON 数组字符串，`json.dumps(list[str], ensure_ascii=False)`；无差评写 `"[]"`。
 - `positive_keywords`：好评（`voted_up=1`）文本 TF-IDF 权重最高的 10 个关键词，JSON 数组字符串；无好评写 `"[]"`。
-- `topics`：该游戏差评在全局 K=10 主题上的占比，JSON 数组字符串，元素 `{"topic_id": int, "name": str, "share": float}`（按 `share` 降序，`share` 保留 4 位）；无差评写 `"[]"`。主题名称/代表词/全局占比来自 `data/processed/review_topics.json`。
+- `topics`：该游戏差评在全局 K=10 主题上的占比，JSON 数组字符串，元素 `{"topic_id": int, "name": str, "share": float}`（按 `share` 降序，`share` 保留 4 位）；无差评时仍写 10 个主题、`share` 全为 0（当前库内 appid 8930 即如此）。主题名称/代表词/全局占比来自 `data/processed/review_topics.json`。
 - **只允许写 `review_summary` 表**，不得改表结构、不得写其他表；其余表只读（`sqlite3.connect('file:data/steam.db?mode=ro', uri=True)`；写 `review_summary` 时单独用可写连接）。
 - 脚本产出另写 `data/processed/review_analysis_summary.json`（给前端/报告用）：`{"generated_at", "apps": [{"appid", "name", "review_count", "positive_rate", "sentiment_score", "sentiment_distribution": {"positive", "neutral", "negative"}, "length_distribution": [{"bucket", "reviews", "positive_rate"}], "negative_keywords": [...], "positive_keywords": [...], "topics": [...]}]}`（实际结构以脚本产出的 json 为准）。
 
@@ -149,7 +149,7 @@ D:/anaconda3/python.exe scripts/validate.py   # 仍应全 PASS、warnings=0
 
 ## 4. 接口说明（前端直接对接）
 
-统一返回包：`{"code": 0, "message": "ok", "data": ...}`；错误也统一为 `{code, message, data: null}`，HTTP 状态码与 `code` 一致：404 游戏不存在/未匹配路由（`接口不存在：GET /api/nope`）、405 方法不允许（`方法不允许：PUT /api/health`）、422 参数错误、500 模块未就绪/模型未训练/未捕获异常（`服务内部错误：TypeError`），**不再返回 FastAPI 默认的 `{"detail": ...}`**（v3 增强）。CORS 已开 `allow_origins=["*"]`，本地前端（如 Vite `localhost:5173`）可直接请求 `http://127.0.0.1:8000`，或用 Vite proxy 转发 `/api`。全部路由的真实响应示例见 `docs/API文档.md`（v3.0，若与本文不一致以 `src/api/main.py` 为准）。
+统一返回包：`{"code": 0, "message": "ok", "data": ...}`（响应头 `Content-Type: application/json; charset=utf-8`）；错误也统一为 `{code, message, data: null}`，HTTP 状态码与 `code` 一致：404 游戏不存在/未匹配路由（`接口不存在：GET /api/nope`）、405 方法不允许（`方法不允许：PUT /api/health`）、422 参数错误、500 模块未就绪/模型未训练/未捕获异常（`服务内部错误：TypeError`），**不再返回 FastAPI 默认的 `{"detail": ...}`**（v3 增强）。CORS 已开 `allow_origins=["*"]`，本地前端（如 Vite `localhost:5173`）可直接请求 `http://127.0.0.1:8000`，或用 Vite proxy 转发 `/api`。全部路由的真实响应示例见 `docs/API文档.md`（v3.4，若与本文不一致以 `src/api/main.py` 为准）。
 
 ### 4.1 `GET /api/analytics/reviews?appid={appid}`
 
@@ -164,11 +164,11 @@ D:/anaconda3/python.exe scripts/validate.py   # 仍应全 PASS、warnings=0
 | `trend` | list | **恒为 `[]`**（无时间戳；D2 契约规定保留字段、返回空数组） |
 | `top_keywords` | `[{"keyword": str, "count": int}]` | 来自 `review_summary.negative_keywords`（JSON 数组解析后按关键词聚合，按 `count` 降序、`keyword` 升序取前 15）；`date='all'` 单行时每个关键词 `count` 都是 1，前端可直接展示关键词标签/词云，**不要把 count 当频次做比例图** |
 | `positive_keywords` | `list[str]` | 来自 `review_summary.positive_keywords`（好评 TF-IDF 关键词，最多 10 个，按权重顺序）；与 `top_keywords` 一起做正/负双词云或双标签列 |
-| `topics` | `[{"topic_id": int, "name": str, "share": float, "top_words": list[str]}]` | 来自 `review_summary.topics` + `data/processed/review_topics.json` 的全局主题元信息；`share` 为该主题在本款差评中的占比（0–1，按 `share` 降序），可直接画主题占比/饼图；无差评返回 `[]` |
+| `topics` | `[{"topic_id": int, "name": str, "share": float, "top_words": list[str]}]` | 来自 `review_summary.topics` + `data/processed/review_topics.json` 的全局主题元信息；`share` 为该主题在本款差评中的占比（0–1，按 `share` 降序），可直接画主题占比/饼图；无差评时仍返回 10 项、`share` 全为 0（当前库内 appid 8930 如此） |
 | `vader_agreement` | `{"n": int, "strict_accuracy": float, "lenient_accuracy": float, "note": str}` \| null | 全局 VADER 与玩家点赞一致率（来自 `data/processed/vader_validation.json`）：n=50000、严格 0.7401、宽松 0.7521；文件缺失时为 `null`。**不是单款游戏指标** |
 | `length_distribution` | `[{"bucket": str, "reviews": int, "positive_rate": float\|null}]` | 来自 `reviews` 表按 `length(review_text)` 分 4 档（固定顺序 `<50字`、`50-149字`、`150-499字`、`500字+`，左闭右开，最后一档含 500+），每项 `reviews` 为条数、`positive_rate` 为该档 `voted_up` 均值 round 4（0 条为 null）；4 档条数之和 = 该游戏 `reviews` 条数（500）。**D2 已合入** |
 
-- 错误分支：`appid` 不存在 → HTTP 404，`{"code": 404, "message": "游戏 {appid} 不存在", "data": null}`；`appid` 非整数 → 422（统一返回包 `{code, message, data}`）。
+- 错误分支：`appid` 不存在 → HTTP 404，`{"code": 404, "message": "游戏 {appid} 不存在", "data": null}`（超大 appid 如 999999999 同样返回 404 统一包）；`appid` 非整数 → 422（统一返回包 `{code, message, data}`）。
 - 说明：`length_distribution` 与 `/api/analytics/reviews/games` 已随 D2 合入 `src/api/main.py`；`trend` 恒为 `[]`（不把 `date='all'` 当时间点返回）。
 - 真实响应示例（`GET /api/analytics/reviews?appid=105600`，取自 `docs/API文档.md` 实测）：
 
@@ -222,9 +222,9 @@ D:/anaconda3/python.exe scripts/validate.py   # 仍应全 PASS、warnings=0
 | 方法 | 路径 | 用途 | 关键字段 |
 |---|---|---|---|
 | GET | `/api/health` | 健康检查（v3 增强） | `status`（`up`/`degraded`）、`version`("0.3.0")、`db_exists`、`model_exists`、`pre_release_model_exists`、`reviews`(50000) |
-| GET | `/api/games` | 游戏列表/搜索/筛选/排序/分页 | `q, tag, developer, min_price, max_price, min_score, sort=reviews\|positive_rate\|price\|release_year\|ccu, order=asc\|desc, page, page_size` → `{total, page, page_size, items}`；非法 `sort`/`order`/价格/`min_score` 返回 422（v3 新增 `developer`/`sort`/`order`） |
+| GET | `/api/games` | 游戏列表/搜索/筛选/排序/分页 | `q, tag, developer, publisher, uses_ai, has_dlc, min_metacritic, min_price, max_price, min_score, sort=reviews\|positive_rate\|price\|release_year\|ccu, order=asc\|desc, page, page_size` → `{total, page, page_size, items}`；非法 `sort`/`order`/价格/`min_score`/`min_metacritic` 返回 422（v3 新增 `developer`/`sort`/`order`，v3.1 新增 `publisher`/`uses_ai`/`has_dlc`/`min_metacritic`） |
 | GET | `/api/games/{appid}` | 游戏详情 + 标签（v3 新增 5 列 + `categories_list`） | `games.*`（v2 8 列 + **v3 `about_the_game, website, dlc_count, uses_ai, ai_disclosure`**）+ `tags: [str]` + `categories_list: [str]` + `reviews_total`；不存在 404 |
-| GET | `/api/recommend/similar/{appid}` | 相似推荐 TopN（`top` 默认 10，上限 50） | `{appid, name, items: [{appid, name, score, common_tags, shared_tags, reason, positive_rate, price, release_year, genres}]}`；`shared_tags` 最多 5 个，`reason` 为中文可直接展示；不存在 404 |
+| GET | `/api/recommend/similar/{appid}` | 相似推荐 TopN（`top` 默认 10，上限 50；`diversify` 默认 false，true 时 MMR 重排 λ=0.7） | `{appid, name, diversify, lambda, items: [{appid, name, score, common_tags, shared_tags, reason, positive_rate, price, release_year, genres}]}`；`shared_tags` 最多 5 个，`reason` 为中文可直接展示；`diversify=true` 时 items 的 `score` 不再降序；不存在 404 |
 | POST | `/api/recommend/preference` | 偏好推荐 | 请求体 `{tags, price_min, price_max, min_positive_rate, free_only, top}` → `{total_candidates, items: [{appid, name, score, score_breakdown: {tag_match, positive_rate, owners}, matched_tags, reason, positive_rate, price, release_year, genres, owners_mid}]}`；`reason` 文案“约 N 万玩家拥有”（v3 修正）；`price_min > price_max` 返回 422（v3） |
 | GET | `/api/analytics/overview` | 市场总览 | `total_games, total_tags, avg_positive_rate, avg_price, avg_playtime_minutes, free_games, paid_games, year_min, year_max, top_genres` |
 | GET | `/api/analytics/price` | 价格带分布（固定 7 档） | `[{band, games, avg_positive_rate, avg_owners_mid}]` |
@@ -357,10 +357,13 @@ D:/anaconda3/python.exe scripts/analyze_reviews_baseline.py
 D:/anaconda3/python.exe scripts/validate.py
 D:/anaconda3/python.exe scripts/validate.py --strict
 
+# 4.1) 环境与产物自检（依赖 / 库行数 / 13 个运行产物 / 模型 76·90 维 / 19 条路由；期望全 PASS、退出码 0）
+D:/anaconda3/python.exe scripts/verify_env.py
+
 # 5) 训练模型（一般不需要重训，模型与指标已在 data/processed/）
 D:/anaconda3/python.exe -m src.model.train
 
-# 6) 自动化测试（期望 171 passed，含真实 uvicorn e2e）
+# 6) 自动化测试（期望 172 passed，含真实 uvicorn e2e）
 D:/anaconda3/python.exe -m pytest tests -q
 ```
 
@@ -371,13 +374,13 @@ D:/anaconda3/python.exe -m pytest tests -q
 ## 8. 交接清单
 
 - [ ] 已读本文 §2 口径与红线（总体好评率用 `games.positive_rate`、抽样 500 条需标注、不断言"刷评"、不做趋势）
-- [ ] 已确认 `reviews` 50,000 条 / 100 款（每款 500）与字段现状（`timestamp` NULL、`steamid` 空、`playtime_forever`=0）
+- [ ] 已确认 `reviews` 50,000 条 / 100 款（每款 500）与字段现状（`timestamp` 全为 0、`steamid` 空、`playtime_forever`=0）
 - [ ] 已跑通 `scripts/analyze_reviews_baseline.py`（或自行实现）→ `review_summary` 100 行、`date='all'`
 - [ ] 已确认 `/api/analytics/reviews?appid=105600` 返回 `avg_sentiment_score` 非空、`top_keywords`/`positive_keywords`/`topics` 非空、`vader_agreement` 非空、`trend=[]`、`length_distribution` 4 档且条数之和 = 500
 - [ ] 已确认 `/api/analytics/reviews/games` 返回 100 条（支持 `limit`）、`positive_rate` 为全量口径
 - [ ] 已确认标签从真实数据取（没有 `Roguelike`，用 `Action Roguelike` / `Rogue-like` 等）
 - [ ] 已确认 v2 接口均已合入（`length_distribution`、`positive_keywords`、`topics`、`vader_agreement`、`pre_release`、`shared_tags`、`score_breakdown`、`/metacritic`、`/publishers`、`reviews/games?limit`）
-- [ ] 已确认 **v3** 接口已合入（`/api/analytics/ai`、`/api/analytics/reviews/samples`、`/api/games` 新参数 `developer/sort/order`、`/api/games/{appid}` 新 5 列 + `categories_list`、`/api/health` 新字段、404/405/500 统一错误包；**共 19 条路由**），数据包用 **`B数据包_steam数据与模型_v3.zip`**（旧包勿用），`pytest` 171 passed、`validate.py` 30 项 PASS
+- [ ] 已确认 **v3** 接口已合入（`/api/analytics/ai`、`/api/analytics/reviews/samples`、`/api/games` 新参数 `developer/sort/order`（v3.1 追加 `publisher/uses_ai/has_dlc/min_metacritic`）、`/api/games/{appid}` 新 5 列 + `categories_list`、`/api/health` 新字段、404/405/500 统一错误包；**共 19 条路由**），数据包用 **`B数据包_steam数据与模型_v3.zip`**（旧包勿用），`pytest` 172 passed、`validate.py` 30 项 PASS
 - [ ] 已读 v3 口径：AI 披露 109/5000=2.18%、披露组 0.8066 vs 未披露 0.8437 不是因果、2025 n=194 / 2026 n=14 样本少、DLC 5 档差异仅描述、reason 文案“玩家拥有”
 - [ ] Vue3 四页按 §5 映射完成（FR5 用长度分布，不画趋势）
 - [ ] 三条核心流程走通；UI/e2e 测试通过
@@ -389,9 +392,9 @@ D:/anaconda3/python.exe -m pytest tests -q
 ## 9. 待确认 / 已知遗留
 
 1. **D1 状态**：v2 已落地（`scripts/analyze_reviews_baseline.py` 可跑，`review_summary` 100 行，`data/processed/review_analysis_summary.json`、`review_topics.json`、`vader_validation.json` 已生成）。B 可复用或改进；改进后重跑并确认 `review_summary` 仍为 100 行、接口字段非空。
-2. **D2 状态**：v2 已合入，**v3 已追加**（`src/api/main.py` 共 **19 条路由**：v2 的 `length_distribution`、`positive_keywords`、`topics`、`vader_agreement`、`reviews/games?limit`、`pre_release`、`shared_tags`、`score_breakdown`、`/metacritic`、`/publishers`，`trend` 恒为 `[]`；v3 的 `/api/analytics/ai`、`/api/analytics/reviews/samples`、`/api/games` 新参数、`/api/games/{appid}` 新 5 列 + `categories_list`、`/api/health` 新字段、404/405/500 统一错误包、`price_min > price_max` 返回 422）；真实响应以 `docs/API文档.md`（v3.0）实测为准，若与本文不一致以 `src/api/main.py` 为准。
+2. **D2 状态**：v2 已合入，**v3 已追加**（`src/api/main.py` 共 **19 条路由**：v2 的 `length_distribution`、`positive_keywords`、`topics`、`vader_agreement`、`reviews/games?limit`、`pre_release`、`shared_tags`、`score_breakdown`、`/metacritic`、`/publishers`，`trend` 恒为 `[]`；v3 的 `/api/analytics/ai`、`/api/analytics/reviews/samples`、`/api/games` 新参数、`/api/games/{appid}` 新 5 列 + `categories_list`、`/api/health` 新字段、404/405/500 统一错误包、`price_min > price_max` 返回 422）；真实响应以 `docs/API文档.md`（v3.4）实测为准，若与本文不一致以 `src/api/main.py` 为准。
 3. **数字口径已统一（v2，100 款）**：旧稿中的“最大偏差 PAYDAY 2 −19.3pp”“模板 22.3%”“重复 19.7%”“15–49 字 89.2% → 500 字+ 72.9%”以及旧口径的全部质量数字均已作废；统一以 D6 脚本实测 `docs/评论数据质量.md` 为准：平均绝对偏差 4.27pp、最大 Batman™: Arkham Knight −31.45pp、模板 15.75%、重复冗余行 14.95%、长度分桶 91.66% → 89.46% → 84.96% → 79.28%、整体好评率 86.85%、中位长度 135 字、跨游戏相同文本 75 组 168 条。
 4. **v2 新增口径**：VADER 严格一致率 0.7401 / 宽松 0.7521（n=50000）；差评主题 K=10（6577 条差评，综合体验与剧情 27.91% 居首）；发售前模型 CV AUC 0.8048 / 时间外 AUC 0.7882；Metacritic 仅 1930 款（coverage 0.386）。
 5. `top_keywords[].count` 在 `date='all'` 单行下恒为 1（接口按汇总行计数聚合），前端不要把它当评论频次；若需要关键词权重/频次，可在 B1 的 `review_analysis_summary.json` 里另行输出，接口结构保持不变。
 6. `game_tags.tag_count` 全为 1，标签排序并列时按字母序；相似推荐的 `common_tags` 取交集前 3 个、`shared_tags` 取前 5 个（当前实际为字母序）。
-7. **v3 新增（2026-12-24 下午）**：`games` 新增 5 列（`about_the_game` 4973 款有值 99.46%、`website` 3956 款 79.12%、`dlc_count` 0–1066 均值 5.25、`uses_ai` 109 款 2.18%、`ai_disclosure` 仅 `uses_ai=1` 有文本）；新增路由 `/api/analytics/ai`（AI 披露 + DLC 5 档 + 详情覆盖）与 `/api/analytics/reviews/samples`（好评/差评各最多 n 条，n 1–10，无评论返回 200 空数组）；`/api/health` 新增 `version`("0.3.0")/`model_exists`/`pre_release_model_exists`/`reviews`，db 或模型缺失时 `status="degraded"`；`/api/games` 新增 `developer`/`sort`/`order` 与 422 校验；统一错误包覆盖 404/405/500；`reason` 文案改为“玩家拥有”；数据包 `B数据包_steam数据与模型_v3.zip`（processed 13 个产物，新增 `market_v3.json`、`model_calibration.json`、`recommend_eval_v3.json`）；测试 **171 passed**，`validate.py` 30 项 PASS 且支持 `--strict`；新增文档 `docs/推荐评估.md`、`docs/模型评估.md` §7（概率校准）与脚本 `scripts/analyze_market_v3.py`、`bench_market.py`、`eval_model_calibration.py`、`eval_recommend_quality.py`。
+7. **v3 新增（2026-12-24 下午）**：`games` 新增 5 列（`about_the_game` 4973 款有值 99.46%、`website` 3956 款 79.12%、`dlc_count` 0–1066 均值 5.25、`uses_ai` 109 款 2.18%、`ai_disclosure` 仅 `uses_ai=1` 有文本）；新增路由 `/api/analytics/ai`（AI 披露 + DLC 5 档 + 详情覆盖）与 `/api/analytics/reviews/samples`（好评/差评各最多 n 条，n 1–10，无评论返回 200 空数组）；`/api/health` 新增 `version`("0.3.0")/`model_exists`/`pre_release_model_exists`/`reviews`，db 或模型缺失时 `status="degraded"`；`/api/games` 新增 `developer`/`sort`/`order` 与 422 校验；统一错误包覆盖 404/405/500；`reason` 文案改为“玩家拥有”；数据包 `B数据包_steam数据与模型_v3.zip`（processed 13 个运行产物，新增 `market_v3.json`、`model_calibration.json`、`recommend_eval_v3.json`；另 3 个实验产物 `exp_*.json` 不打包）；测试 **172 passed**，`validate.py` 30 项 PASS 且支持 `--strict`；新增文档 `docs/推荐评估.md`、`docs/模型评估.md` §7（概率校准）与脚本 `scripts/analyze_market_v3.py`、`bench_market.py`、`eval_model_calibration.py`、`eval_recommend_quality.py`。

@@ -150,6 +150,8 @@ class PreferenceRequest(BaseModel):
             and self.price_min > self.price_max
         ):
             raise ValueError("price_min 不能大于 price_max")
+        if self.free_only and self.price_min is not None and self.price_min > 0:
+            raise ValueError("free_only=true 时 price_min 必须为 0 或不传")
         return self
 
 

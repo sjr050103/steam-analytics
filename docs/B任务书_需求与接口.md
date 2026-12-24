@@ -16,11 +16,11 @@
 | 评论分析（VADER + TF-IDF 正/负词 + 长度分桶 + K=10 主题聚类 + VADER 一致率校验） | `scripts/analyze_reviews_baseline.py`、`scripts/review_quality_report.py` | 已跑，`review_summary` 100 行（`date='all'`）；VADER 严格一致率 0.7401 / 宽松 0.7521 |
 | 全部业务模块（市场指标 + 媒体评分/发行商集中度 / AI 披露与 DLC 结构 / 可解释相似推荐 / 可解释偏好推荐 / LightGBM 全特征 + 发售前双模型） | `src/analysis/`、`src/recommend/`、`src/model/` | 可用；分析接口服务端有缓存（warm <1ms） |
 | **19 条** FastAPI 路由（新增 `/api/analytics/ai`、`/api/analytics/reviews/samples`） | `src/api/main.py`（`version=0.3.0`） | 已冻结，`uvicorn src.api.main:app --port 8000` 可起；未匹配路由 404 / 方法不允许 405 / 未捕获异常 500 也走统一返回包 `{code,message,data}` |
-| 自动化测试 **171 条** | `tests/` | `python -m pytest tests -q` → **171 passed**（含真实 uvicorn e2e，约 25–30 秒） |
+| 自动化测试 **172 条** | `tests/` | `python -m pytest tests -q` → **172 passed**（含真实 uvicorn e2e，约 40–50 秒） |
 | 模型与指标 | `data/processed/model_positive_rate.joblib`、`model_pre_release.joblib`、`model_metrics.json`、`model_calibration.json` | 全特征 76 维：CV AUC 0.8137 / 留出 AUC 0.8247；发售前 90 维：CV AUC 0.8048 / 时间外 AUC 0.7882；概率校准（Brier/ECE/可靠性分箱）见 `model_calibration.json` 与 `docs/模型评估.md` §7 |
-| 市场/推荐评估产物 | `data/processed/market_v3.json`、`recommend_eval_v3.json`、`market_extra.json`、`recommend_eval.json` | `processed` 下共 13 个产物；`market_v3.json` 为 `/api/analytics/ai` 的静态同源数据 |
-| 数据包 | 工作区根目录 `B数据包_steam数据与模型_v3.zip` | **以 `_v3` 为准**；`_v2.zip` 与无后缀旧包已过时，不要再用；解压到仓库根覆盖 `data/` |
-| 文档包 | `docs/API文档.md`（v3.0）、`docs/模型评估.md`（含 §7 概率校准）、`docs/推荐评估.md`、`docs/评论数据质量.md`、`docs/实时性对比.md`、`docs/需求底稿.md`(v1.2)、`docs/B交接_评论与接口.md`、`docs/B联动清单_1224.md` | 已完成（接口实现以 `src/api/main.py` 为准） |
+| 市场/推荐评估产物 | `data/processed/market_v3.json`、`recommend_eval_v3.json`、`market_extra.json`、`recommend_eval.json` | `processed` 下共 13 个运行产物（另 3 个实验产物 `exp_*.json` 不打包）；`market_v3.json` 为 `/api/analytics/ai` 的静态同源数据 |
+| 数据包 | 工作区根目录 `B数据包_steam数据与模型_v3.zip` | **以 `_v3` 为准**；旧包已改名 `过时勿用_B数据包_steam数据与模型_v2.zip`、`过时勿用_B数据包_steam数据与模型_初版.zip`，不要再用；解压到仓库根覆盖 `data/` |
+| 文档包 | `docs/API文档.md`（v3.4）、`docs/模型评估.md`（含 §7 概率校准）、`docs/推荐评估.md`、`docs/评论数据质量.md`、`docs/实时性对比.md`、`docs/需求底稿.md`(v1.3)、`docs/接口契约.md`（v3.3）、`docs/B交接_评论与接口.md`、`docs/B联动清单_1224.md` | 已完成（接口实现以 `src/api/main.py` 为准） |
 | 新增脚本（A 侧，B 不需要跑，供查阅） | `scripts/analyze_market_v3.py`、`scripts/bench_market.py`、`scripts/eval_model_calibration.py`、`scripts/eval_recommend_quality.py` | 已跑通，产物见 `data/processed/` |
 
 **一句话**：后端和数据都已就绪并冻结，你可以直接照本文和 `docs/API文档.md` 开工，不需要等 A；v3 新增能力全部是可选增强（见 §1 的 P2），不影响原有验收。
@@ -42,8 +42,8 @@
 | 编号 | 可选增强 | 具体做法 | 优先级 |
 |---|---|---|---|
 | B6 | 详情页展示简介 / 官网 / DLC / AI 披露 | `GET /api/games/{appid}` 新字段：`about_the_game`（简介纯文本，99.5% 有值）、`website`（79% 有值，空串不显示）、`dlc_count`、`uses_ai`（0/1）、`ai_disclosure`（仅 `uses_ai=1` 有文本）；`categories_list` 可直接做标签 | 可选 P2 |
-| B7 | 总览页 AI 披露卡片 | `GET /api/analytics/ai` 的 `ai_disclosure`：109/5000=2.18%、披露组 vs 未披露组好评率、`by_year` / `by_genre` / `disclosed_games`；注意口径红线（相关不等于因果、2025/2026 样本少） | 可选 P2 |
-| B8 | 口碑页评论样本 | `GET /api/analytics/reviews/samples?appid=&n=3`：好评/差评各最多 n 条（1–10），用于“真实评论摘录”卡片；无评论游戏返回 200 空数组，展示空态 | 可选 P2 |
+| B7 | 总览页 AI 披露卡片 | `GET /api/analytics/ai` 的 `ai_disclosure`：109/5000=2.18%、披露组 vs 未披露组好评率、`by_year` / `by_genre` / `disclosed_games`；注意口径红线（相关不等于因果、2025/2026 样本少） | 可选 P2（后端 FR10 已实现，指前端展示可选） |
+| B8 | 口碑页评论样本 | `GET /api/analytics/reviews/samples?appid=&n=3`：好评/差评各最多 n 条（1–10），用于“真实评论摘录”卡片；无评论游戏返回 200 空数组，展示空态 | 可选 P2（后端 FR11 已实现，指前端展示可选） |
 
 **时间节点**：周日 12:00 代码冻结、18:00 提交代码 + PPT（报告可后补几天）。
 **建议节奏**：今晚/明早先跑通接口 + 搭 B2 骨架；周五四页成型；周六 B3/B4 + 联调；周日 B5 + 冻结。
@@ -52,7 +52,7 @@
 
 ## 2. 接口速查（19 条，已冻结）
 
-**统一返回**：`{"code": 0, "message": "ok", "data": ...}`；错误也统一为 `{"code": <非0>, "message": "...", "data": null}`，**HTTP 状态码与 `code` 一致**：业务错误 404（游戏不存在）、参数错误 422、服务端 500；**未匹配路由 404**（`接口不存在：GET /api/nope`）、**方法不允许 405**（`方法不允许：PUT /api/health`）、**未捕获异常 500**（`服务内部错误：TypeError`）也走同一返回包，不再出现 FastAPI 默认的 `{"detail": ...}`。前端 fetch 封装统一按 `body.code` 处理即可，`message` 可直接展示。
+**统一返回**：`{"code": 0, "message": "ok", "data": ...}`（响应头 `Content-Type: application/json; charset=utf-8`）；错误也统一为 `{"code": <非0>, "message": "...", "data": null}`，**HTTP 状态码与 `code` 一致**：业务错误 404（游戏不存在）、参数错误 422、服务端 500；**未匹配路由 404**（`接口不存在：GET /api/nope`）、**方法不允许 405**（`方法不允许：PUT /api/health`）、**未捕获异常 500**（`服务内部错误：TypeError`）也走同一返回包，不再出现 FastAPI 默认的 `{"detail": ...}`。前端 fetch 封装统一按 `body.code` 处理即可，`message` 可直接展示。
 
 | # | 方法 | 路径 | 用途 | 主要参数 |
 |---|---|---|---|---|
@@ -210,7 +210,7 @@ PUT /api/health → 405 {"code":405,"message":"方法不允许：PUT /api/health
 （未捕获异常）→ 500 {"code":500,"message":"服务内部错误：TypeError","data":null}
 ```
 
-> 说明：错误响应的 HTTP 状态码与 `code` 一致（404/405/422/500），前端按 `body.code` 分支即可，不再需要处理 FastAPI 默认的 `{"detail": ...}`。完整字段与更多示例见 `docs/API文档.md`（v3.0）§4–§8。
+> 说明：错误响应的 HTTP 状态码与 `code` 一致（404/405/422/500），前端按 `body.code` 分支即可，不再需要处理 FastAPI 默认的 `{"detail": ...}`。完整字段与更多示例见 `docs/API文档.md`（v3.4）§4–§8。
 
 ### 2.2 前端必须处理的特殊点
 
@@ -294,7 +294,10 @@ D:/anaconda3/python.exe scripts/analyze_reviews_baseline.py
 D:/anaconda3/python.exe scripts/validate.py
 D:/anaconda3/python.exe scripts/validate.py --strict
 
-# 自动化测试（应 171 passed）
+# 环境与产物自检（依赖 / 库行数 / 13 个运行产物 / 模型 76·90 维 / 19 条路由；期望全 PASS）
+D:/anaconda3/python.exe scripts/verify_env.py
+
+# 自动化测试（应 172 passed）
 D:/anaconda3/python.exe -m pytest tests -q
 ```
 
@@ -305,10 +308,10 @@ D:/anaconda3/python.exe -m pytest tests -q
 | 文档 | 用途 |
 |---|---|
 | `docs/B任务书_需求与接口.md`（本文） | 入口：需求清单 + 接口速查 + 规范 |
-| `docs/API文档.md` | 19 条路由完整请求/响应/错误码/字段来源（v3.0，以 `src/api/main.py` 为准） |
+| `docs/API文档.md` | 19 条路由完整请求/响应/错误码/字段来源（v3.4，以 `src/api/main.py` 为准） |
 | `docs/B交接_评论与接口.md` | 数据表、`review_summary` 写入约定、前端对接细节、交接清单 |
 | `docs/B联动清单_1224.md` | 12-24 v2 升级 + **v3 追加**联动清单（A/B 两侧变更与核对项） |
-| `docs/需求底稿.md` | 需求 v1.2（FR1–FR9、页面映射、验收、变更记录） |
+| `docs/需求底稿.md` | 需求 v1.3（FR1–FR11、页面映射、验收、变更记录） |
 | `docs/评论数据质量.md` | 评论口径与实测数字（唯一口径） |
 | `docs/模型评估.md` | 模型指标、特征重要性、防泄漏说明、§7 概率校准（Brier/ECE/可靠性分箱） |
 | `docs/推荐评估.md` | 推荐离线评估与 v3 扩展评估（分桶/多样性/冷启动/偏好） |

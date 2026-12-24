@@ -901,3 +901,22 @@ def test_content_type_charset_utf8():
     for url in ("/api/health", "/api/nope", "/api/games/99999999999999999999"):
         resp = client.get(url)
         assert resp.headers.get("content-type") == "application/json; charset=utf-8", url
+
+
+# ---------------------------------------------------------------- 偏好推荐：free_only 与 price_min 矛盾
+def test_preference_free_only_conflicts_with_price_min_422():
+    resp = client.post(
+        "/api/recommend/preference",
+        json={"free_only": True, "price_min": 10},
+    )
+    _assert_error(resp, 422, 422)
+    assert "free_only" in resp.json()["message"]
+
+    ok_resp = client.post(
+        "/api/recommend/preference",
+        json={"free_only": True, "price_min": 0, "top": 5},
+    )
+    assert ok_resp.status_code == 200
+    data = ok_resp.json()["data"]
+    assert len(data["items"]) == 5
+    assert all(it["price"] == 0 for it in data["items"])
