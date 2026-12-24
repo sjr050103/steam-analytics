@@ -137,9 +137,11 @@ def _round(value, ndigits: int = 4):
 # ---------------------------------------------------------------- 请求体
 class PreferenceRequest(BaseModel):
     tags: Optional[list[str]] = None
-    price_min: Optional[float] = Field(default=None, ge=0)
-    price_max: Optional[float] = Field(default=None, ge=0)
-    min_positive_rate: Optional[float] = Field(default=None, ge=0, le=1)
+    price_min: Optional[float] = Field(default=None, ge=0, allow_inf_nan=False)
+    price_max: Optional[float] = Field(default=None, ge=0, allow_inf_nan=False)
+    min_positive_rate: Optional[float] = Field(
+        default=None, ge=0, le=1, allow_inf_nan=False
+    )
     free_only: bool = False
     top: int = Field(default=20, ge=1, le=100)
 
@@ -153,6 +155,9 @@ class PreferenceRequest(BaseModel):
             raise ValueError("price_min 不能大于 price_max")
         if self.free_only and self.price_min is not None and self.price_min > 0:
             raise ValueError("free_only=true 时 price_min 必须为 0 或不传")
+        if self.tags is not None and len(self.tags) > 0:
+            if all(str(t).strip() == "" for t in self.tags):
+                raise ValueError("tags 不能全为空字符串（不需要按标签筛选时请不传 tags 或传空数组）")
         return self
 
 
@@ -264,19 +269,28 @@ def list_games(
     order = (order or "").lower()
     if order not in ("asc", "desc"):
         return fail(422, "order 只能是 asc / desc")
-    if min_price is not None and (math.isnan(min_price) or min_price < 0):
-        return fail(422, "min_price 不能为负")
-    if max_price is not None and (math.isnan(max_price) or max_price < 0):
-        return fail(422, "max_price 不能为负")
+    if min_price is not None and (not math.isfinite(min_price) or min_price < 0):
+        return fail(422, "min_price 必须为有限非负数（≥0）")
+    if max_price is not None and (not math.isfinite(max_price) or max_price < 0):
+        return fail(422, "max_price 必须为有限非负数（≥0）")
     if min_price is not None and max_price is not None and min_price > max_price:
         return fail(422, "min_price 不能大于 max_price")
     if min_score is not None and not (0 <= min_score <= 1):
         return fail(422, "min_score 取值范围为 0–1（好评率下限）")
     if min_metacritic is not None and not (0 <= min_metacritic <= 100):
         return fail(422, "min_metacritic 取值范围为 0–100（媒体评分下限）")
+    for _name, _val in (
+        ("q", q),
+        ("tag", tag),
+        ("developer", developer),
+        ("publisher", publisher),
+    ):
+        if _val is not None and "\x00" in _val:
+            return fail(422, f"{_name} 不能包含空字符（NUL）")
 
     page = max(page, 1)
     page_size = min(max(page_size, 1), 100)
+    offset = (page - 1) * page_size
     where = ["1=1"]
     params: list[Any] = []
     if q:
@@ -324,16 +338,21 @@ def list_games(
         total = conn.execute(
             f"SELECT COUNT(*) AS n FROM games g WHERE {where_sql}", params
         ).fetchone()["n"]
-        rows = conn.execute(
-            f"""SELECT g.appid, g.name, g.developer, g.publisher, g.positive_rate,
-                       g.price, g.release_year, g.ccu, g.owners_mid, g.genres,
-                       (g.positive + g.negative) AS reviews_total
-                FROM games g
-                WHERE {where_sql}
-                ORDER BY {order_sql}
-                LIMIT ? OFFSET ?""",
-            params + [page_size, (page - 1) * page_size],
-        ).fetchall()
+        if offset > _SQLITE_INT_MAX or offset >= total:
+            # 超出总页数（含 page 极大导致 OFFSET 超出 SQLite INTEGER 范围）直接返回空页，
+            # 不把超大整数绑定到 OFFSET，避免 OverflowError → 500
+            rows = []
+        else:
+            rows = conn.execute(
+                f"""SELECT g.appid, g.name, g.developer, g.publisher, g.positive_rate,
+                           g.price, g.release_year, g.ccu, g.owners_mid, g.genres,
+                           (g.positive + g.negative) AS reviews_total
+                    FROM games g
+                    WHERE {where_sql}
+                    ORDER BY {order_sql}
+                    LIMIT ? OFFSET ?""",
+                params + [page_size, offset],
+            ).fetchall()
     finally:
         conn.close()
     return ok(

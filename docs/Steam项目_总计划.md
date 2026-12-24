@@ -120,7 +120,7 @@
 - `GET /api/analytics/reviews/samples`
 - `GET /api/predict/{appid}`
 
-（完整参数、响应示例与错误码见 `docs/API文档.md` v3.4 与 `docs/接口契约.md` v3.4。）
+（完整参数、响应示例与错误码见 `docs/API文档.md` v3.5 与 `docs/接口契约.md` v3.5。）
 
 ### 5.3 交接点
 
@@ -136,12 +136,12 @@
 - 模型有 5 折 AUC/F1；评论页能显示情感分布和差评关键词。
 - 周日 18:00 前提交代码和 PPT。
 
-**v1.3 实际达成核对**（`pytest tests -q` → 177 passed；`scripts/validate.py` → 30 项 PASS、warnings=0）：
+**v1.3 实际达成核对**（`pytest tests -q` → 192 passed；`scripts/validate.py` → 30 项 PASS、warnings=0）：
 - 数据：`games` 5,000 行 / 31 列、`game_tags` 95,130 行、`reviews` 50,000 行（100 款 × 500 条）、`review_summary` 100 行。
 - 接口：19 条路由，版本 0.3.0，统一返回包 + 404/405/422/500 错误包。
 - 模型：全特征 76 维（5 折 CV AUC 0.8137 / 严格 holdout AUC 0.8247 / Brier 0.1437 / ECE 0.0373）；发售前 90 维（5 折 CV AUC 0.8048 / 时间外 ≤2022→≥2023 AUC 0.7882 / Brier 0.1623）。
 - 推荐：相似推荐（标签 Jaccard 等，`shared_tags`/`reason`）+ 偏好推荐（可解释 `reason`，文案用“玩家拥有”而非“销量”）。
-- 文档/数据包：需求底稿 v1.3、接口契约 v3.4、API 文档 v3.4、模型评估（含 §7 校准）、推荐评估、评论数据质量、实时性对比；数据包 `B数据包_steam数据与模型_v3.zip`。
+- 文档/数据包：需求底稿 v1.3、接口契约 v3.5、API 文档 v3.5、模型评估（含 §7 校准、§13 错误分析、§14 阈值实验）、推荐评估、评论数据质量、实时性对比；数据包 `B数据包_steam数据与模型_v3.zip`。
 
 ## 7. 风险与降级
 

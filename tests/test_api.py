@@ -1003,3 +1003,90 @@ def test_reviews_games_cache_invalidated_when_db_changes(tmp_path, monkeypatch):
     finally:
         main_mod._REVIEWS_GAMES_CACHE["key"] = None
         main_mod._REVIEWS_GAMES_CACHE["rows"] = None
+
+
+# ---------------------------------------------------------------- 第 4 轮边界探测修复
+@pytest.mark.parametrize(
+    "url",
+    [
+        "/api/games?page=461168601842738792&page_size=20",
+        "/api/games?page=461168601842738791&page_size=20",
+        "/api/games?page=9223372036854775807",
+        "/api/games?page=9223372036854775808&page_size=2",
+        "/api/games?page=99999999999999999999",
+        "/api/games?page=999999&page_size=20",
+    ],
+)
+def test_games_huge_page_returns_empty_200(url):
+    resp = client.get(url)
+    assert resp.status_code == 200, (url, resp.status_code, resp.text[:200])
+    data = _assert_envelope(resp.json(), 0)
+    assert data["total"] == 5000
+    assert data["items"] == []
+    assert data["page"] >= 461168601842738791 or data["page"] == 999999
+
+
+def test_games_normal_pagination_still_works():
+    p1 = _get_ok("/api/games?page=1&page_size=20")
+    p2 = _get_ok("/api/games?page=2&page_size=20")
+    assert len(p1["items"]) == 20 and len(p2["items"]) == 20
+    ids1 = [it["appid"] for it in p1["items"]]
+    ids2 = [it["appid"] for it in p2["items"]]
+    assert set(ids1).isdisjoint(ids2)
+
+
+@pytest.mark.parametrize("url", ["/api/games?min_price=inf", "/api/games?max_price=inf"])
+def test_games_non_finite_price_422(url):
+    resp = client.get(url)
+    _assert_error(resp, 422, 422)
+    assert "price" in resp.json()["message"]
+
+
+def test_preference_non_finite_price_422():
+    for raw in (
+        '{"price_min": 1e400}',
+        '{"price_max": 1e400}',
+        '{"min_positive_rate": 1e400}',
+        '{"price_min": 1e400, "price_max": 10}',
+    ):
+        resp = client.post(
+            "/api/recommend/preference",
+            content=raw,
+            headers={"Content-Type": "application/json"},
+        )
+        _assert_error(resp, 422, 422)
+
+
+def test_preference_tags_all_blank_422():
+    for body in ({"tags": [""]}, {"tags": ["", "   "]}, {"tags": [" ", ""]}):
+        resp = client.post("/api/recommend/preference", json=body)
+        _assert_error(resp, 422, 422)
+        assert "tags" in resp.json()["message"]
+
+    # 空数组仍表示不过滤；混合有效标签时忽略空串
+    empty_tags = client.post("/api/recommend/preference", json={"tags": [], "top": 3})
+    assert empty_tags.status_code == 200
+    assert empty_tags.json()["data"]["total_candidates"] == 5000
+
+    mixed = client.post(
+        "/api/recommend/preference", json={"tags": ["Action", ""], "top": 3}
+    )
+    assert mixed.status_code == 200
+    mixed_data = mixed.json()["data"]
+    assert 0 < mixed_data["total_candidates"] < 5000
+    assert all(it["matched_tags"] == ["Action"] for it in mixed_data["items"])
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "/api/games?q=%00",
+        "/api/games?developer=%00",
+        "/api/games?publisher=%00",
+        "/api/games?tag=%00",
+    ],
+)
+def test_games_nul_char_422(url):
+    resp = client.get(url)
+    _assert_error(resp, 422, 422)
+    assert "NUL" in resp.json()["message"] or "空字符" in resp.json()["message"]
