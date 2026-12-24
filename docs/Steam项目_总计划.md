@@ -1,8 +1,8 @@
 # Steam 游戏市场分析与智能推荐系统 — 项目总计划
 
-> 版本：v1.4 ｜ 日期：2026-12-24 ｜ 成员：A（数据/算法/接口）、B（页面/部署/测试）
+> 版本：v1.5 ｜ 日期：2026-12-24 ｜ 成员：A（数据/算法/接口）、B（页面/部署/测试）
 > 用途：内部工作底稿，用于对齐流程、分工与时间；不是最终报告。最终先交代码和 PPT，报告周日后再补。
-> v1.4 说明（2026-12-24）：**数据入库**——`data/steam.db` 与 `data/processed/` 纳入 Git，`git pull` 即得，不再传数据包；测试 202 passed、19 条路由、19 JSON + 2 模型。v1.3 说明：按实际交付状态核对了关键事实；下方排期与分工等历史规划内容保留原样。
+> v1.5 说明（2026-12-24）：B 的看板前端合入 main——`frontend/`（Vue3 + ECharts，18 文件）+ `tests/e2e/specs/`（Playwright 35 条）；`deploy/` 仍待 B 的 Docker 提交。v1.4 说明（2026-12-24）：**数据入库**——`data/steam.db` 与 `data/processed/` 纳入 Git，`git pull` 即得，不再传数据包；测试 202 passed、19 条路由、19 JSON + 2 模型。v1.3 说明：按实际交付状态核对了关键事实；下方排期与分工等历史规划内容保留原样。
 
 ## 1. 项目基本信息
 
@@ -65,9 +65,9 @@
 ### 文件所有权
 
 - **A**：`scripts/`、`src/api/`、`src/analysis/`（市场指标）、`src/recommend/`、`src/model/`
-- **B**：`src/web/`、`src/analysis/reviews.py`、`tests/`、`deploy/`、`docs/`、PPT
+- **B**：`frontend/`（规划名 `src/web/` 未使用，2026-12-24 已合入）、`src/analysis/reviews.py`（规划名）、`tests/`、`deploy/`、`docs/`、PPT
 - **公共文件**：`requirements.txt`、`README.md` 由 B 统一改，A 提需求。
-- **v1.3 现状**：`src/analysis/` 当前仅 `market.py`，评论分析实际落在 `scripts/analyze_reviews_baseline.py`、`review_topics.py`、`merge_review_topics.py`、`review_quality_report.py`；`src/web/` 当前仓库尚无（B 页面未合入）；`tests/` 现有 `test_api.py`、`test_modules.py`、`test_data_quality.py`、`test_validate.py`、`test_recommend_diversity.py`、`test_verify_env.py`、`e2e/test_e2e.py`。
+- **v1.3 现状**：`src/analysis/` 当前仅 `market.py`，评论分析实际落在 `scripts/analyze_reviews_baseline.py`、`review_topics.py`、`merge_review_topics.py`、`review_quality_report.py`；`frontend/` 与 `tests/e2e/specs/`（Playwright 35 条）已于 2026-12-24 合入 main，`deploy/` 仍只有 `.gitkeep`；`tests/` 现有 `test_api.py`、`test_modules.py`、`test_data_quality.py`、`test_validate.py`、`test_recommend_diversity.py`、`test_verify_env.py`、`e2e/test_e2e.py`。
 
 ## 4. 推进时间安排
 
@@ -167,6 +167,7 @@
 | v1.0 | 2026-12-23 | 初版：确定流程、分工、排期、交接边界 |
 | v1.1 | 2026-12-23 | 评论分析归 B；接口全归 A；PPT 两人审；工时 A≈18h、B≈17h |
 | v1.2 | 2026-12-23 | 前端确定 Vue3 + ECharts，B 负责，A 不参与页面；B 工时调整为约 20h |
+| v1.5 | 2026-12-24 | **前端合入**：`b/frontend`（`8998d7c`）经 review + 复验后 ff 合并——`frontend/` 18 文件、`tests/e2e/` 10 文件；pytest 202 passed、Playwright 35 passed、`npm run build` 通过；后端代码/数据/接口未动 |
 | v1.4 | 2026-12-24 | **数据入库**：`data/steam.db`（约 45MB）与 `data/processed/`（19 JSON + 2 模型）纳入 Git，`git pull` 即得，不再传数据包；`data/raw/` 仍不入库；同步测试 202 passed |
 | v1.3 | 2026-12-24 | 按实际交付核对关键事实：数据为官方快照 5,000 款（31 列：基础 18 + v2 8 + v3 5 扩展列）+ 评论 100 款 × 500 条（50,000 条）；接口 19 条路由（0.3.0）；测试 172 passed（当时值）、validate 30 项 warnings=0；双模型 76/90 维及指标；排期与分工历史内容未改 |
 

@@ -1,9 +1,9 @@
 # Steam 项目 — 代码协作与合并规范
 
-> 版本：v1.2 ｜ 日期：2026-12-24 ｜ 适用：A（数据/算法/接口）、B（页面/部署/测试）
+> 版本：v1.3 ｜ 日期：2026-12-24 ｜ 适用：A（数据/算法/接口）、B（页面/部署/测试）
 > 配套文档：`Steam项目_总计划.md`、`docs/README.md`
 > 原则：**统一仓库、各自分支、每晚 PR 合并、文件所有权分开；不互相传 zip 覆盖。**
-> v1.2 说明（2026-12-24）：**数据入库**——`data/steam.db` 与 `data/processed/` 纳入 Git，双方 `git pull` 对齐，不再每次传数据包；`data/raw/` 原始数据仍不入库。v1.1 说明：按 v3 仓库现状核对目录骨架、脚本/测试清单、测试命令与数据包引用。
+> v1.3 说明（2026-12-24）：B 的 Vue3 看板以 `frontend/` 合入 main（`src/web/` 为规划名，未使用），UI 自动化 Playwright 35 条在 `tests/e2e/specs/`；`deploy/` 仍待 B 的 Docker 提交。v1.2 说明（2026-12-24）：**数据入库**——`data/steam.db` 与 `data/processed/` 纳入 Git，双方 `git pull` 对齐，不再每次传数据包；`data/raw/` 原始数据仍不入库。v1.1 说明：按 v3 仓库现状核对目录骨架、脚本/测试清单、测试命令与数据包引用。
 
 ## 1. 第一次准备
 
@@ -100,8 +100,8 @@ docs/internal/
 | `src/recommend/`、`src/model/` | A | 推荐与模型 |
 | `src/analysis/`（市场指标） | A | 市场分析 SQL/函数（当前仅 `market.py`） |
 | 评论分析脚本 | B 口径、A 落地 | v3 实际位于 `scripts/analyze_reviews_baseline.py`、`review_topics.py`、`merge_review_topics.py`、`review_quality_report.py`（`src/analysis/reviews.py` 为规划名，当前不存在） |
-| `src/web/` | B | 4 页看板、API 封装（v3 仓库尚未合入） |
-| `tests/` | B | 接口测试、UI 自动化、数据质量测试（v3 现状：pytest 后端自动化 202 passed，无 UI 自动化） |
+| `frontend/` | B | 4 页看板（Vue3 + ECharts）、API 封装（`src/api/index.js`）；规划名 `src/web/` 未使用，2026-12-24 已合入 main |
+| `tests/` | B | 接口测试、UI 自动化、数据质量测试（现状：pytest 后端 202 passed；Playwright UI 自动化 35 条在 `tests/e2e/specs/`） |
 | `deploy/` | B | docker-compose、README 部署部分 |
 | `docs/` | B 主，A 补技术章节 | 各自新建文件，不互相改 |
 | `src/api/main.py` | A | 公共入口（请求体模型与校验也写在 `main.py`，当前无单独 `schemas.py`），B 需要改先提需求 |
@@ -202,8 +202,10 @@ D:/anaconda3/python.exe -m pytest tests -q
 D:/anaconda3/python.exe scripts/verify_env.py
 # 数据质量校验（30 项，应输出 warnings=0）
 D:/anaconda3/python.exe scripts/validate.py
-# 看板（Vue3，B 负责；当前仓库尚无 frontend/ 目录，合入后目录与命令以 package.json 为准，通常为 npm run dev）
-cd frontend && npm run dev
+# 看板（Vue3，B 负责；已合入 frontend/，先起 API；/api 代理 127.0.0.1:8000）
+cd frontend && npm ci && npm run dev
+# UI 自动化（Playwright 35 条，自动拉起后端与前端；无 Chrome 自动回退 Edge）
+cd tests/e2e && npm ci && npx playwright test
 ```
 
 至少能打开首页、能查一条游戏、能出推荐，才算合并完成。
@@ -305,5 +307,6 @@ git revert <commit-id>
 | 版本 | 日期 | 变更 |
 |---|---|---|
 | v1.0 | 2026-12-23 | 初版：分支、PR、冲突处理、文件所有权、数据不入库 |
+| v1.3 | 2026-12-24 | **前端合入**：B 的 `b/frontend` 经 A review（仅 `frontend/` 18 文件 + `tests/e2e/` 10 文件，未动后端）+ A 复验（202 passed / 35 passed / npm build 通过）后 ff 合并 `8998d7c`；所有权表 `src/web/` 改 `frontend/`，`tests/` 补 UI 自动化说明 |
 | v1.2 | 2026-12-24 | **数据入库**：`data/steam.db` 与 `data/processed/` 纳入 Git，`.gitignore` 仅保留 `data/raw/`、`*.db`（`!data/steam.db`）；同步 README/docs/README/B 文档；`.gitignore` 补齐；测试口径当前 **202 passed** |
 | v1.1 | 2026-12-24 | 按 v3 仓库现状核对：目录骨架与脚本/测试清单、`pytest tests -q`（172 passed，当时值）与 `validate.py`（30 项）命令、数据包 `B数据包_steam数据与模型_v3.zip`、`src/web/` 与 `frontend/` 当前不存在、`.gitignore` 补齐 |

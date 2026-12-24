@@ -49,7 +49,7 @@ D:/anaconda3/python.exe scripts/eval_recommend.py                    # 相似推
 D:/anaconda3/python.exe scripts/bench_market.py                      # 市场函数冷/热耗时基准
 D:/anaconda3/python.exe scripts/bench_api.py                         # 接口级性能实测（真实 uvicorn，19 路由冷/热 + 8 并发）→ api_bench.json
 
-# 6) 环境自检（git pull 后 / 演示前跑一遍：依赖、库行数、13 个产物、模型维度、19 条路由）
+# 6) 环境自检（git pull 后 / 演示前跑一遍：依赖、库行数、11 个核心 JSON 产物、模型维度、19 条路由）
 D:/anaconda3/python.exe scripts/verify_env.py                        # 全部 PASS 退出码 0；--strict 时 WARN 也算失败
 ```
 
@@ -129,7 +129,21 @@ D:/anaconda3/python.exe -m pytest tests -q
 ```
 
 - 当前 **202 passed**；`tests/` 按职责分为六类：接口（TestClient 覆盖 19 条路由、`{code,message,data}` 结构、404/422/405/500 分支、games 新筛选、OpenAPI 元数据）、模块（`market` / `similar`（含 `diversify` 重排）/ `diversity` / `preference` / `predict` 的签名、字段、确定性、缓存与性能）、数据质量（用真实 `data/steam.db` 断言行数、无孤儿/重复、取值范围、v2/v3 字段与产物）、校验脚本（`test_validate.py`）、环境自检（`test_verify_env.py`）与端到端（`tests/e2e/test_e2e.py`：真实起 uvicorn 进程跑完 19 条路由 + 错误包 + 8 并发）。
-- 测试只读数据库，不写库；前端 UI 自动化由 B 另行组织。
+- 测试只读数据库，不写库；前端 UI 自动化（Playwright，35 条）在 `tests/e2e/specs/`，由 B 维护。
+
+### 跑看板与 UI 自动化（B 交付，2026-12-24 合入）
+
+```bash
+# 看板（Vue3 + Vite，默认 127.0.0.1:5173，/api 代理到 127.0.0.1:8000，需先启动 API）
+cd frontend
+npm ci
+npm run dev          # 开发服务；npm run build 产出 frontend/dist
+
+# UI 自动化（Playwright，35 条；自动拉起 8000 后端与 5173 前端；浏览器优先本机 Chrome，无 Chrome 自动回退 Edge）
+cd tests/e2e
+npm ci
+npx playwright test  # 期望 35 passed；可用 PYTHON / PLAYWRIGHT_CHANNEL 覆盖解释器与浏览器通道
+```
 
 ### 重新生成评论汇总与主题
 
@@ -172,7 +186,7 @@ steam-analytics/
 │  ├─ analyze_market_v3.py            v3 市场洞察（AI 披露 / DLC 结构 / 详情覆盖）→ market_v3.json
 │  ├─ bench_market.py                 市场模块冷/热耗时基准
 │  ├─ bench_api.py                    接口性能基准（真实 uvicorn：19 路由 cold/warm + 并发）→ api_bench.json
-│  ├─ verify_env.py                   环境与数据包自检（依赖 / 库行数 / 产物 / 模型维度 / 路由数）
+│  ├─ verify_env.py                   环境与数据自检（依赖 / 库行数 / 产物 / 模型维度 / 路由数）
 │  ├─ exp_model_improve.py            模型改进对照实验（平滑 / 别名归一 / 简介文本特征）→ exp_model_improve.json
 │  ├─ exp_model_text_robust.py        文本特征稳健性复验（5 个 split 种子）→ exp_model_text_robust.json
 │  ├─ exp_recommend_mmr.py            MMR 多样性重排全量评估（λ 对照）→ exp_recommend_mmr.json
@@ -194,10 +208,13 @@ steam-analytics/
 │  ├─ model/features.py               特征构造（全特征 76 维 + 发售前 90 维；开发商历史上下文缓存）
 │  ├─ model/train.py                  训练（全特征 + 发售前双模型、时间外/滚动验证、三模型对比）
 │  ├─ model/predict.py                预测（predict_positive_rate / predict_pre_release / get_model_metrics；模型缓存）
-│  ├─ api/main.py                     FastAPI 入口（19 条路由，统一返回包 + 全局异常处理 + 结果缓存）
-│  └─ web/                            看板页面（Vue3 + ECharts，B 负责；当前尚未合入本仓库）
+│  └─ api/main.py                     FastAPI 入口（19 条路由，统一返回包 + 全局异常处理 + 结果缓存）
+├─ frontend/                          看板前端（Vue3 + ECharts + Element Plus + Vite；B 交付）
+│  ├─ src/views/                      四页：OverviewView / GamesView / GameDetailView / PreferenceView / ReviewsView
+│  ├─ src/api/index.js                统一 API 封装（{code,message,data} 解包）
+│  └─ vite.config.js                  开发端口 5173，/api 代理 127.0.0.1:8000
 ├─ tests/                             接口、模块、数据质量、校验脚本自动化测试（pytest）
-│  └─ e2e/                            真实 uvicorn 端到端测试（19 路由 + 错误包 + 并发）
+│  └─ e2e/                            真实 uvicorn 端到端（Pytest：19 路由 + 错误包 + 并发）+ Playwright UI 自动化（specs/，35 条）
 ├─ docs/                              文档（索引见 `docs/README.md`：需求底稿、接口契约、API 文档、模型评估、推荐评估、评论数据质量、实时性对比、B 交接/任务书/联动清单等）
 ├─ deploy/                            部署配置（Docker 等；B 负责，当前仅 `.gitkeep`）
 ├─ requirements.txt
