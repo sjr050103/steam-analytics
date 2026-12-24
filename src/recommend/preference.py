@@ -2,17 +2,70 @@
 
 按用户偏好（标签、价格区间、免费、最低好评率）做硬过滤，再按
 ``0.5 * tag_ratio + 0.3 * positive_rate + 0.2 * owners_norm`` 打分排序。
+
+全库快照（games 行 + 标签倒排 + max(owners_mid)）按 db 文件 (绝对路径, mtime_ns, size)
+在模块级缓存，db 更新自动失效；过滤/打分在内存完成，结果与逐次 SQL 查询一致。
 """
 
 from __future__ import annotations
 
 import math
 import sqlite3
+import threading
 from pathlib import Path
 
 # 默认数据库路径：仓库根 / data / steam.db
 _DEFAULT_DB_PATH = Path(__file__).resolve().parents[2] / "data" / "steam.db"
 _MAX_TOP = 100
+
+# 全库快照缓存（games 全部行 + 标签倒排 + max(owners_mid)），按 db 文件签名失效。
+# 偏好推荐每次请求都要扫描全库候选，缓存后热请求从约 70ms 降到个位数 ms（冷请求一次性建快照）。
+_snapshot_lock = threading.Lock()
+_snapshot_cache: dict = {"key": None, "data": None}
+
+
+def _load_snapshot(db_file: Path) -> dict:
+    """一次读取全库 games 行与 game_tags 倒排（tag -> [(appid, tag_count), ...]）。"""
+    conn = sqlite3.connect(str(db_file))
+    try:
+        cur = conn.cursor()
+        row = cur.execute("SELECT MAX(owners_mid) FROM games").fetchone()
+        max_owners_mid = row[0] if row and row[0] is not None else 0
+        max_owners_mid = max(0, int(max_owners_mid))
+        games = cur.execute(
+            "SELECT appid, name, positive_rate, price, release_year, genres, "
+            "owners_mid, positive, negative FROM games ORDER BY appid"
+        ).fetchall()
+        tag_rows = cur.execute(
+            "SELECT appid, tag, tag_count FROM game_tags ORDER BY appid, tag"
+        ).fetchall()
+    finally:
+        conn.close()
+
+    tags_by_name: dict[str, list[tuple[int, int]]] = {}
+    for appid, tag, tag_count in tag_rows:
+        tags_by_name.setdefault(str(tag), []).append(
+            (int(appid), int(tag_count) if tag_count is not None else 0)
+        )
+    return {
+        "max_owners_mid": max_owners_mid,
+        "games": games,
+        "tags_by_name": tags_by_name,
+    }
+
+
+def _get_snapshot(db_file: Path) -> dict:
+    """按 (绝对路径, mtime_ns, size) 缓存全库快照；db 更新后自动重建。"""
+    stat = db_file.stat()
+    key = (str(db_file.resolve()), stat.st_mtime_ns, stat.st_size)
+    with _snapshot_lock:
+        if _snapshot_cache["key"] == key and _snapshot_cache["data"] is not None:
+            return _snapshot_cache["data"]
+    data = _load_snapshot(db_file)
+    with _snapshot_lock:
+        _snapshot_cache["key"] = key
+        _snapshot_cache["data"] = data
+    return data
 
 
 def _resolve_db_path(db_path) -> Path:
@@ -80,54 +133,36 @@ def recommend_by_preference(
         limit = 0
     limit = max(0, min(limit, _MAX_TOP))
 
-    conn = sqlite3.connect(str(db_file))
-    try:
-        cur = conn.cursor()
+    snap = _get_snapshot(db_file)
+    max_owners_mid = snap["max_owners_mid"]
+    owners_denom = math.log10(max_owners_mid + 1) if max_owners_mid > 0 else 0.0
 
-        # 全表 owners_mid 最大值（用于 owners_norm 归一化）
-        row = cur.execute("SELECT MAX(owners_mid) FROM games").fetchone()
-        max_owners_mid = row[0] if row and row[0] is not None else 0
-        max_owners_mid = max(0, int(max_owners_mid))
-        owners_denom = math.log10(max_owners_mid + 1) if max_owners_mid > 0 else 0.0
+    # 硬过滤（与 SQL 口径一致：price / positive_rate 为 NULL 时任何比较条件都不通过）
+    rows = []
+    for row in snap["games"]:
+        price = row[3]
+        if free_only and (price is None or float(price) != 0.0):
+            continue
+        if price_min is not None and (price is None or float(price) < float(price_min)):
+            continue
+        if price_max is not None and (price is None or float(price) > float(price_max)):
+            continue
+        if min_positive_rate is not None and (
+            row[2] is None or float(row[2]) < float(min_positive_rate)
+        ):
+            continue
+        rows.append(row)
 
-        # 硬过滤：免费 / 价格闭区间 / 最低好评率（排除 NULL）
-        sql = [
-            "SELECT appid, name, positive_rate, price, release_year, genres,",
-            "       owners_mid, positive, negative",
-            "FROM games WHERE 1=1",
-        ]
-        params: list = []
-        if free_only:
-            sql.append("AND price = 0")
-        if price_min is not None:
-            sql.append("AND price >= ?")
-            params.append(float(price_min))
-        if price_max is not None:
-            sql.append("AND price <= ?")
-            params.append(float(price_max))
-        if min_positive_rate is not None:
-            sql.append("AND positive_rate IS NOT NULL AND positive_rate >= ?")
-            params.append(float(min_positive_rate))
-
-        rows = cur.execute(" ".join(sql), params).fetchall()
-
-        # 查询命中标签（仅当用户给了标签）
-        tag_hits: dict[int, list[tuple[str, int]]] = {}
-        if clean_tags:
-            placeholders = ",".join("?" for _ in clean_tags)
-            tag_rows = cur.execute(
-                f"SELECT appid, tag, tag_count FROM game_tags WHERE tag IN ({placeholders})",
-                clean_tags,
-            ).fetchall()
-            for appid, tag, tag_count in tag_rows:
-                tag_hits.setdefault(int(appid), []).append(
-                    (str(tag), int(tag_count) if tag_count is not None else 0)
-                )
-    finally:
-        conn.close()
+    # 命中标签（仅当用户给了标签）：从标签倒排直接取，等价于 SQL WHERE tag IN (...)
+    tag_hits: dict[int, list[tuple[str, int]]] = {}
+    if clean_tags:
+        for tag in clean_tags:
+            for appid_i, tag_count_i in snap["tags_by_name"].get(tag, ()):
+                tag_hits.setdefault(appid_i, []).append((tag, tag_count_i))
 
     n_tags = len(clean_tags)
-    candidates: list[dict] = []
+    # 第一阶段：只算排序键与必要字段（不构造 dict / 不拼接文案），降低全量候选的开销
+    scored: list[tuple] = []
 
     for row in rows:
         (
@@ -166,14 +201,53 @@ def recommend_by_preference(
             owners_norm = 0.0
 
         score = round(0.5 * tag_ratio + 0.3 * pr_for_score + 0.2 * owners_norm, 4)
+        reviews_total = int(positive or 0) + int(negative or 0)
+        scored.append(
+            (
+                score,
+                reviews_total,
+                appid,
+                matched_tags,
+                tag_ratio,
+                pr,
+                pr_for_score,
+                price,
+                release_year,
+                genres,
+                owners_int,
+                owners_norm,
+                str(name),
+            )
+        )
+
+    total_candidates = len(scored)
+
+    # 排序：score 降序、reviews_total 降序、appid 升序（与历史实现一致）
+    scored.sort(key=lambda x: (-x[0], -x[1], x[2]))
+    top_rows = scored[:limit]
+
+    # 第二阶段：只为最终 top 构造返回 dict 与推荐理由文案
+    top_items: list[dict] = []
+    for (
+        score,
+        _reviews_total,
+        appid,
+        matched_tags,
+        tag_ratio,
+        pr,
+        pr_for_score,
+        price,
+        release_year,
+        genres,
+        owners_int,
+        owners_norm,
+        name,
+    ) in top_rows:
         score_breakdown = {
             "tag_match": round(0.5 * tag_ratio, 4),
             "positive_rate": round(0.3 * pr_for_score, 4),
             "owners": round(0.2 * owners_norm, 4),
         }
-
-        reviews_total = int(positive or 0) + int(negative or 0)
-
         # 推荐理由：有命中标签 -> 标签段；否则省略；好评率与拥有量段始终存在
         parts: list[str] = []
         if matched_tags:
@@ -184,10 +258,10 @@ def recommend_by_preference(
 
         price_val = round(float(price), 2) if price is not None else None
 
-        candidates.append(
+        top_items.append(
             {
                 "appid": appid,
-                "name": str(name),
+                "name": name,
                 "score": score,
                 "score_breakdown": score_breakdown,
                 "matched_tags": matched_tags,
@@ -197,17 +271,8 @@ def recommend_by_preference(
                 "release_year": int(release_year) if release_year is not None else None,
                 "genres": str(genres) if genres is not None else None,
                 "owners_mid": owners_int,
-                "_reviews_total": reviews_total,
             }
         )
-
-    total_candidates = len(candidates)
-
-    # 排序：score 降序、reviews_total 降序、appid 升序
-    candidates.sort(key=lambda x: (-x["score"], -x["_reviews_total"], x["appid"]))
-    top_items = candidates[:limit]
-    for item in top_items:
-        item.pop("_reviews_total", None)
 
     return {"total_candidates": int(total_candidates), "items": top_items}
 

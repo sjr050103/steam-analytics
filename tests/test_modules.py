@@ -9,6 +9,7 @@ from __future__ import annotations
 import inspect
 import json
 import math
+import os
 import sqlite3
 import sys
 import time
@@ -535,6 +536,127 @@ def test_preference_top_truncation():
 def test_preference_missing_db_raises(tmp_path):
     with pytest.raises(FileNotFoundError):
         preference.recommend_by_preference(db_path=tmp_path / "not_exists.db")
+
+
+# ---------------------------------------------------------------- 快照缓存与两阶段打分
+def _reset_pref_cache():
+    preference._snapshot_cache["key"] = None
+    preference._snapshot_cache["data"] = None
+
+
+def test_preference_cache_snapshot_reuse_and_isolated_results():
+    _reset_pref_cache()
+    try:
+        kwargs = dict(tags=["Action", "Indie"], price_max=20, top=30)
+        first = preference.recommend_by_preference(**kwargs)
+        key1 = preference._snapshot_cache["key"]
+        assert key1 is not None and preference._snapshot_cache["data"] is not None
+
+        # 第二次调用命中同一快照，结果一致
+        second = preference.recommend_by_preference(**kwargs)
+        assert preference._snapshot_cache["key"] == key1
+        assert second == first
+
+        # 修改返回结果（含嵌套 list）不污染快照与后续结果
+        first["items"][0]["score"] = -1
+        first["items"][0]["matched_tags"].append("__x__")
+        third = preference.recommend_by_preference(**kwargs)
+        assert third == second
+
+        # 清空缓存后重建快照，结果逐字节一致
+        _reset_pref_cache()
+        fresh = preference.recommend_by_preference(**kwargs)
+        assert fresh == second
+        assert preference._snapshot_cache["key"] == key1
+    finally:
+        _reset_pref_cache()
+
+
+def test_preference_cache_invalidated_when_db_changes(tmp_path):
+    db = tmp_path / "mini.db"
+    conn = sqlite3.connect(db)
+    conn.executescript(
+        """
+        CREATE TABLE games (
+            appid INTEGER PRIMARY KEY, name TEXT, positive_rate REAL, price REAL,
+            release_year INTEGER, genres TEXT, owners_mid INTEGER,
+            positive INTEGER, negative INTEGER
+        );
+        CREATE TABLE game_tags (appid INTEGER, tag TEXT, tag_count INTEGER);
+        """
+    )
+    conn.executemany(
+        "INSERT INTO games VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [
+            (1, "Alpha", 0.80, 0.0, 2020, "Action", 1000, 80, 20),
+            (2, "Beta", 0.95, 9.99, 2021, "Indie", 5000, 190, 10),
+        ],
+    )
+    conn.executemany(
+        "INSERT INTO game_tags VALUES (?, ?, ?)",
+        [(1, "Indie", 10), (2, "Indie", 500)],
+    )
+    conn.commit()
+    conn.close()
+
+    _reset_pref_cache()
+    try:
+        before = preference.recommend_by_preference(
+            tags=["Indie"], top=10, db_path=db
+        )
+        assert before["total_candidates"] == 2
+        assert [it["appid"] for it in before["items"]] == [2, 1]
+        key_before = preference._snapshot_cache["key"]
+
+        # 写入新游戏并显式推进 mtime，确保文件签名变化
+        conn = sqlite3.connect(db)
+        conn.execute(
+            "INSERT INTO games VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (3, "Gamma", 0.99, 4.99, 2024, "Indie", 9999, 990, 10),
+        )
+        conn.execute("INSERT INTO game_tags VALUES (?, ?, ?)", (3, "Indie", 900))
+        conn.commit()
+        conn.close()
+        st = db.stat()
+        os.utime(db, ns=(st.st_atime_ns, st.st_mtime_ns + 1_000_000_000))
+
+        after = preference.recommend_by_preference(
+            tags=["Indie"], top=10, db_path=db
+        )
+        assert preference._snapshot_cache["key"] != key_before
+        assert after["total_candidates"] == 3
+        assert [it["appid"] for it in after["items"]] == [3, 2, 1]
+    finally:
+        _reset_pref_cache()
+
+
+def test_preference_combined_filters_and_tiebreak():
+    result = preference.recommend_by_preference(
+        tags=["Action"], price_max=15, min_positive_rate=0.8, top=50
+    )
+    expected = _db_scalar(
+        "SELECT COUNT(*) FROM games g WHERE g.price <= 15 AND g.positive_rate >= 0.8 "
+        "AND EXISTS (SELECT 1 FROM game_tags t WHERE t.appid = g.appid AND t.tag = 'Action')"
+    )
+    assert result["total_candidates"] == expected
+    assert all(
+        it["price"] <= 15
+        and it["positive_rate"] is not None
+        and it["positive_rate"] >= 0.8
+        and it["matched_tags"] == ["Action"]
+        for it in result["items"]
+    )
+
+    # 排序键：score 降序、评论总数降序、appid 升序
+    def _sort_key(it):
+        rev = _db_scalar(
+            "SELECT COALESCE(positive, 0) + COALESCE(negative, 0) FROM games WHERE appid = ?",
+            (it["appid"],),
+        )
+        return (-it["score"], -rev, it["appid"])
+
+    keys = [_sort_key(it) for it in result["items"]]
+    assert keys == sorted(keys)
 
 
 # ================================================================ predict

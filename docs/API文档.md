@@ -492,6 +492,8 @@
 
 打分：`score = 0.5 × (命中标签数 / 传入标签数) + 0.3 × positive_rate + 0.2 × log10(owners_mid+1)/log10(max_owners_mid+1)`；`tags` 为空时标签项为 0。排序：`score` 降序、`reviews_total` 降序、`appid` 升序。`total_candidates` 为通过硬过滤的候选总数（截断前）。v2.0 起每个 item 返回 `score_breakdown`，三项为**加权后贡献**，满足 `tag_match + positive_rate + owners ≈ score`（各项先 round 4 再加和，允许 ±0.0001 误差）。
 
+性能（v3.4 实现优化，接口与返回完全不变）：全库快照（games 全行 + 标签倒排）按 db 文件签名 `(路径, mtime_ns, size)` 进程内缓存，db 更新自动失效；过滤/打分在内存完成并分两阶段（先排序键、后只为 Top 构造返回 dict 与文案）。实测 warm p50 14.53 ms / p95 19.28 ms（优化前 85.65 / 110.58 ms），首次请求 cold 约 180 ms 用于建快照（进程生命周期内一次）。
+
 请求：`POST /api/recommend/preference`
 
 ```json
@@ -1244,4 +1246,4 @@ print(body["data"]["total_games"], body["data"]["avg_positive_rate"])
 | 2026-12-24 | v3.1 | ① `GET /api/games` 新增 `publisher`（模糊匹配、LIKE 转义、空串不筛选）、`uses_ai`（bool，109/4891）、`has_dlc`（bool，2907/2093）、`min_metacritic`（0–100，越界 422，85 分以上 376 款）四个筛选，均参数化查询、可与现有条件 AND 组合；② OpenAPI 元数据：`info.description` 补充数据来源/统一返回包/错误包/版本说明，全部 19 条路由补充中文 `tags`（系统/游戏/推荐/市场分析/评论/预测）与 `summary`/`description`，`/docs` 与 `/openapi.json` 可直接展示调试；响应结构、状态码、错误文案、路由路径均未改动；③ `tests/test_api.py` 新增 9 个测试函数（10 个用例）覆盖新筛选、转义、组合排序、422 与 OpenAPI 元数据 |
 | 2026-12-24 | v3.2 | ① `GET /api/recommend/similar/{appid}` 新增可选 `diversify`（bool，默认 `false`）：为 `true` 时先取候选池 `min(50, max(top*5, 50))` 款，再用 MMR（冗余度=标签集合 Jaccard，λ=0.7，`src/recommend/diversity.py`）贪心重排后截取 `top`；响应新增 `diversify` 与 `lambda` 两个字段（关闭时 `lambda=null`），关闭时结果与 v3.1 完全一致；② 离线评估（全量 5000 款）：Top10 类型两两 Jaccard 0.5124 → 0.4534（−11.51%）、平均覆盖类型数 6.2052 → 6.8942、hit@10 0.9856 → 0.9910、genre_jaccard 0.5483 → 0.5223，详见 `docs/推荐评估.md` §9；③ `tests/test_api.py` 新增 4 个用例、`tests/test_modules.py` 新增 4 个用例 |
 | 2026-12-24 | v3.3 | ① 修复超大 `appid`（超出 SQLite INTEGER 范围，如 `/api/games/99999999999999999999`）在详情/评论口碑/评论样本/预测 4 条路由抛 `OverflowError` 返回 500 的问题，现统一返回 404 `游戏 <appid> 不存在`；② 统一响应类 `UTF8JSONResponse`：所有成功/错误响应 `Content-Type` 均为 `application/json; charset=utf-8`（中文不转义）；③ `tests/test_api.py` 新增 7 个用例（超大 appid 参数化 6 个 + 响应头编码 1 个） |
-| 2026-12-24 | v3.4 | `POST /api/recommend/preference` 增加参数冲突校验：`free_only=true` 且 `price_min>0` 返回 422（此前静默空结果）；`tests/test_api.py` 新增 1 个用例 |
+| 2026-12-24 | v3.4 | `POST /api/recommend/preference` 增加参数冲突校验：`free_only=true` 且 `price_min>0` 返回 422（此前静默空结果）；偏好推荐实现优化（全库快照缓存 + 两阶段打分，warm p50 85.65 → 14.53 ms，56 组参数输出逐字节一致）；`tests/test_api.py` 新增 1 个用例、`tests/test_modules.py` 新增 3 个用例，测试 175 passed |

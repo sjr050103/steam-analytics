@@ -5,7 +5,7 @@
 - 数据规模：**5,000 款游戏**（含 95,130 条游戏-标签关系、462 个标签；v3 补齐简介/官网/DLC 数/AI 披露）+ **50,000 条英文评论**（100 款游戏 × 500 条）
 - 模型：LightGBM 双模型——全特征模型（5 折 CV AUC 0.8137 / 留出 0.8247 / ECE 0.0373，解释现状）+ **发售前模型**（CV AUC 0.8048 / 时间外 0.7882 / ECE 0.0400，只用发售前可得信息）
 - 接口：FastAPI **19 条**路由，统一返回 `{code, message, data}`（含 404/405/500 兜底），详见 [`docs/API文档.md`](docs/API文档.md)
-- 测试：`pytest tests -q` → **172 passed**（含真实 uvicorn e2e）；`scripts/validate.py` 30 项全 PASS
+- 测试：`pytest tests -q` → **175 passed**（含真实 uvicorn e2e）；`scripts/validate.py` 30 项全 PASS
 
 ## 环境
 
@@ -105,9 +105,9 @@ D:/anaconda3/python.exe -m src.api.main
 - 接口文档（Swagger UI）：`http://127.0.0.1:8000/docs`
 - 健康检查：`GET http://127.0.0.1:8000/api/health` → `{"code":0,"message":"ok","data":{"status":"up","version":"0.3.0","db_exists":true,"model_exists":true,"pre_release_model_exists":true,"reviews":50000}}`（db 或全特征模型缺失时 `status="degraded"`）
 - 错误包：业务错误、未匹配路由（404 `接口不存在：...`）、方法不允许（405）、未捕获异常（500，不暴露堆栈）统一返回 `{"code": <http_status>, "message": "...", "data": null}`。
-- 性能：分析类接口按 db 文件 mtime 做进程内缓存（命中 <1ms）；`top_tags` 冷启动约 90ms（实测 87–112ms，视机器负载；优化前约 410ms）；`/api/predict/{appid}` 约 20ms（模型与开发商历史上下文缓存）。
+- 性能：分析类接口按 db 文件 mtime 做进程内缓存（命中 <1ms）；`top_tags` 冷启动约 90ms（实测 87–112ms，视机器负载；优化前约 410ms）；`/api/predict/{appid}` 约 20ms（模型与开发商历史上下文缓存）；偏好推荐全库快照按 db 文件签名缓存，warm p50 约 14.5ms（优化前 85.65ms），首次请求约 180ms 建快照。
 - 全部路由（19 条）、参数、响应示例与错误码见 [`docs/API文档.md`](docs/API文档.md)（v3.4）；`GET /api/recommend/similar/{appid}?diversify=true` 可选启用 MMR 多样性重排（默认关闭，λ=0.7）。
-- 接口级性能实测见 [`docs/API性能.md`](docs/API性能.md)：多数分析接口 warm p50 1–5ms，`preference` 约 86ms 为热路径最慢，8 并发 320 请求成功率 100%（QPS 约 71–90，单机单 worker，仅作参考）。
+- 接口级性能实测见 [`docs/API性能.md`](docs/API性能.md)：多数分析接口 warm p50 1–5ms，`preference` 优化后约 14.5ms，当前热路径最慢为 `reviews/games`（约 33ms，全表 GROUP BY 无缓存）；8 并发 320 请求成功率 100%（QPS 约 105，p95 68.29ms，单机单 worker，仅作参考）。
 
 ### 训练模型（双模型）
 
@@ -128,7 +128,7 @@ D:/anaconda3/python.exe -m src.model.train
 D:/anaconda3/python.exe -m pytest tests -q
 ```
 
-- 当前 **172 passed**；`tests/` 按职责分为六类：接口（TestClient 覆盖 19 条路由、`{code,message,data}` 结构、404/422/405/500 分支、games 新筛选、OpenAPI 元数据）、模块（`market` / `similar`（含 `diversify` 重排）/ `diversity` / `preference` / `predict` 的签名、字段、确定性、缓存与性能）、数据质量（用真实 `data/steam.db` 断言行数、无孤儿/重复、取值范围、v2/v3 字段与产物）、校验脚本（`test_validate.py`）、环境自检（`test_verify_env.py`）与端到端（`tests/e2e/test_e2e.py`：真实起 uvicorn 进程跑完 19 条路由 + 错误包 + 8 并发）。
+- 当前 **175 passed**；`tests/` 按职责分为六类：接口（TestClient 覆盖 19 条路由、`{code,message,data}` 结构、404/422/405/500 分支、games 新筛选、OpenAPI 元数据）、模块（`market` / `similar`（含 `diversify` 重排）/ `diversity` / `preference` / `predict` 的签名、字段、确定性、缓存与性能）、数据质量（用真实 `data/steam.db` 断言行数、无孤儿/重复、取值范围、v2/v3 字段与产物）、校验脚本（`test_validate.py`）、环境自检（`test_verify_env.py`）与端到端（`tests/e2e/test_e2e.py`：真实起 uvicorn 进程跑完 19 条路由 + 错误包 + 8 并发）。
 - 测试只读数据库，不写库；前端 UI 自动化由 B 另行组织。
 
 ### 重新生成评论汇总与主题
@@ -184,7 +184,7 @@ steam-analytics/
 │  │                                  ai_disclosure / dlc_structure / detail_coverage；按 db mtime 缓存）
 │  ├─ recommend/similar.py            相似推荐（标签 TF-IDF + 余弦相似度，单次 < 1s；含 shared_tags / reason；可选 diversify MMR 重排）
 │  ├─ recommend/diversity.py          MMR 多样性重排纯函数 mmr_rerank（标签 Jaccard 冗余度，λ 可调；默认 0.7）
-│  ├─ recommend/preference.py         偏好推荐（硬过滤 + 打分：标签 0.5 / 好评率 0.3 / 拥有量 0.2；含 score_breakdown）
+│  ├─ recommend/preference.py         偏好推荐（硬过滤 + 打分：标签 0.5 / 好评率 0.3 / 拥有量 0.2；含 score_breakdown；全库快照缓存 + 两阶段打分）
 │  ├─ model/features.py               特征构造（全特征 76 维 + 发售前 90 维；开发商历史上下文缓存）
 │  ├─ model/train.py                  训练（全特征 + 发售前双模型、时间外/滚动验证、三模型对比）
 │  ├─ model/predict.py                预测（predict_positive_rate / predict_pre_release / get_model_metrics；模型缓存）
