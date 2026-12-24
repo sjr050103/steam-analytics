@@ -73,7 +73,7 @@
 
 **405 / 500 兜底说明**：`StarletteHTTPException` 处理器负责 404/405 等框架级错误，`Exception` 处理器负责未捕获异常（返回 500 并记录日志）；原有的 `fail(404/422/500)` 业务错误保持不变。
 
-**500 说明**：除业务/兜底错误外，部署/依赖异常时也会出现（缺模块、模型文件被删），正常部署不会触发；`data/processed/` 不入 Git，**新环境需先跑 `python -m src.model.train`**，否则 `/api/predict/{appid}` 返回 500。
+**500 说明**：除业务/兜底错误外，部署/依赖异常时也会出现（缺模块、模型文件被删），正常部署不会触发；`data/processed/`（含两个模型 `.joblib`）已随 Git 入库，`git pull` 后即存在；若手工删除模型文件，需先跑 `python -m src.model.train` 重新生成，否则 `/api/predict/{appid}` 返回 500。
 
 **越界参数的处理**：除 `POST /api/recommend/preference` 的 `top`（Pydantic 校验，越界报 422）外，其余列表型 `top` / `page` / `page_size` / `limit` / `n` 均为**静默截断到合法区间**，不报错：
 
