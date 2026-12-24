@@ -1,0 +1,261 @@
+<template>
+  <div class="page preference">
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">PREFERENCE RECOMMENDER · 03</div>
+        <h1 class="page-title">偏好推荐</h1>
+        <p class="page-sub">
+          选标签、给价格区间和最低好评率，按 <span class="mono">0.5×标签匹配 + 0.3×好评率 + 0.2×销量</span> 打分，返回 Top 20 并说明理由。
+        </p>
+      </div>
+    </div>
+
+    <div class="layout">
+      <!-- 左：条件表单 -->
+      <aside class="card form">
+        <div class="card-title"><span>推荐条件</span><small>全部可选</small></div>
+
+        <div class="field">
+          <label>标签（命中任意一个即可）</label>
+          <el-select
+            v-model="form.tags"
+            multiple
+            filterable
+            collapse-tags
+            collapse-tags-tooltip
+            :max-collapse-tags="4"
+            placeholder="选择 1–5 个标签"
+            class="full"
+          >
+            <el-option v-for="t in tagOptions" :key="t.tag" :label="`${t.tag}（${t.games}）`" :value="t.tag" />
+          </el-select>
+          <div class="field-hint">共 462 个真实标签；无精确「Roguelike」，请选 Rogue-like / Action Roguelike 等。</div>
+        </div>
+
+        <div class="field">
+          <label>价格区间（美元）</label>
+          <div class="price-row">
+            <el-input-number v-model="form.price_min" :min="0" :max="200" :step="5" controls-position="right" placeholder="最低" />
+            <span class="faint">—</span>
+            <el-input-number v-model="form.price_max" :min="0" :max="200" :step="5" controls-position="right" placeholder="最高" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>最低好评率</label>
+          <el-slider v-model="form.minRatePct" :min="0" :max="100" :step="5" :format-tooltip="(v) => `${v}%`" />
+          <div class="field-hint">不设则不限；滑到 0 且开启下方开关时表示只看免费。</div>
+        </div>
+
+        <div class="field inline">
+          <label>仅免费游戏</label>
+          <el-switch v-model="form.free_only" />
+        </div>
+
+        <div class="field">
+          <label>返回条数</label>
+          <el-input-number v-model="form.top" :min="1" :max="100" :step="5" controls-position="right" />
+        </div>
+
+        <div class="form-actions">
+          <el-button type="primary" :loading="loading" @click="submit">获取推荐</el-button>
+          <el-button plain @click="preset">重置</el-button>
+        </div>
+
+        <div class="presets">
+          <div class="presets-title">快捷组合</div>
+          <el-button size="small" plain @click="applyPreset('rogue')">Rogue 系 · ≤$30 · ≥80%</el-button>
+          <el-button size="small" plain @click="applyPreset('indie')">独立精品 · ≤$20 · ≥90%</el-button>
+          <el-button size="small" plain @click="applyPreset('free')">免费多人</el-button>
+        </div>
+      </aside>
+
+      <!-- 右：结果 -->
+      <section class="results">
+        <div class="result-head">
+          <div v-if="result">
+            <span class="eyebrow">RESULT</span>
+            <div class="result-title">
+              <b class="num">{{ result.total_candidates }}</b> 款候选
+              <span class="faint">→</span>
+              取前 <b class="num">{{ result.items.length }}</b>
+            </div>
+          </div>
+          <div v-else class="faint result-title">设置条件后点击「获取推荐」</div>
+          <div class="faint">按得分降序</div>
+        </div>
+
+        <el-alert v-if="error" type="error" :title="error" :closable="false" class="alert" />
+
+        <div v-loading="loading">
+          <div v-if="result && result.items.length === 0" class="card empty-card">
+            <div class="empty-title">没有符合条件的游戏</div>
+            <div class="faint">试试放宽价格区间、去掉标签或降低最低好评率。</div>
+          </div>
+
+          <div v-for="(r, i) in result?.items || []" :key="r.appid" class="card rec-card">
+            <div class="rec-rank mono">{{ String(i + 1).padStart(2, '0') }}</div>
+            <div class="rec-body">
+              <div class="rec-top">
+                <router-link :to="`/games/${r.appid}`" class="rec-name">{{ r.name }}</router-link>
+                <span class="mono faint rec-id">{{ r.appid }}</span>
+                <span v-if="r.release_year" class="faint">· {{ r.release_year }}</span>
+                <span class="faint">· {{ r.genres }}</span>
+              </div>
+              <div class="rec-tags">
+                <span v-for="t in r.matched_tags" :key="t" class="tag-chip cyan">{{ t }}</span>
+                <span v-if="!r.matched_tags.length" class="tag-chip">无标签命中</span>
+              </div>
+              <div class="rec-reason">{{ r.reason }}</div>
+            </div>
+            <div class="rec-side">
+              <div class="rec-num num">{{ Number(r.score).toFixed(3) }}</div>
+              <div class="rec-cap">综合得分</div>
+              <div class="rec-facts">
+                <span class="mono">{{ usd(r.price) }}</span>
+                <span class="mono gain">{{ pct(r.positive_rate) }}</span>
+                <span class="mono dim">{{ compact(r.owners_mid) }} 份</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="note-bar">
+      <span><b>打分</b>：score = 0.5×(命中标签数/传入标签数) + 0.3×positive_rate + 0.2×log10(owners_mid+1)/log10(最大值+1)。</span>
+      <span><b>口径</b>：positive_rate 为全量好评率；销量用 owner_mid（区间中值）。</span>
+      <span><b>注意</b>：tags 是 OR 关系；传入库内不存在的标签会导致该标签匹配不到。</span>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { onMounted, reactive, ref } from 'vue'
+import api from '../api'
+import { compact, pct, usd } from '../utils/format'
+
+const loading = ref(false)
+const error = ref('')
+const result = ref(null)
+const tagOptions = ref([])
+
+const form = reactive({
+  tags: [],
+  price_min: null,
+  price_max: null,
+  minRatePct: 0,
+  free_only: false,
+  top: 20,
+})
+
+function buildBody() {
+  const body = { top: form.top, free_only: form.free_only }
+  if (form.tags.length) body.tags = form.tags
+  if (form.price_min !== null && form.price_min !== undefined) body.price_min = form.price_min
+  if (form.price_max !== null && form.price_max !== undefined) body.price_max = form.price_max
+  if (form.minRatePct > 0) body.min_positive_rate = form.minRatePct / 100
+  return body
+}
+
+async function submit() {
+  loading.value = true
+  error.value = ''
+  const r = await api.preference(buildBody())
+  loading.value = false
+  if (!r.ok) {
+    error.value = r.message
+    result.value = null
+    return
+  }
+  result.value = r.data
+}
+
+function preset() {
+  form.tags = []
+  form.price_min = null
+  form.price_max = null
+  form.minRatePct = 0
+  form.free_only = false
+  form.top = 20
+  result.value = null
+}
+
+function applyPreset(kind) {
+  if (kind === 'rogue') {
+    form.tags = ['Rogue-like', 'Action Roguelike', 'Rogue-lite']
+    form.price_max = 30
+    form.price_min = null
+    form.minRatePct = 80
+    form.free_only = false
+    form.top = 20
+  } else if (kind === 'indie') {
+    form.tags = ['Indie']
+    form.price_max = 20
+    form.minRatePct = 90
+    form.free_only = false
+  } else if (kind === 'free') {
+    form.tags = ['Multiplayer', 'Free To Play']
+    form.price_min = null
+    form.price_max = null
+    form.minRatePct = 0
+    form.free_only = true
+  }
+  submit()
+}
+
+onMounted(async () => {
+  const r = await api.tags(100)
+  if (r.ok) tagOptions.value = r.data
+})
+</script>
+
+<style scoped>
+.layout {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.form { position: sticky; top: 70px; padding: 16px; }
+.field { margin-bottom: 14px; }
+.field > label { display: block; font-size: 12px; color: var(--ink-dim); margin-bottom: 5px; }
+.field.inline { display: flex; justify-content: space-between; align-items: center; }
+.field.inline > label { margin-bottom: 0; }
+.field-hint { font-size: 11px; color: var(--ink-faint); margin-top: 4px; line-height: 1.5; }
+.full { width: 100%; }
+.price-row { display: flex; align-items: center; gap: 6px; }
+.price-row .el-input-number { flex: 1; }
+
+.form-actions { display: flex; gap: 8px; margin: 6px 0 16px; }
+.presets { border-top: 1px dashed var(--line); padding-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+.presets-title { width: 100%; font-size: 12px; color: var(--ink-dim); margin-bottom: 2px; }
+.presets .el-button { margin-left: 0; }
+
+.result-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 10px; gap: 10px; }
+.result-title { font-size: 13px; }
+.result-title b { color: var(--cyan); font-size: 16px; }
+.alert { margin-bottom: 10px; }
+
+.rec-card { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 8px; padding: 12px 16px; }
+.rec-rank { color: var(--ink-faint); font-size: 11px; padding-top: 3px; }
+.rec-body { flex: 1; min-width: 0; }
+.rec-top { font-size: 13px; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.rec-name { font-weight: 600; font-size: 15px; color: var(--ink); }
+.rec-name:hover { color: var(--cyan); text-decoration: none; }
+.rec-id { font-size: 10px; }
+.rec-tags { display: flex; flex-wrap: wrap; gap: 5px; margin: 5px 0; }
+.rec-reason { font-size: 12px; color: var(--ink-dim); }
+.rec-side { text-align: right; flex: none; }
+.rec-num { color: var(--amber); font-size: 20px; font-weight: 600; line-height: 1.2; }
+.rec-cap { font-size: 10px; color: var(--ink-faint); }
+.rec-facts { display: flex; flex-direction: column; gap: 2px; font-size: 11px; margin-top: 6px; }
+
+.empty-card { padding: 26px; text-align: center; }
+.empty-title { font-weight: 600; margin-bottom: 4px; }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .form { position: static; }
+}
+</style>

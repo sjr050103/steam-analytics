@@ -1,0 +1,250 @@
+<template>
+  <div class="page games">
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">GAME LIBRARY · 02</div>
+        <h1 class="page-title">游戏库</h1>
+        <p class="page-sub">在 5,000 款游戏里按关键词、标签、价格和好评率筛选；点击任意一行进入详情与相似推荐。</p>
+      </div>
+    </div>
+
+    <!-- 筛选条 -->
+    <div class="card filter-bar">
+      <el-input
+        v-model="filters.q"
+        placeholder="搜索游戏名，如 Hades / Terraria"
+        clearable
+        class="f-q"
+        @keyup.enter="search(1)"
+        @clear="search(1)"
+      />
+      <el-input-number v-model="filters.min_price" :min="0" :max="200" :step="1" placeholder="价格下限" controls-position="right" class="f-num" />
+      <span class="f-dash">—</span>
+      <el-input-number v-model="filters.max_price" :min="0" :max="200" :step="1" placeholder="价格上限" controls-position="right" class="f-num" />
+      <el-select v-model="filters.min_score" placeholder="最低好评率" clearable class="f-score">
+        <el-option label="不限" value="" />
+        <el-option label="≥ 60%" value="0.6" />
+        <el-option label="≥ 70%" value="0.7" />
+        <el-option label="≥ 80%" value="0.8" />
+        <el-option label="≥ 90%" value="0.9" />
+      </el-select>
+      <el-select v-model="filters.tag" placeholder="标签（真实标签）" clearable filterable class="f-tag">
+        <el-option v-for="t in tagOptions" :key="t.tag" :label="`${t.tag}（${t.games}）`" :value="t.tag" />
+      </el-select>
+      <el-button type="primary" :loading="loading" @click="search(1)">搜索</el-button>
+      <el-button plain @click="reset">重置</el-button>
+    </div>
+
+    <el-alert v-if="error" type="error" :title="error" :closable="false" class="alert" />
+
+    <!-- 结果表 -->
+    <div class="card result-card" v-loading="loading">
+      <div class="result-head">
+        <span>
+          共 <b class="num">{{ total }}</b> 款
+          <template v-if="hasFilter">（已应用筛选）</template>
+        </span>
+        <span class="faint">按评论总数降序 · 每页 {{ pageSize }} 条</span>
+      </div>
+
+      <el-table
+        :data="items"
+        class="table"
+        empty-text="没有符合条件的游戏，试试放宽筛选条件"
+        @row-click="(row) => goDetail(row.appid)"
+      >
+        <el-table-column label="游戏" min-width="230">
+          <template #default="{ row }">
+            <span class="name">{{ row.name }}</span>
+            <span class="appid mono faint">{{ row.appid }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="发行年份" prop="release_year" width="90" align="center" />
+        <el-table-column label="价格" width="90" align="right">
+          <template #default="{ row }">
+            <span class="mono" :class="{ free: row.price === 0 }">{{ usd(row.price) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="好评率" width="170">
+          <template #default="{ row }">
+            <div class="rate-cell">
+              <el-progress
+                :percentage="pctNum(row.positive_rate)"
+                :stroke-width="6"
+                :show-text="false"
+                :color="rateColor(row.positive_rate)"
+              />
+              <span class="mono rate-text">{{ pct(row.positive_rate) }}</span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="评论总数" width="110" align="right">
+          <template #default="{ row }">
+            <span class="mono">{{ compact(row.reviews_total) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="在线" width="90" align="right">
+          <template #default="{ row }">
+            <span class="mono dim">{{ compact(row.ccu) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="品类" min-width="150">
+          <template #default="{ row }">
+            <span class="faint genres">{{ row.genres }}</span>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <div class="pager">
+        <el-pagination
+          v-model:current-page="page"
+          :page-size="pageSize"
+          :total="total"
+          layout="prev, pager, next, jumper"
+          background
+          @current-change="search"
+        />
+      </div>
+    </div>
+
+    <div class="note-bar">
+      <span><b>标签</b>：下拉为库内真实标签（共 462 个），无精确「Roguelike」。</span>
+      <span><b>口径</b>：好评率为全量口径；评论总数为 positive + negative。</span>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import api from '../api'
+import { compact, pct, pctNum, usd } from '../utils/format'
+
+const router = useRouter()
+
+const loading = ref(false)
+const error = ref('')
+const items = ref([])
+const total = ref(0)
+const page = ref(1)
+const pageSize = 20
+const tagOptions = ref([])
+
+const filters = reactive({
+  q: '',
+  tag: '',
+  min_price: null,
+  max_price: null,
+  min_score: '',
+})
+
+const hasFilter = computed(
+  () => !!(filters.q || filters.tag || filters.min_score || filters.min_price !== null || filters.max_price !== null)
+)
+
+function rateColor(rate) {
+  if (rate === null || rate === undefined) return '#5f7284'
+  if (rate >= 0.9) return '#5bc8f5'
+  if (rate >= 0.8) return '#6fd08c'
+  if (rate >= 0.6) return '#f2b95c'
+  return '#f2706a'
+}
+
+async function search(p = 1) {
+  loading.value = true
+  error.value = ''
+  page.value = p
+  const params = { page: page.value, page_size: pageSize }
+  if (filters.q.trim()) params.q = filters.q.trim()
+  if (filters.tag) params.tag = filters.tag
+  if (filters.min_score !== '' && filters.min_score !== null && filters.min_score !== undefined) {
+    params.min_score = Number(filters.min_score)
+  }
+  if (filters.min_price !== null && filters.min_price !== undefined) params.min_price = filters.min_price
+  if (filters.max_price !== null && filters.max_price !== undefined) params.max_price = filters.max_price
+
+  const r = await api.games(params)
+  loading.value = false
+  if (!r.ok) {
+    error.value = r.message
+    items.value = []
+    total.value = 0
+    return
+  }
+  items.value = r.data.items
+  total.value = r.data.total
+}
+
+function reset() {
+  filters.q = ''
+  filters.tag = ''
+  filters.min_price = null
+  filters.max_price = null
+  filters.min_score = ''
+  search(1)
+}
+
+function goDetail(appid) {
+  router.push(`/games/${appid}`)
+}
+
+async function loadTags() {
+  const r = await api.tags(100)
+  if (r.ok) tagOptions.value = r.data
+}
+
+onMounted(() => {
+  loadTags()
+  search(1)
+})
+</script>
+
+<style scoped>
+.alert { margin-bottom: 14px; }
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+.f-q { width: 220px; }
+.f-num { width: 120px; }
+.f-score { width: 130px; }
+.f-tag { width: 200px; }
+.f-dash { color: var(--ink-faint); }
+
+.result-card { padding: 12px 14px; }
+.result-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+.result-head b { color: var(--cyan); font-size: 14px; }
+
+.table {
+  --el-table-bg-color: transparent;
+  --el-table-tr-bg-color: transparent;
+  --el-table-header-bg-color: rgba(154, 184, 208, 0.05);
+  --el-table-border-color: var(--line);
+  --el-table-row-hover-bg-color: rgba(91, 200, 245, 0.07);
+  --el-table-text-color: var(--ink);
+}
+.table :deep(.el-table__row) { cursor: pointer; }
+
+.name { color: var(--ink); font-weight: 500; }
+.appid { margin-left: 8px; font-size: 10px; }
+.free { color: var(--green); }
+.genres { font-size: 11px; }
+
+.rate-cell { display: flex; align-items: center; gap: 8px; }
+.rate-cell .el-progress { flex: 1; min-width: 60px; }
+.rate-text { font-size: 12px; color: var(--ink); width: 46px; text-align: right; }
+
+.pager { display: flex; justify-content: flex-end; padding-top: 10px; }
+</style>

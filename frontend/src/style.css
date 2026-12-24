@@ -1,0 +1,152 @@
+/* Steam 市场观测台 — 全局样式与设计令牌 */
+:root {
+  --bg: #0a121b;
+  --bg-grid: #0e1823;
+  --panel: #0f1b26;
+  --panel-2: #13222f;
+  --line: rgba(154, 184, 208, 0.14);
+  --line-strong: rgba(154, 184, 208, 0.3);
+  --ink: #e6eef5;
+  --ink-dim: #8a9dae;
+  --ink-faint: #5f7284;
+  --cyan: #5bc8f5;
+  --amber: #f2b95c;
+  --red: #f2706a;
+  --green: #6fd08c;
+  --violet: #a78bfa;
+  --mono: 'JetBrains Mono', 'Cascadia Mono', 'Sarasa Mono SC', Consolas, 'Courier New', monospace;
+  --sans: 'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', 'Segoe UI', sans-serif;
+  --radius: 10px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background-image:
+    radial-gradient(circle at 12% -10%, rgba(91, 200, 245, 0.08), transparent 42%),
+    linear-gradient(rgba(154, 184, 208, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(154, 184, 208, 0.035) 1px, transparent 1px);
+  background-size: auto, 44px 44px, 44px 44px;
+  background-attachment: fixed;
+}
+
+a { color: var(--cyan); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.dim { color: var(--ink-dim); }
+.faint { color: var(--ink-faint); }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+/* ---------- 布局 ---------- */
+.page {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 28px 28px 64px;
+}
+.page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  opacity: 0.85;
+}
+.page-title {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  margin: 4px 0 2px;
+  line-height: 1.25;
+}
+.page-sub { color: var(--ink-dim); font-size: 13px; max-width: 720px; }
+
+/* ---------- 卡片 ---------- */
+.card {
+  background: linear-gradient(180deg, var(--panel) 0%, rgba(15, 27, 38, 0.86) 100%);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+}
+.card-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  margin-bottom: 10px;
+}
+.card-title small {
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--ink-faint);
+  letter-spacing: 0;
+}
+
+/* ---------- 口径条 ---------- */
+.note-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 18px;
+  padding: 10px 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+.note-bar b { color: var(--amber); font-weight: 500; }
+
+/* ---------- 通用小件 ---------- */
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--ink-dim);
+  white-space: nowrap;
+}
+.tag-chip.cyan { color: var(--cyan); border-color: rgba(91, 200, 245, 0.4); background: rgba(91, 200, 245, 0.07); }
+.tag-chip.amber { color: var(--amber); border-color: rgba(242, 185, 92, 0.4); background: rgba(242, 185, 92, 0.07); }
+.tag-chip.red { color: var(--red); border-color: rgba(242, 112, 106, 0.4); background: rgba(242, 112, 106, 0.07); }
+.tag-chip.green { color: var(--green); border-color: rgba(111, 208, 140, 0.4); background: rgba(111, 208, 140, 0.07); }
+
+.tag-row { display: flex; flex-wrap: wrap; gap: 5px; }
+
+.gain { color: var(--green); }
+.loss { color: var(--red); }
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 760px) {
+  .page { padding: 18px 14px 48px; }
+  .page-title { font-size: 21px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
