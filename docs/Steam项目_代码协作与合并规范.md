@@ -1,6 +1,6 @@
 # Steam 项目 — 代码协作与合并规范
 
-> 版本：v1.1 ｜ 日期：2026-12-24 ｜ 适用：A（数据/算法/接口）、B（页面/部署/测试）
+> 版本：v1.2 ｜ 日期：2026-12-24 ｜ 适用：A（数据/算法/接口）、B（页面/部署/测试）
 > 配套文档：`Steam项目_总计划.md`、`docs/README.md`
 > 原则：**统一仓库、各自分支、每晚 PR 合并、文件所有权分开；不互相传 zip 覆盖。**
 > v1.2 说明（2026-12-24）：**数据入库**——`data/steam.db` 与 `data/processed/` 纳入 Git，双方 `git pull` 对齐，不再每次传数据包；`data/raw/` 原始数据仍不入库。v1.1 说明：按 v3 仓库现状核对目录骨架、脚本/测试清单、测试命令与数据包引用。
@@ -305,5 +305,5 @@ git revert <commit-id>
 | 版本 | 日期 | 变更 |
 |---|---|---|
 | v1.0 | 2026-12-23 | 初版：分支、PR、冲突处理、文件所有权、数据不入库 |
-| v1.2 | 2026-12-24 | **数据入库**：`data/steam.db` 与 `data/processed/` 纳入 Git，`.gitignore` 仅保留 `data/raw/`、`*.db`（`!data/steam.db`）；同步 README/docs/README/B 文档；`.gitignore` 补齐 |
-| v1.1 | 2026-12-24 | 按 v3 仓库现状核对：目录骨架与脚本/测试清单、`pytest tests -q`（172 passed）与 `validate.py`（30 项）命令、数据包 `B数据包_steam数据与模型_v3.zip`、`src/web/` 与 `frontend/` 当前不存在、`.gitignore` 补齐 |
+| v1.2 | 2026-12-24 | **数据入库**：`data/steam.db` 与 `data/processed/` 纳入 Git，`.gitignore` 仅保留 `data/raw/`、`*.db`（`!data/steam.db`）；同步 README/docs/README/B 文档；`.gitignore` 补齐；测试口径当前 **202 passed** |
+| v1.1 | 2026-12-24 | 按 v3 仓库现状核对：目录骨架与脚本/测试清单、`pytest tests -q`（172 passed，当时值）与 `validate.py`（30 项）命令、数据包 `B数据包_steam数据与模型_v3.zip`、`src/web/` 与 `frontend/` 当前不存在、`.gitignore` 补齐 |
