@@ -2,10 +2,10 @@
 
 基于 Steam 公开数据的游戏市场分析与智能推荐系统，包含数据采集、清洗入库、市场分析、相似推荐、偏好推荐、好评率预测（双模型）和评论分析。
 
-- 数据规模：**5,000 款游戏**（含 95,130 条游戏-标签关系、462 个标签；v3 补齐简介/官网/DLC 数/AI 披露）+ **50,000 条英文评论**（100 款游戏 × 500 条）
+- 数据规模：**5,000 款游戏**（含 95,130 条游戏-标签关系、462 个标签；v3 补齐简介/官网/DLC 数/AI 披露）+ **50,000 条英文评论**（100 款游戏 × 500 条）+ **封面/截图索引 `data/game_media.json`**（v3.7：`header_image` 非空 4996 / 5000、缺 4 款，`screenshots` 5000 款全有、共 14,998 个 Steam CDN URL，不进 `steam.db`）
 - 模型：LightGBM 双模型——全特征模型（5 折 CV AUC 0.8137 / 留出 0.8247 / ECE 0.0373，解释现状）+ **发售前模型**（CV AUC 0.8048 / 时间外 0.7882 / ECE 0.0400，只用发售前可得信息）
-- 接口：FastAPI **19 条**路由，统一返回 `{code, message, data}`（含 404/405/422/500 统一错误包），详见 [`docs/API文档.md`](docs/API文档.md)
-- 测试：`pytest tests -q` → **331 passed**（约 43s；2026-12-25 重跑；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核共新增 129 条；含真实 uvicorn e2e，1 条无关第三方 StarletteDeprecationWarning）；`scripts/validate.py` 30 项全 PASS
+- 接口：FastAPI **19 条**路由，统一返回 `{code, message, data}`（含 404/405/422/500 统一错误包）；v3.7 起 5 条路由条目末尾带 `header_image`、详情另带 `screenshots`（Steam CDN 直链，不落库、不代理），详见 [`docs/API文档.md`](docs/API文档.md)
+- 测试：`pytest tests -q` → **341 passed**（约 48s；2026-12-25 重跑；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核共新增 129 条 → 331，v3.7 图片字段再新增 10 条 → 341；含真实 uvicorn e2e，1 条无关第三方 StarletteDeprecationWarning）；`scripts/validate.py` 30 项全 PASS
 - 部署：`docker compose -f deploy/docker-compose.yml up -d --build` 一键起 api（:8000）+ web（:8080，nginx 反代 `/api`），无需挂载数据卷
 
 ## 环境
@@ -33,6 +33,7 @@ D:/anaconda3/python.exe scripts/review_topics.py                     # 差评主
 D:/anaconda3/python.exe scripts/merge_review_topics.py               # 把主题占比合并进 review_summary.topics
 D:/anaconda3/python.exe scripts/review_quality_report.py             # 评论数据质量报告（可选）→ docs/评论数据质量.md
 D:/anaconda3/python.exe scripts/analyze_market_v3.py                 # 市场洞察（AI 披露 / DLC 结构 / 详情覆盖）→ data/processed/market_v3.json
+D:/anaconda3/python.exe scripts/build_game_media.py                  # v3.7 图片索引（封面/截图 CDN URL）→ data/game_media.json（不进 steam.db）
 
 # 2) 训练模型（全特征 + 发售前双模型）→ model_positive_rate.joblib / model_pre_release.joblib / model_metrics.json
 D:/anaconda3/python.exe -m src.model.train
@@ -75,6 +76,8 @@ review_topics.py ──► review_topics.json（TF-IDF + NMF，K=10 主题）
 merge_review_topics.py ──► 回填 review_summary.topics
         │
 analyze_market_v3.py ──► market_v3.json（AI 披露 / DLC 结构 / 详情覆盖度）
+        │
+build_game_media.py ──► game_media.json（v3.7：封面 header_image / 截图 screenshots 的 Steam CDN URL 索引，按 appid；不进 steam.db）
 ```
 
 | 步骤 | 脚本 | 输入 | 输出 |
@@ -88,8 +91,9 @@ analyze_market_v3.py ──► market_v3.json（AI 披露 / DLC 结构 / 详情�
 | 7. 质量报告 | `scripts/review_quality_report.py` | 原始 parquet + `reviews` 表 | `data/processed/review_quality.json`、`docs/评论数据质量.md` |
 | 8. 实时对比 | `scripts/compare_live_vs_snapshot.py` | `data/raw/steamspy_live/`（A-2 实时采集）+ `data/steam.db` | `data/processed/live_vs_snapshot.json`、`docs/实时性对比.md` |
 | 9. 市场洞察 v3 | `scripts/analyze_market_v3.py` | `data/steam.db` 的 v3 列 | `data/processed/market_v3.json` |
+| 10. 图片索引（v3.7） | `scripts/build_game_media.py`（可选 `--max-shots`（默认 3）、`--raw`、`--db`、`--out`） | `data/raw/steam_dataset/games.csv` 的 `Header image` / `Screenshots` 列 + `data/steam.db` 的 games appid | `data/game_media.json`（约 2.9 MB，按 appid 索引：`header_image` 4996 非空 / 缺 4 款，`screenshots` 每款 ≤3 张共 14,998 条；**不进 `steam.db`**） |
 
-> 说明：`data/steam.db` 与 `data/processed/` 已入库（克隆/拉取即可用，无需再传数据包；`data/raw/` 原始抓取数据仍不入库，重跑采集脚本可再生成）；`review_summary` 由 `analyze_reviews_baseline.py` 写入、`merge_review_topics.py` 回填 `topics`，`etl.py` 不会清空它；`--rebuild` 重建库后需重新运行第 5、6、7、9 步。
+> 说明：`data/steam.db` 与 `data/processed/` 已入库（克隆/拉取即可用，无需再传数据包；`data/raw/` 原始抓取数据仍不入库，重跑采集脚本可再生成）；`review_summary` 由 `analyze_reviews_baseline.py` 写入、`merge_review_topics.py` 回填 `topics`，`etl.py` 不会清空它；`--rebuild` 重建库后需重新运行第 5、6、7、9 步。v3.7 的 `data/game_media.json` 也随仓库入库（约 2.9 MB），`--rebuild` 不改它，需要刷新时重跑第 10 步即可（`data/raw/` 不在仓库内时该步需要原始 `games.csv`）。
 
 ## 常用命令
 
@@ -107,7 +111,7 @@ D:/anaconda3/python.exe -m src.api.main
 - 健康检查：`GET http://127.0.0.1:8000/api/health` → `{"code":0,"message":"ok","data":{"status":"up","version":"0.3.0","db_exists":true,"model_exists":true,"pre_release_model_exists":true,"reviews":50000}}`（db 或全特征模型缺失时 `status="degraded"`）
 - 错误包：业务错误、未匹配路由（404 `接口不存在：...`）、方法不允许（405）、未捕获异常（500，不暴露堆栈）统一返回 `{"code": <http_status>, "message": "...", "data": null}`。
 - 性能：分析类接口按 db 文件 mtime 做进程内缓存（命中 <1ms）；`top_tags` 冷启动约 90ms（实测 87–112ms，视机器负载；优化前约 410ms）；`/api/games` 列表结果与 `/api/predict/{appid}` 推理结果均按 db / 模型文件签名做有界进程内缓存（命中深拷贝返回，warm p50 约 2.4ms / 3.4ms；未命中时约 22ms / 首次约 1.3s 加载两模型）；偏好推荐全库快照按 db 文件签名缓存，warm p50 约 13–28ms（优化前 85.65ms；绝对值随机器负载波动），首次请求约 180–440ms 建快照；`/api/analytics/reviews`、`reviews/games`、`reviews/samples` 均按 db 签名缓存，warm p50 约 1.4–2.0ms（加缓存前 6.5–32.8ms）。
-- 全部路由（19 条）、参数、响应示例与错误码见 [`docs/API文档.md`](docs/API文档.md)（v3.6，2026-12-25：`/api/analytics/tags` 的 `top` 上限 500、`/api/predict/{appid}` 新增 `decision_threshold: 0.5`、422 `message` 全中文、`achievements`/`required_age` 字段口径）；`GET /api/recommend/similar/{appid}?diversify=true` 可选启用 MMR 多样性重排（默认关闭，λ=0.7）。
+- 全部路由（19 条）、参数、响应示例与错误码见 [`docs/API文档.md`](docs/API文档.md)（v3.7，2026-12-25：5 条路由条目末尾新增 `header_image`、详情另增 `screenshots`（0–3 张，缺 4 款封面为 `null`，media 缺失降级为 `null`/`[]`）；含 v3.6 `/api/analytics/tags` 的 `top` 上限 500、`/api/predict/{appid}` 新增 `decision_threshold: 0.5`、422 `message` 全中文、`achievements`/`required_age` 字段口径）；`GET /api/recommend/similar/{appid}?diversify=true` 可选启用 MMR 多样性重排（默认关闭，λ=0.7）。
 - 接口级性能实测见 [`docs/API性能.md`](docs/API性能.md)：19 条路由中 18 条 warm p50 < 5ms（最新一次运行 1.35–3.37ms）；唯一 ≥5ms 的是 `preference`（15.06ms）；8 并发 320 请求成功率 100%（QPS 124.1，p95 16.52ms；同日多次运行 QPS 49–126 有波动，单机单 worker，仅作参考）。
 
 ### 训练模型（双模型）
@@ -129,7 +133,7 @@ D:/anaconda3/python.exe -m src.model.train
 D:/anaconda3/python.exe -m pytest tests -q
 ```
 
-- 当前 **331 passed**（约 43s；2026-12-25 重跑；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核共新增 129 条；1 条无关第三方 StarletteDeprecationWarning）；`tests/` 按职责分为六类：接口（TestClient 覆盖 19 条路由、`{code,message,data}` 结构、404/422/405/500 分支、games 新筛选、OpenAPI 元数据）、模块（`market` / `similar`（含 `diversify` 重排）/ `diversity` / `preference` / `predict` 的签名、字段、确定性、缓存与性能）、数据质量（用真实 `data/steam.db` 断言行数、无孤儿/重复、取值范围、v2/v3 字段与产物）、校验脚本（`test_validate.py`）、环境自检（`test_verify_env.py`）与端到端（`tests/e2e/test_e2e.py`：真实起 uvicorn 进程跑完 19 条路由 + 错误包 + 8 并发）。
+- 当前 **341 passed**（约 48s；2026-12-25 重跑；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核共新增 129 条 → 331，v3.7 图片字段再新增 10 条 → 341；1 条无关第三方 StarletteDeprecationWarning）；`tests/` 按职责分为六类：接口（TestClient 覆盖 19 条路由、`{code,message,data}` 结构、404/422/405/500 分支、games 新筛选、OpenAPI 元数据）、模块（`market` / `similar`（含 `diversify` 重排）/ `diversity` / `preference` / `predict` 的签名、字段、确定性、缓存与性能）、数据质量（用真实 `data/steam.db` 断言行数、无孤儿/重复、取值范围、v2/v3 字段与产物）、校验脚本（`test_validate.py`）、环境自检（`test_verify_env.py`）与端到端（`tests/e2e/test_e2e.py`：真实起 uvicorn 进程跑完 19 条路由 + 错误包 + 8 并发）。
 - 测试只读数据库，不写库；前端 UI 自动化（Playwright，35 条）在 `tests/e2e/specs/`，由 B 维护。
 
 ### 跑看板与 UI 自动化（B 交付，2026-12-24 合入）
@@ -154,6 +158,7 @@ docker compose -f deploy/docker-compose.yml up -d --build   # api(:8000) + web(:
 ```
 
 - `deploy/`：`Dockerfile.api`（python:3.13-slim + libgomp1 + 内置 `data/steam.db` 与 `data/processed/`，非 root，HEALTHCHECK）、`Dockerfile.web`（node:22-alpine 构建 → nginx:1.27-alpine 托管 + `/api` 反代）、`docker-compose.yml`（无 volume；数据更新 = 重建镜像）、`nginx.conf`、`README.md`、`.env.example`
+- 注（v3.7）：`Dockerfile.api` 目前只 COPY `data/steam.db` 与 `data/processed/`，**尚未拷 `data/game_media.json`** → 容器内 `header_image` 为 `null`、`screenshots` 为 `[]`（接口正常降级、不报错，封面/截图不显示）；要在 Docker 里启用，需在 `deploy/Dockerfile.api` 的 `COPY data/processed/ ./data/processed/` 后补一行 `COPY data/game_media.json ./data/game_media.json` 并重建 api 镜像（详见 `deploy/README.md`）
 - 根 `.dockerignore`（构建上下文 = 仓库根）：排除 `data/raw`、`frontend/node_modules`、`tests`、`docs` 等；**不排** `data/`、`*.db`、`deploy/`
 - 验证状态（2026-12-25）：B 本机实跑通过（api healthy、web Up、`http://127.0.0.1:8080/api/health` code=0）；**A 机无 Docker 守护进程，容器未在 A 机复测**
 - 详见 `deploy/README.md`（含自检清单与常见问题）
@@ -184,6 +189,7 @@ steam-analytics/
 │  │                                  api_bench.json、model_error_analysis.json、exp_model_improve.json、
 │  │                                  exp_model_text_robust.json、exp_recommend_mmr.json、exp_model_threshold.json、
 │  │                                  exp_model_regression.json、exp_model_regression_robust.json
+│  ├─ game_media.json                  v3.7：封面/截图 URL 索引（约 2.9 MB，按 appid；不进 steam.db）
 │  └─ steam.db                        SQLite：games（v3 共 31 列）/ game_tags / reviews / review_summary
 ├─ scripts/
 │  ├─ collect_dataset.py              游戏数据：FronkonGames 官方数据集 → 前 5000 款（含 v2 8 列 + v3 5 列）
@@ -197,6 +203,7 @@ steam-analytics/
 │  ├─ review_quality_report.py        评论数据质量报告（D6）
 │  ├─ compare_live_vs_snapshot.py     实时抓取 vs 官方快照一致性对比（D4）
 │  ├─ analyze_market_v3.py            v3 市场洞察（AI 披露 / DLC 结构 / 详情覆盖）→ market_v3.json
+│  ├─ build_game_media.py             v3.7 图片索引：games.csv 的 Header image / Screenshots → data/game_media.json
 │  ├─ bench_market.py                 市场模块冷/热耗时基准
 │  ├─ bench_api.py                    接口性能基准（真实 uvicorn：19 路由 cold/warm + 并发）→ api_bench.json
 │  ├─ verify_env.py                   环境与数据自检（依赖 / 库行数 / 产物 / 模型维度 / 路由数）
@@ -243,6 +250,7 @@ steam-analytics/
 |---|---|---|---|---|
 | 游戏元数据 | **FronkonGames/steam-games-dataset** 官方 `games.csv`（经 hf-mirror 下载） | MIT | 数据集快照 **2026-12-20**，采集 2026-12-23/24 | 全量 156,468 款，按评论数取**前 5,000** 款；`game_tags` 95,130 行、462 个标签；v2 8 列 + v3 5 列（简介/官网/DLC 数/AI 披露） |
 | 英文评论 | **everyinfra/steam-player-reviews-dataset**（`data/dataset.parquet`） | CC-BY-4.0 | 采集 2026-12-23 | 原始约 639 万条；抽样 **100 款 × 500 = 50,000 条**（`seed=42`） |
+| 封面 / 截图（v3.7） | 同一份 `games.csv` 的 `Header image` / `Screenshots` 列（Steam CDN URL 原样） | MIT | 同 2026-12-20 快照 | `data/game_media.json`：5000 款全部有键；`header_image` 非空 4996（缺 4 款：91700 / 203290 / 210770 / 461430），`screenshots` 5000 款全有（每款 2–3 张，共 14,998 条，最多 3 张） |
 
 - 采集清单（含快照时间、抽样参数、app 列表）分别写入 `data/raw/steamspy/manifest.json` 与 `data/raw/reviews/manifest.json`。
 - 评论抽样规则：`review_score ∈ {1, -1}`、文本长度 ≥ 15、剔除 Steam 模板 `Early Access Review`、非 ASCII 占比 < 5%、同游戏同文本去重、每款随机 500 条；`review_id` 由 `ev_{appid}_{文本哈希}` 生成。
@@ -264,6 +272,7 @@ steam-analytics/
 13. **模型改进实验未集成**：贝叶斯平滑（m=5 ΔAUC +0.0010）、开发商别名归一（ΔAUC −0.0065~−0.0098）、简介文本 TF-IDF（单次 split +0.0078，5 个种子均值 −0.0022）均未达“AUC +0.005 且 Brier 不升”门槛，生产特征保持 76/90 维不变（详见 `docs/模型评估.md` §11–§12）。
 14. **分类阈值保持 0.5**：F1 最优阈值为发售前 0.40（F1 +0.0048）/ 全特征 0.35（+0.0058），0.35–0.55 区间 F1 波动 ≤0.01（发售前 0.0048 / 全特征 0.0097）；误判成本比 1:1~1:0.5 时最优阈值 0.56–0.70、1:2~1:3 时 0.30–0.34，方向相反且为测试集内选择，分组阈值两 split 不一致，因此不改生产阈值（详见 `docs/模型评估.md` §14）。
 15. **回归与三档分类未替代二分类**：直接回归 `positive_rate`（MAE 0.0677 / 0.0817，排序 AUC +0.0069 / +0.0034，但按 0.8 判定 F1 降 0.0082 / 0.0015）与三档分类（A 口径 Acc 0.6670 / 0.6269；B 口径 high 即 ≥0.8，F1 +0.0057 / +0.0027 但 Precision 降约 0.02）均未稳定超过二分类，生产模型保持二分类不变（详见 `docs/模型评估.md` §15）。
+16. **封面与截图（v3.7）**：`header_image` / `screenshots` 是上游快照（2026-12-20）里的 Steam CDN 直链，**不落库、不代理、不转存**，CDN 链接可能随上游更新失效（前端需占位/兜底）；**4 款无封面**（91700 / 203290 / 210770 / 461430 → `null`，截图仍返回）；**62 款**游戏的资源 URL 指向同系列其它 appid 目录（上游原样，未修正）；封面文件名有 `header.jpg`（4833 款）与 `header_alt_assets_<N>.jpg`（163 款）两种。
 
 ## 协作
 

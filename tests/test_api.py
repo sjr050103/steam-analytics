@@ -388,7 +388,7 @@ def test_analytics_top_games_all_modes():
         for it in data:
             assert set(it.keys()) == {
                 "appid", "name", "positive_rate", "price", "release_year",
-                "ccu", "reviews_total", "owners_mid",
+                "ccu", "reviews_total", "owners_mid", "header_image",
             }
             assert it["price"] >= 0
             assert it["ccu"] >= 0 and it["reviews_total"] >= 0
@@ -1942,3 +1942,138 @@ def test_validation_422_same_request_twice_no_residue_all_endpoints():
             _assert_error(resp, 422, 422)
             seen.append(resp.json()["message"])
         assert len(set(seen)) == 1, (method, url, kwargs, seen)
+
+
+# ---------------------------------------------------------------- v3.7 图片字段（header_image / screenshots）
+MEDIA_URL_PREFIX = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/"
+MEDIA_URL_RE = re.compile(
+    r"^https://shared\.akamai\.steamstatic\.com/store_item_assets/steam/apps/\d+/\S+$"
+)
+
+
+def _assert_media_url(url):
+    """URL 必须是 Steam CDN 的 store_item_assets 图片地址。
+    注：原始快照里有 62 款游戏的资源指向同系列其它 appid 目录（如 100 用 80 的 header.jpg），
+    这是上游数据原样，不按 appid 精确匹配。"""
+    assert isinstance(url, str) and MEDIA_URL_RE.match(url), url
+
+
+def test_game_media_json_matches_db_and_schema():
+    """data/game_media.json：与 games 表 appid 一一对应、字段合法、截图 ≤3 张、缺封面恰好 4 款。"""
+    import json
+
+    media_path = ROOT / "data" / "game_media.json"
+    assert media_path.exists(), "缺少 data/game_media.json（运行 scripts/build_game_media.py 生成）"
+    media = json.loads(media_path.read_text(encoding="utf-8"))
+    db_ids = {str(r[0]) for r in _db_query("SELECT appid FROM games")}
+    assert set(media.keys()) == db_ids
+    assert len(media) == 5000
+    missing_header = []
+    cross_appid = []
+    for appid, item in media.items():
+        assert set(item.keys()) == {"header_image", "screenshots"}, appid
+        assert isinstance(item["screenshots"], list) and len(item["screenshots"]) <= 3
+        if item["header_image"] is None:
+            missing_header.append(int(appid))
+        else:
+            _assert_media_url(item["header_image"])
+            # 封面文件名两种：header.jpg（4833 款）与 header_alt_assets_<N>.jpg（163 款）
+            assert re.search(r"/header(_alt_assets_\d+)?\.jpg$", item["header_image"].split("?")[0])
+            m = re.search(r"/steam/apps/(\d+)/", item["header_image"])
+            if m and m.group(1) != appid:
+                cross_appid.append(int(appid))
+        for s in item["screenshots"]:
+            _assert_media_url(s)
+    assert sorted(missing_header) == [91700, 203290, 210770, 461430]
+    # 上游快照原样：62 款游戏复用同系列其它 appid 目录下的封面/截图
+    assert len(cross_appid) == 62, len(cross_appid)
+
+
+def test_games_list_items_have_header_image():
+    data = _get_ok("/api/games?q=Counter-Strike&page_size=100")
+    assert data["items"], "查询 Counter-Strike 应有结果"
+    hit = [it for it in data["items"] if it["appid"] == 730]
+    assert hit, "Counter-Strike 2（730）应在结果中"
+    for it in data["items"]:
+        assert "header_image" in it, it["appid"]
+        if it["appid"] == 730:
+            _assert_media_url(it["header_image"])
+            assert it["header_image"].split("?")[0].endswith("/730/header.jpg")
+        else:
+            assert it["header_image"] is None or isinstance(it["header_image"], str)
+
+
+def test_games_list_header_image_null_for_missing_cover():
+    """4 款缺封面：header_image 返回 null（字段仍在，不省略）。"""
+    for appid, kw in ((91700, "Divine Cybermancy"), (210770, "Sanctum 2"), (461430, "EmergeNYC")):
+        data = _get_ok(f"/api/games?q={kw.replace(' ', '%20')}&page_size=50")
+        row = [it for it in data["items"] if it["appid"] == appid]
+        assert row, (appid, kw)
+        assert row[0]["header_image"] is None
+
+
+def test_games_list_header_image_stable_across_cached_repeat():
+    a = _get_ok("/api/games?sort=ccu&page=2&page_size=5")
+    b = _get_ok("/api/games?sort=ccu&page=2&page_size=5")
+    assert a == b
+    assert all("header_image" in it for it in a["items"])
+
+
+def test_game_detail_730_has_header_image_and_screenshots():
+    data = _get_ok("/api/games/730")
+    _assert_media_url(data["header_image"])
+    assert data["header_image"].split("?")[0].endswith("/730/header.jpg")
+    shots = data["screenshots"]
+    assert isinstance(shots, list) and len(shots) == 3
+    for s in shots:
+        _assert_media_url(s)
+        assert "/730/ss_" in s
+    assert len(set(shots)) == len(shots)
+    # 旧字段不受影响
+    assert data["appid"] == 730 and isinstance(data["tags"], list) and data["tags"]
+
+
+def test_game_detail_missing_header_image_is_null_but_screenshots_present():
+    data = _get_ok("/api/games/91700")
+    assert data["header_image"] is None
+    assert isinstance(data["screenshots"], list) and len(data["screenshots"]) == 3
+    for s in data["screenshots"]:
+        _assert_media_url(s)
+
+
+def test_top_games_items_have_header_image():
+    data = _get_ok("/api/analytics/top-games?top=10&by=reviews")
+    assert len(data) == 10
+    for it in data:
+        assert "header_image" in it, it["appid"]
+        _assert_media_url(it["header_image"])
+
+
+def test_similar_items_have_header_image():
+    data = _get_ok("/api/recommend/similar/105600?top=5")
+    for it in data["items"]:
+        assert "header_image" in it
+        assert it["header_image"] is None or it["header_image"].startswith(MEDIA_URL_PREFIX)
+
+
+def test_preference_items_have_header_image():
+    resp = client.post("/api/recommend/preference", json={"tags": ["Action"], "top": 5})
+    assert resp.status_code == 200, resp.text[:300]
+    data = _assert_envelope(resp.json(), 0)
+    assert len(data["items"]) == 5
+    for it in data["items"]:
+        assert "header_image" in it
+        assert it["header_image"] is None or it["header_image"].startswith(MEDIA_URL_PREFIX)
+
+
+def test_media_file_missing_degrades_gracefully(monkeypatch, tmp_path):
+    """game_media.json 不存在时：接口不报错，header_image 统一 null、screenshots 为 []。"""
+    import src.api.main as api_main
+
+    monkeypatch.setattr(api_main, "GAME_MEDIA_PATH", tmp_path / "not_exists.json")
+    detail = _get_ok("/api/games/730")
+    assert detail["header_image"] is None and detail["screenshots"] == []
+    lst = _get_ok("/api/games?page_size=3&page=1&sort=reviews&order=desc")
+    assert all(it["header_image"] is None for it in lst["items"])
+    tops = _get_ok("/api/analytics/top-games?top=3")
+    assert all(it["header_image"] is None for it in tops)

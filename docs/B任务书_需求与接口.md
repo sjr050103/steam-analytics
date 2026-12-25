@@ -4,7 +4,7 @@
 > 本文是**入口**：第 1–5 节看这一份就够开工；需要完整响应示例查 `docs/API文档.md`，需要数据表与口径细节查 `docs/B交接_评论与接口.md`，v3 逐项变更与自检见 `docs/B联动清单_1224.md` 的“v3 追加”章节。
 > 协作红线：先 `git pull origin main`；你在 `b/xxx` 分支上开发；**不要改 `src/`、`scripts/`、`data/` 与 A 的文档**；不要 push 到 main，由 A 合并。
 >
-> **2026-12-25 更新**：接口口径跟进 `docs/API文档.md` v3.6 / `docs/接口契约.md` v3.6（2026-12-25，见 §2 的「v3.6 四条口径」）；自动化测试现状 **331 passed**（约 43s；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核共新增 129 条）。下方 2026-12-24 的时点记录保留原样。
+> **2026-12-25 更新**：接口口径跟进 `docs/API文档.md` v3.7 / `docs/接口契约.md` v3.7（2026-12-25，见 §2 的「v3.6 四条口径」与「v3.7 图片字段」）；自动化测试现状 **341 passed**（约 48s；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核共新增 129 条 → 331，v3.7 图片字段再新增 10 条 → 341）。下方 2026-12-24 的时点记录保留原样。
 
 ---
 
@@ -18,11 +18,11 @@
 | 评论分析（VADER + TF-IDF 正/负词 + 长度分桶 + K=10 主题聚类 + VADER 一致率校验） | `scripts/analyze_reviews_baseline.py`、`scripts/review_quality_report.py` | 已跑，`review_summary` 100 行（`date='all'`）；VADER 严格一致率 0.7401 / 宽松 0.7521 |
 | 全部业务模块（市场指标 + 媒体评分/发行商集中度 / AI 披露与 DLC 结构 / 可解释相似推荐 / 可解释偏好推荐 / LightGBM 全特征 + 发售前双模型） | `src/analysis/`、`src/recommend/`、`src/model/` | 可用；分析接口服务端有缓存（warm <1ms） |
 | **19 条** FastAPI 路由（新增 `/api/analytics/ai`、`/api/analytics/reviews/samples`） | `src/api/main.py`（`version=0.3.0`） | 已冻结，`uvicorn src.api.main:app --port 8000` 可起；未匹配路由 404 / 方法不允许 405 / 未捕获异常 500 也走统一返回包 `{code,message,data}` |
-| 自动化测试 **331 条** | `tests/` | `python -m pytest tests -q` → **331 passed**（约 43 秒；2026-12-25 重跑；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核共新增 129 条；含真实 uvicorn e2e，1 条无关第三方 StarletteDeprecationWarning） |
+| 自动化测试 **341 条** | `tests/` | `python -m pytest tests -q` → **341 passed**（约 48 秒；2026-12-25 重跑；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核共新增 129 条 → 331，v3.7 图片字段再新增 10 条 → 341；含真实 uvicorn e2e，1 条无关第三方 StarletteDeprecationWarning） |
 | 模型与指标 | `data/processed/model_positive_rate.joblib`、`model_pre_release.joblib`、`model_metrics.json`、`model_calibration.json` | 全特征 76 维：CV AUC 0.8137 / 留出 AUC 0.8247；发售前 90 维：CV AUC 0.8048 / 时间外 AUC 0.7882；概率校准（Brier/ECE/可靠性分箱）见 `model_calibration.json` 与 `docs/模型评估.md` §7 |
 | 市场/推荐评估产物 | `data/processed/market_v3.json`、`recommend_eval_v3.json`、`market_extra.json`、`recommend_eval.json` | 数据包内 `processed` 共 13 个运行产物（仓库 `data/processed/` 现有 19 JSON + 2 joblib，其中 6 个 `exp_*.json` 与 `api_bench.json`、`model_error_analysis.json` 不打包）；`market_v3.json` 为 `/api/analytics/ai` 的静态同源数据 |
 | 数据 | **已在 Git 仓库内**（v1.2，2026-12-24 起）：`data/steam.db` + `data/processed/` | 直接 `git pull` 即得，**不需要再解压数据包**；`data/raw/` 原始抓取数据仍在仓库外（可用采集脚本重生成）；历史包 `B数据包_steam数据与模型_v3.zip` 仅作离线备份 |
-| 文档包 | `docs/API文档.md`（v3.6，2026-12-25）、`docs/模型评估.md`（含 §7 概率校准、§11–§15 实验、错误分析与回归/三档对照）、`docs/推荐评估.md`、`docs/评论数据质量.md`、`docs/实时性对比.md`、`docs/需求底稿.md`(v1.3)、`docs/接口契约.md`（v3.6，2026-12-25）、`docs/B交接_评论与接口.md`、`docs/B联动清单_1224.md` | 已完成（接口实现以 `src/api/main.py` 为准） |
+| 文档包 | `docs/API文档.md`（v3.7，2026-12-25）、`docs/模型评估.md`（含 §7 概率校准、§11–§15 实验、错误分析与回归/三档对照）、`docs/推荐评估.md`、`docs/评论数据质量.md`、`docs/实时性对比.md`、`docs/需求底稿.md`(v1.3)、`docs/接口契约.md`（v3.7，2026-12-25）、`docs/B交接_评论与接口.md`、`docs/B联动清单_1224.md` | 已完成（接口实现以 `src/api/main.py` 为准） |
 | 新增脚本（A 侧，B 不需要跑，供查阅） | `scripts/analyze_market_v3.py`、`scripts/bench_market.py`、`scripts/eval_model_calibration.py`、`scripts/eval_recommend_quality.py` | 已跑通，产物见 `data/processed/` |
 
 **一句话**：后端和数据都已就绪并冻结，你可以直接照本文和 `docs/API文档.md` 开工，不需要等 A；v3 新增能力全部是可选增强（见 §1 的 P2），不影响原有验收。
@@ -82,6 +82,8 @@
 >
 > **v3.6（2026-12-25）四条口径**：① `/api/analytics/tags` 的 `top` 上限 100→500（静默收敛 1–500、默认 20 不变；全库 462 个标签，`top=500` 可一次取全，`top=100` 仍返回 100 条）；② `/api/predict/{appid}` 顶层与 `pre_release` 各新增 `decision_threshold: 0.5`（在 `threshold` 之后；`predicted_class`/`label` 按 `probability >= decision_threshold` 判定，`threshold: 0.8` 仍为正类定义、不是判档阈值）；③ 422 的 `message` 全中文：`参数错误：` + 中文原因，多条用 `；` 连接（如 `参数错误：游戏编号必须是整数`；整数参数传小数 → `必须是整数（不能带小数）`；非对象请求体 → `请求体必须是对象（JSON 对象）`），不再出现英文 Pydantic 描述；④ `achievements` 为成就数原值整数（不是 0/1 标记，如 730=1、240=147）、`required_age` 0=未设年龄限制（4,359/5,000）。完整示例见 `docs/API文档.md` v3.6。
 >
+> **v3.7（2026-12-25）图片字段**：5 条路由的条目末尾新增 `header_image`（string\|null，Steam 封面 URL）：`/api/games`（`items[i]`）、`/api/games/{appid}`（`data`）、`/api/analytics/top-games`（`data[i]`）、`/api/recommend/similar/{appid}`（`items[i]`）、`/api/recommend/preference`（`items[i]`）；`/api/games/{appid}` 末尾另新增 `screenshots`（string[]，0–3 张，可能为 `[]`，在 `header_image` 之后）。图片是 Steam CDN 直链（`data/game_media.json`，不落库、不代理），前端直接 `<img :src="it.header_image" loading="lazy">`；**缺封面 4 款**（91700 / 203290 / 210770 / 461430 → `null`，截图仍返回）需前端占位；`game_media.json` 缺失时统一 `null`/`[]`、接口不报错。旧字段与顺序均未变。完整示例见 `docs/API文档.md` v3.7（§1.5、§4.1、§4.2）。
+>
 > **v3.1/v3.2 可选增强（不强制，现有页面不改也能跑）**：① `/api/games` 新增 `publisher`（模糊）、`uses_ai`、`has_dlc`、`min_metacritic` 四个筛选，可用于“AI 披露游戏列表”“高媒评分游戏”“DLC 游戏”等筛选；② `/api/recommend/similar/{appid}?diversify=true` 返回 MMR 多样性重排后的推荐（响应多 `diversify: true, lambda: 0.7`，items 的 `score` 不再降序）；③ `/docs`（Swagger UI）已补齐中文 tags/summary/description，可直接演示接口。
 
 ### 2.1 关键响应样例（真实返回，截取）
@@ -106,7 +108,8 @@
 
 // 12) GET /api/analytics/top-games?top=2&by=reviews
 {"data":[{"appid":730,"name":"Counter-Strike 2","positive_rate":0.8669,"price":0.0,"release_year":2012,
-          "ccu":1013936,"reviews_total":8815087,"owners_mid":150000000}, ...]}
+          "ccu":1013936,"reviews_total":8815087,"owners_mid":150000000,
+          "header_image":"https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/730/header.jpg?t=1749053861"}, ...]}
 
 // 1) GET /api/health（v3 新增 version / model_exists / pre_release_model_exists / reviews）
 {"data":{"status":"up","version":"0.3.0","db_exists":true,"model_exists":true,"pre_release_model_exists":true,"reviews":50000}}
@@ -120,20 +123,24 @@
  "about_the_game":"For over two decades, Counter-Strike has offered an elite competitive experience...",
  "website":"http://counter-strike.net/","dlc_count":1,"uses_ai":0,"ai_disclosure":"",
  "categories_list":["Multi-player","Cross-Platform Multiplayer","Steam Trading Cards", ...],
- "tags":["Action","FPS",...],"reviews_total":8815087}}
+ "tags":["Action","FPS",...],"reviews_total":8815087,
+ "header_image":"https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/730/header.jpg?t=1749053861",
+ "screenshots":["https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/730/ss_796601d9d67faf53486eeb26d0724347cea67ddc.1920x1080.jpg?t=1749053861", ... 共 3 张]}}
 
 // 4) GET /api/recommend/similar/730?top=2（每项新增 shared_tags、reason）
 {"data":{"appid":730,"name":"Counter-Strike 2","items":[
   {"appid":240,"name":"Counter-Strike: Source","score":0.777,"common_tags":["Action","Competitive","Difficult"],
    "shared_tags":["Action","Competitive","Difficult","FPS","First-Person"],
    "reason":"共同标签：Action、Competitive、Difficult、FPS、First-Person",
-   "positive_rate":0.9626,"price":1.99,"release_year":2004,"genres":"Action"}, ...]}}
+   "positive_rate":0.9626,"price":1.99,"release_year":2004,"genres":"Action",
+   "header_image":"https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/240/header.jpg?t=1745368575"}, ...]}}
 
 // 5) POST /api/recommend/preference  body: {"tags":["Action"],"price_max":20,"top":2}（每项新增 score_breakdown）
 {"data":{"total_candidates":2701,"items":[
   {"appid":550,"name":"Left 4 Dead 2","score":0.977,
    "score_breakdown":{"tag_match":0.5,"positive_rate":0.2926,"owners":0.1843},"matched_tags":["Action"],
-   "reason":"匹配标签：Action；好评率 98%；约 7500 万玩家拥有","positive_rate":0.9754,"price":1.99,"release_year":2009,"genres":"Action","owners_mid":75000000}, ...]}}
+   "reason":"匹配标签：Action；好评率 98%；约 7500 万玩家拥有","positive_rate":0.9754,"price":1.99,"release_year":2009,"genres":"Action","owners_mid":75000000,
+   "header_image":"https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/550/header.jpg?t=1745368562"}, ...]}}
 // 注：owners_mid 是玩家拥有量不是销量；文案为“约 N 万玩家拥有 / 约 N 玩家拥有 / 拥有量未知”
 
 // 13) GET /api/analytics/reviews?appid=105600（新增 positive_keywords / topics / vader_agreement）
@@ -301,7 +308,7 @@ D:/anaconda3/python.exe scripts/validate.py --strict
 # 环境与产物自检（依赖 / 库行数 / 13 个运行产物 / 模型 76·90 维 / 19 条路由；期望全 PASS）
 D:/anaconda3/python.exe scripts/verify_env.py
 
-# 自动化测试（应 331 passed≈43s；2026-12-25 重跑；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核共新增 129 条）
+# 自动化测试（应 341 passed≈48s；2026-12-25 重跑；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核共新增 129 条 → 331，v3.7 图片字段再新增 10 条 → 341）
 D:/anaconda3/python.exe -m pytest tests -q
 ```
 
@@ -312,7 +319,7 @@ D:/anaconda3/python.exe -m pytest tests -q
 | 文档 | 用途 |
 |---|---|
 | `docs/B任务书_需求与接口.md`（本文） | 入口：需求清单 + 接口速查 + 规范 |
-| `docs/API文档.md` | 19 条路由完整请求/响应/错误码/字段来源（v3.6，2026-12-25，以 `src/api/main.py` 为准） |
+| `docs/API文档.md` | 19 条路由完整请求/响应/错误码/字段来源（v3.7，2026-12-25，以 `src/api/main.py` 为准） |
 | `docs/B交接_评论与接口.md` | 数据表、`review_summary` 写入约定、前端对接细节、交接清单 |
 | `docs/B联动清单_1224.md` | 12-24 v2 升级 + **v3 追加**联动清单（A/B 两侧变更与核对项） |
 | `docs/需求底稿.md` | 需求 v1.3（FR1–FR11、页面映射、验收、变更记录） |

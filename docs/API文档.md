@@ -1,9 +1,17 @@
-# API 文档（v3.6）
+# API 文档（v3.7）
 
 > 适用代码：`src/api/main.py`（FastAPI，19 条路由，服务 version `0.3.0`）｜ 更新日期：2026-12-25
 > 数据：`data/steam.db`（games 5,000 / game_tags 95,130 / reviews 50,000 / review_summary 100）
+> 图片：`data/game_media.json`（v3.7 新增，约 2.9 MB；Steam CDN 封面/截图 URL 索引，**不落库、不进 `steam.db`**，见 §1.5）
 > 配套：`docs/接口契约.md`、`docs/需求底稿.md`、`README.md`
 > 文中所有响应示例均为 **TestClient 实测真实响应**（仅对超长数组做截断，截断处标 `...`）。
+>
+> **v3.7 版本说明（2026-12-25）**：
+> - ① **图片上线（只新增、不改旧字段、不改旧字段顺序）**：5 条路由的条目末尾新增 `header_image`（Steam 封面 URL，string\|null）——`GET /api/games`（`items[i]`）、`GET /api/games/{appid}`（`data` 末尾，另加 `screenshots`）、`GET /api/analytics/top-games`（`data[i]`）、`GET /api/recommend/similar/{appid}`（`items[i]`）、`POST /api/recommend/preference`（`items[i]`）；仅 `GET /api/games/{appid}` 额外返回 `screenshots`（string 数组，0–3 张，可能为 `[]`）；
+> - ② **新数据文件** `data/game_media.json`（由 `scripts/build_game_media.py` 从 `data/raw/steam_dataset/games.csv` 的 `Header image` / `Screenshots` 列生成，按 appid 索引）；`data/steam.db` 未改动（不新增表/列）；
+> - ③ 覆盖：games 5000 款全部有键，`header_image` 非空 4996 款，**缺 4 款**（appid `91700` / `203290` / `210770` / `461430`，返回 `null`，字段仍在、不省略）；`screenshots` 5000 款全有（每款 2–3 张，最多 3 张，共 14,998 个 URL）；缺封面但截图仍返回；
+> - ④ **降级**：`game_media.json` 不存在或损坏时，`header_image` 一律 `null`、`screenshots` 为 `[]`，接口不报错（200）；`/api/games` 列表缓存 key 已加入该文件签名（mtime/size），media 更新自动失效；
+> - ⑤ 图片**不落库、不做代理下载**，直接引用 Steam CDN URL；前端直接 `<img src="header_image" loading="lazy">`，4 款 `null` 需前端占位；服务 `info.version` 仍为 `0.3.0`（未变），OpenAPI 里上述 5 条路由的 `description` 各补了一句 v3.7 图片字段说明；测试 331 → **341 passed**（v3.7 新增 10 条）。
 >
 > **v3.6 版本说明（2026-12-25）**：
 > - ① `GET /api/analytics/tags` 的 `top` 上限由 100 放开到 500，静默收敛区间变为 **1–500**（全库 462 个标签，`top=500` 返回全部 462 条；`top=100` 仍返回 100 条，默认 20 不变）；
@@ -102,6 +110,7 @@
 - `owners_mid` 为**拥有量区间中值（SteamSpy 估算拥有者数）**，不是销量；`owners_min/owners_max` 为估算区间上下界。
 - `genres` 为逗号分隔字符串；`categories` 原始字符串保留兼容，详情接口新增 `categories_list` 数组（解析后的分类列表）。
 - 游戏数据为 **2026-12-20 快照**，前端/报告需注明日期。
+- 图片（v3.7）：`header_image` / `screenshots` 是 Steam CDN 直链（上游 `games.csv` 的 `Header image` / `Screenshots` 列原样），**不落库、不进 `steam.db`**，也不做代理下载/转存；缺失时 `header_image=null`、`screenshots=[]`。详见 §1.5。
 
 ### 1.4 性能与缓存
 
@@ -110,13 +119,14 @@
 | 对象 | 缓存方式 | 说明 / 实测 |
 |---|---|---|
 | 市场分析接口（`/api/analytics/*` 除 reviews 系列） | `src/analysis/market.py` 模块级结果缓存，key 含 db 路径 + `mtime_ns` + 文件大小；命中时深拷贝返回 | 热命中 < 1ms；`top_tags` 冷启动约 87ms（优化前约 410ms，改为内存聚合） |
-| `GET /api/games`（列表） | 列表结果按 db 文件签名 + 全部查询参数进程内缓存（`_GAMES_LIST_CACHE`，最多 128 项，超限整表清空后重填；空页也缓存）；命中时深拷贝返回 | warm p50 2.42 ms（cold 21.95 ms；v3.5 前无缓存时 18.36 ms） |
+| `GET /api/games`（列表） | 列表结果按 db 文件签名 + 全部查询参数 + **`game_media.json` 文件签名（`mtime_ns` + size，v3.7）**进程内缓存（`_GAMES_LIST_CACHE`，最多 128 项，超限整表清空后重填；空页也缓存）；命中时深拷贝返回 | warm p50 2.42 ms（cold 21.95 ms；v3.5 前无缓存时 18.36 ms）；media 文件更新后旧缓存自动失效（不会返回过期 `header_image`） |
 | `GET /api/predict/{appid}` | 模型 bundle 与开发商历史口碑上下文缓存；推理结果再按 db + 两个模型文件签名 + appid 缓存（`_PREDICT_CACHE`，最多 256 项；404 不缓存），命中时深拷贝返回 | warm p50 3.37 ms（cold 1287 ms 为首次加载两个 joblib 模型并推理；同日波动 3.4–4.3 ms） |
 | `POST /api/recommend/preference` | 全库快照（games 行 + 标签倒排）按 db 文件签名缓存 + 内存过滤 + 两阶段打分 | warm p50 13.42–28.19 ms（同日不同时刻波动，本次 15.06 ms；优化前 85.65 ms），cold 177–441 ms 建快照 |
 | `GET /api/analytics/reviews/games` | 最多 100 条聚合结果按 db 文件签名缓存、按 `limit` 切片 | warm p50 1.39–2.90 ms（本次 1.57 ms；优化前 32.81 ms），cold 约 33–82 ms 首次聚合 |
 | `GET /api/analytics/reviews` | 单款评论口碑结果按 db 文件签名 + appid 进程内缓存（`_REVIEWS_DETAIL_CACHE`，最多 128 项；404 不缓存），命中深拷贝返回；`review_topics.json`、`vader_validation.json` 另按 `(路径, mtime_ns, size)` 做 `lru_cache` | warm p50 2.00 ms（cold 7.57 ms；加缓存前另一次运行 7.17 ms） |
 | `GET /api/analytics/reviews/samples` | 代表性样本结果按 db 文件签名 + appid + 收敛后 n 进程内缓存（`_REVIEWS_SAMPLES_CACHE`，最多 256 项；404 不缓存），命中深拷贝返回 | warm p50 1.43 ms（cold 4.48 ms；加缓存前另一次运行 6.53 ms） |
 | 相似推荐 | 标签 TF-IDF 矩阵模块级缓存 | warm p50 约 3–4 ms（首次构建 cold 约 0.3–0.7 s） |
+| `data/game_media.json`（v3.7） | 按 `(路径, mtime_ns, size)` 做 `lru_cache`（与 `review_topics.json` / `vader_validation.json` 同一套 `_load_json_cached`）；文件缺失/损坏时返回 `{}`（降级：`header_image` 全 `null`、`screenshots` 全 `[]`，不报错） | 约 2.9 MB、5000 个键，进程内只解析一次；文件更新（mtime/size 变）自动重新加载；`/api/games` 列表缓存 key 另含其签名 |
 
 **其他调用约定**（v3.5 复核补充）：
 - 同名 query 参数重复时（如 `?page=2&page=1`）取**最后一个值**（Starlette 默认行为），调用方不应重复传参；
@@ -124,6 +134,36 @@
 - `POST /api/recommend/preference` 请求体中未声明的多余字段被忽略（Pydantic 默认 `extra=ignore`），请求体未设大小上限（部署时建议在网关层限制）；
 - `HEAD` 未为 GET 路由注册，返回 405 统一错误包；尾斜杠（如 `/api/health/`）由框架返回 307 重定向；
 - 422 校验失败 `message` 为 `参数错误：` + 中文字段标签 + 中文原因，其中 `<原因>` 为中文描述（如 `参数错误：游戏编号必须是整数`、`参数错误：返回条数 top 必须是整数`），多条错误用中文分号 `；` 连接；v3.6 起不再出现英文 Pydantic 描述。
+
+### 1.5 图片字段与 `data/game_media.json`（v3.7）
+
+`header_image` / `screenshots` **不来自 `steam.db`**（不新增表/列），而来自新数据文件 `data/game_media.json`（约 2.9 MB，按 appid 索引，由 `scripts/build_game_media.py` 生成）。结构示例（实测）：
+
+```json
+{
+  "730": {
+    "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/730/header.jpg?t=1749053861",
+    "screenshots": [
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/730/ss_796601d9d67faf53486eeb26d0724347cea67ddc.1920x1080.jpg?t=1749053861",
+      "... 共 3 张，最多 3 张"
+    ]
+  },
+  "91700": {"header_image": null, "screenshots": ["... 共 3 张（缺封面但截图仍返回）"]}
+}
+```
+
+| 项 | 说明 |
+|---|---|
+| 文件 | `data/game_media.json`（约 2.9 MB，随仓库入库；**不进 `steam.db`**，`data/steam.db` 未改动） |
+| 结构 | `{"<appid>": {"header_image": "<url>" \| null, "screenshots": ["<url>", ...]}}`，键为字符串形式的 appid，与 `games` 表 5000 个 appid 一一对应（每款只有这两个键） |
+| 数据源 | `data/raw/steam_dataset/games.csv` 的 `Header image` / `Screenshots` 两列，Steam CDN URL **原样**（不重写、不下载、不转存、不做代理） |
+| 覆盖 | `header_image` 非空 **4996 / 5000**；缺封面 **4 款**：appid `91700`、`203290`、`210770`、`461430`（返回 `null`，字段仍在、不省略）；`screenshots` **5000 款全有**（每款 2–3 张，最多 3 张，共 **14,998** 个 URL）；缺封面的 4 款截图仍正常返回 |
+| 封面文件名两种 | `header.jpg`（4833 款）与 `header_alt_assets_<N>.jpg`（163 款，多位于 `.../apps/<appid>/<hash>/` 目录下）；截图 URL 也有 `ss_<hash>.1920x1080.jpg` 与 `<序号>.1920x1080.jpg` 两种形态 |
+| 同系列复用（上游原样） | **62 款**游戏的资源 URL 指向同系列其它 appid 目录（header 与 screenshots 同一套，如 appid `100` 的 header 为 `.../apps/80/header.jpg`、appid `659` 指向 `.../apps/620/`）；这是上游快照原样，未做修正，前端按返回 URL 直接展示即可 |
+| 接口字段 | 5 条路由的条目末尾新增 `header_image`（string\|null）；`GET /api/games/{appid}` 末尾另有 `screenshots`（string[]，0–3 张，可能为 `[]`）；旧字段与旧字段顺序均不变 |
+| 降级 | 文件不存在 / 解析失败 / 不是对象 → 视为 `{}`：`header_image` 一律 `null`、`screenshots` 为 `[]`，接口仍返回 200、不报错 |
+| 重建命令 | `D:/anaconda3/python.exe scripts/build_game_media.py`（可选 `--max-shots`（默认 3）、`--raw`、`--db`、`--out`）；只收录 `--db` 指定 `steam.db` 的 `games` 表中实际存在的 appid |
+| 前端约定 | 直接 `<img src="header_image" loading="lazy">`，不做服务端代理；4 款 `null` 需前端占位图，图片加载失败也需兜底 |
 
 ## 2. 路由总览
 
@@ -150,6 +190,8 @@
 | 19 | GET | `/api/analytics/publishers` | 发行商集中度（CR5/CR10/CR20、HHI） | — |
 
 页面映射：总览页 → 6/7/8/11；详情页 → 3/4/16；偏好页 → 5（筛选选项可用 7、10）；口碑与预测页 → 13/14/16/17；市场洞察/报告页 → 15/18/19（AI 洞察 → 15；媒体评分与发行商 → 18/19）。
+
+**v3.7 图片字段**（路由数量不变，仍 19 条）：路由 **2 / 3 / 4 / 5 / 12** 的条目末尾新增 `header_image`（Steam 封面 URL，缺失为 `null`），路由 **3**（`GET /api/games/{appid}`）末尾另新增 `screenshots`（string[]，0–3 张）；均为**只新增**，旧字段与顺序不变。图片直接引用 Steam CDN URL，不落库、不走服务端代理，来源见 §1.5。
 
 ---
 
@@ -219,10 +261,12 @@
     "items": [
       {"appid": 730, "name": "Counter-Strike 2", "developer": "Valve", "publisher": "Valve",
        "positive_rate": 0.8669, "price": 0.0, "release_year": 2012, "ccu": 1013936,
-       "owners_mid": 150000000, "genres": "Action,Free To Play", "reviews_total": 8815087},
+       "owners_mid": 150000000, "genres": "Action,Free To Play", "reviews_total": 8815087,
+       "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/730/header.jpg?t=1749053861"},
       {"appid": 570, "name": "Dota 2", "developer": "Valve", "publisher": "Valve",
        "positive_rate": 0.8033, "price": 0.0, "release_year": 2013, "ccu": 1088741,
-       "owners_mid": 350000000, "genres": "Action,Strategy,Free To Play", "reviews_total": 2844911}
+       "owners_mid": 350000000, "genres": "Action,Strategy,Free To Play", "reviews_total": 2844911,
+       "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/570/header.jpg?t=1796325005"}
     ]
   }
 }
@@ -236,7 +280,8 @@
   "data": {"total": 3, "page": 1, "page_size": 1, "items": [
     {"appid": 1145360, "name": "Hades", "developer": "Supergiant Games", "publisher": "Supergiant Games",
      "positive_rate": 0.9824, "price": 7.49, "release_year": 2020, "ccu": 2253,
-     "owners_mid": 7500000, "genres": "Action,Indie,RPG", "reviews_total": 279741}
+     "owners_mid": 7500000, "genres": "Action,Indie,RPG", "reviews_total": 279741,
+     "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1145360/header.jpg?t=1758127023"}
   ]}
 }
 ```
@@ -255,10 +300,12 @@
   "data": {"total": 33, "page": 1, "page_size": 2, "items": [
     {"appid": 730, "name": "Counter-Strike 2", "developer": "Valve", "publisher": "Valve",
      "positive_rate": 0.8669, "price": 0.0, "release_year": 2012, "ccu": 1013936,
-     "owners_mid": 150000000, "genres": "Action,Free To Play", "reviews_total": 8815087},
+     "owners_mid": 150000000, "genres": "Action,Free To Play", "reviews_total": 8815087,
+       "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/730/header.jpg?t=1749053861"},
     {"appid": 570, "name": "Dota 2", "developer": "Valve", "publisher": "Valve",
      "positive_rate": 0.8033, "price": 0.0, "release_year": 2013, "ccu": 1088741,
-     "owners_mid": 350000000, "genres": "Action,Strategy,Free To Play", "reviews_total": 2844911}
+     "owners_mid": 350000000, "genres": "Action,Strategy,Free To Play", "reviews_total": 2844911,
+       "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/570/header.jpg?t=1796325005"}
   ]}
 }
 ```
@@ -271,10 +318,12 @@
   "data": {"total": 35, "page": 1, "page_size": 2, "items": [
     {"appid": 730, "name": "Counter-Strike 2", "developer": "Valve", "publisher": "Valve",
      "positive_rate": 0.8669, "price": 0.0, "release_year": 2012, "ccu": 1013936,
-     "owners_mid": 150000000, "genres": "Action,Free To Play", "reviews_total": 8815087},
+     "owners_mid": 150000000, "genres": "Action,Free To Play", "reviews_total": 8815087,
+       "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/730/header.jpg?t=1749053861"},
     {"appid": 570, "name": "Dota 2", "developer": "Valve", "publisher": "Valve",
      "positive_rate": 0.8033, "price": 0.0, "release_year": 2013, "ccu": 1088741,
-     "owners_mid": 350000000, "genres": "Action,Strategy,Free To Play", "reviews_total": 2844911}
+     "owners_mid": 350000000, "genres": "Action,Strategy,Free To Play", "reviews_total": 2844911,
+       "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/570/header.jpg?t=1796325005"}
   ]}
 }
 ```
@@ -287,10 +336,12 @@
   "data": {"total": 109, "page": 1, "page_size": 2, "items": [
     {"appid": 667970, "name": "VTOL VR", "developer": "Boundless Dynamics, LLC", "publisher": "Boundless Dynamics, LLC",
      "positive_rate": 0.9809, "price": 19.49, "release_year": 2017, "ccu": 222,
-     "owners_mid": 750000, "genres": "Action,Indie,Simulation", "reviews_total": 19368},
+     "owners_mid": 750000, "genres": "Action,Indie,Simulation", "reviews_total": 19368,
+     "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/667970/header.jpg?t=1732654698"},
     {"appid": 1040200, "name": "Crime Scene Cleaner", "developer": "President Studio", "publisher": "President Studio,PlayWay S.A.",
      "positive_rate": 0.9795, "price": 19.99, "release_year": 2024, "ccu": 596,
-     "owners_mid": 750000, "genres": "Action,Simulation", "reviews_total": 22018}
+     "owners_mid": 750000, "genres": "Action,Simulation", "reviews_total": 22018,
+     "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1040200/header.jpg?t=1765055591"}
   ]}
 }
 ```
@@ -303,10 +354,12 @@
   "data": {"total": 376, "page": 1, "page_size": 2, "items": [
     {"appid": 620, "name": "Portal 2", "developer": "Valve", "publisher": "Valve",
      "positive_rate": 0.9869, "price": 1.99, "release_year": 2011, "ccu": 1959,
-     "owners_mid": 7500000, "genres": "Action,Adventure", "reviews_total": 433510},
+     "owners_mid": 7500000, "genres": "Action,Adventure", "reviews_total": 433510,
+     "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/620/header.jpg?t=1745363004"},
     {"appid": 659, "name": "Portal 2", "developer": "Valve", "publisher": "Valve",
      "positive_rate": 0.9868, "price": 1.99, "release_year": 2011, "ccu": 0,
-     "owners_mid": 10000, "genres": "Action,Adventure", "reviews_total": 155440}
+     "owners_mid": 10000, "genres": "Action,Adventure", "reviews_total": 155440,
+     "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/620/header.jpg?t=1745363004"}
   ]}
 }
 ```
@@ -321,10 +374,12 @@
   "data": {"total": 5000, "page": 1, "page_size": 2, "items": [
     {"appid": 320, "name": "Half-Life 2: Deathmatch", "developer": "Valve", "publisher": "Valve",
      "positive_rate": 0.9067, "price": 0.0, "release_year": 2004, "ccu": 152,
-     "owners_mid": 15000000, "genres": "Action", "reviews_total": 14296},
+     "owners_mid": 15000000, "genres": "Action", "reviews_total": 14296,
+     "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/320/header.jpg?t=1749481506"},
     {"appid": 340, "name": "Half-Life 2: Lost Coast", "developer": "Valve", "publisher": "Valve",
      "positive_rate": 0.8925, "price": 0.0, "release_year": 2005, "ccu": 0,
-     "owners_mid": 35000000, "genres": "Action", "reviews_total": 13686}
+     "owners_mid": 35000000, "genres": "Action", "reviews_total": 13686,
+     "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/340/header.jpg?t=1745368547"}
   ]}
 }
 ```
@@ -343,6 +398,7 @@
 | `owners_mid` | int\|null | 拥有量区间中值（SteamSpy 估算拥有者数） |
 | `genres` | str | 逗号分隔品类 |
 | `reviews_total` | int | `positive + negative` |
+| `header_image` | str\|null | **v3.7 新增**：Steam 封面 URL（CDN 直链，来自 `data/game_media.json`，见 §1.5）；缺失时为 `null`（当前 4 款：`91700` / `203290` / `210770` / `461430`）；位于 `reviews_total` 之后，字段恒在、不省略 |
 
 错误：`page/page_size` 非整数 → 422（统一返回包）；参数校验失败实测（v3.6 中文化；`games` 查询参数校验为业务侧手动校验，不带 `参数错误：` 前缀）：
 
@@ -362,7 +418,7 @@
 |---|---|---|---|---|
 | `appid` | path | int | 是 | 非整数 → 422 |
 
-返回 `games` 表整行（全部 31 列：v2.0 起含 8 个新增列，v3.0 起新增 `about_the_game`、`website`、`dlc_count`、`uses_ai`、`ai_disclosure` 5 列）+ `tags`（按 `tag_count` 降序、`tag` 升序，当前 `tag_count` 全为 1 即字母序）+ `categories_list`（**v3.0 新增**：把原始 `categories` 字符串解析成数组，原 `categories` 字符串保留兼容）+ `reviews_total`。
+返回 `games` 表整行（全部 31 列：v2.0 起含 8 个新增列，v3.0 起新增 `about_the_game`、`website`、`dlc_count`、`uses_ai`、`ai_disclosure` 5 列）+ `tags`（按 `tag_count` 降序、`tag` 升序，当前 `tag_count` 全为 1 即字母序）+ `categories_list`（**v3.0 新增**：把原始 `categories` 字符串解析成数组，原 `categories` 字符串保留兼容）+ `reviews_total` + `header_image`（**v3.7 新增**：Steam 封面 URL 或 `null`）+ `screenshots`（**v3.7 新增**：截图 URL 数组，0–3 张，可能为 `[]`）；后两者位于 `reviews_total` 之后，来自 `data/game_media.json`（见 §1.5），**不来自 `steam.db`**。
 
 请求：`GET /api/games/730`
 
@@ -389,14 +445,40 @@
                         "Custom Volume Controls", "Playable without Timed Input", "Stereo Sound", "Surround Sound",
                         "Valve Anti-Cheat enabled", "Stats", "Remote Play on Phone", "Remote Play on Tablet",
                         "Remote Play on TV", "Steam Timeline"],
-    "reviews_total": 8815087
+    "reviews_total": 8815087,
+    "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/730/header.jpg?t=1749053861",
+    "screenshots": [
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/730/ss_796601d9d67faf53486eeb26d0724347cea67ddc.1920x1080.jpg?t=1749053861",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/730/ss_d830cfd0550fbb64d80e803e93c929c3abb02056.1920x1080.jpg?t=1749053861",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/730/ss_13bb35638c0267759276f511ee97064773b37a51.1920x1080.jpg?t=1749053861"
+    ]
   }
 }
 ```
 
 > 注：`about_the_game` 实际长 878 字符，示例截断到 160 字符（`...` 为截断标记）；`categories_list` 与 `categories` 按逗号拆分后完全一致。
 
-披露使用 AI 的示例 `GET /api/games/578080`（PUBG: BATTLEGROUNDS，仅列 v3 相关字段）：
+缺封面示例 `GET /api/games/91700`（该款上游无 `Header image`：`header_image` 为 `null`，字段仍在；`screenshots` 仍有 3 张，仅列 v3.7 相关字段与 `reviews_total`）：
+
+```json
+{
+  "code": 0, "message": "ok",
+  "data": {
+    "appid": 91700, "name": "E.Y.E: Divine Cybermancy",
+    "reviews_total": 6320,
+    "header_image": null,
+    "screenshots": [
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/91700/ss_31347280519f49c45e0ed6a418d7ee16a27b8f77.1920x1080.jpg?t=1773335506",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/91700/ss_439df7a752468dba9f2b97772abb78069cf4a4a9.1920x1080.jpg?t=1773335506",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/91700/ss_a816120f9b87bd5f128cc0c06947be143234229a.1920x1080.jpg?t=1773335506"
+    ]
+  }
+}
+```
+
+> 注：缺封面的 4 款为 `91700`、`203290`、`210770`、`461430`（`header_image=null`），其 `screenshots` 仍正常返回；前端需为 `null` 准备占位图。上例 `name` / `reviews_total` 为该款实测值。
+
+披露使用 AI 的示例 `GET /api/games/578080`（PUBG: BATTLEGROUNDS，仅列 v3 / v3.7 相关字段）：
 
 ```json
 {
@@ -406,7 +488,8 @@
     "about_the_game": "LAND     Drop into an ever-growing and changing selection of maps ...",
     "website": "https://www.pubg.com", "dlc_count": 0, "uses_ai": 1,
     "ai_disclosure": "Our team uses AI tools to help develop some in-game content.",
-    "categories_list": ["Multi-player", "PvP", "Online PvP"]
+    "categories_list": ["Multi-player", "PvP", "Online PvP"],
+    "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/578080/841ea38bc58cabb70aef65365cf50bc2d79329d9/header.jpg?t=1796284799"
   }
 }
 ```
@@ -433,6 +516,8 @@
 | `ai_disclosure` | str | **v3.0 新增**：AI 使用披露原文（未披露为空串 `""`）；当前非空 109 款，与 `uses_ai=1` 一一对应 |
 | `tags` | list[str] | 游戏标签（最多 20 个） |
 | `reviews_total` | int | `positive + negative` |
+| `header_image` | str\|null | **v3.7 新增**：Steam 封面 URL（CDN 直链，来自 `data/game_media.json`，见 §1.5）；缺失为 `null`（当前 4 款：`91700` / `203290` / `210770` / `461430`）；位于 `reviews_total` 之后，字段恒在、不省略 |
+| `screenshots` | list[str] | **v3.7 新增**：Steam 商店截图 URL 数组，0–3 张（每款最多 3 张；当前 5000 款均有 2–3 张、共 14,998 个 URL），无则 `[]`；位于 `header_image` 之后；缺封面不影响截图返回 |
 
 错误：`appid` 不存在 → 404 `{"code": 404, "message": "游戏 999999999 不存在", "data": null}`；`appid` 非整数 → 422。
 
@@ -465,12 +550,14 @@
        "common_tags": ["Action", "Competitive", "Difficult"],
        "shared_tags": ["Action", "Competitive", "Difficult", "FPS", "First-Person"],
        "reason": "共同标签：Action、Competitive、Difficult、FPS、First-Person",
-       "positive_rate": 0.9626, "price": 1.99, "release_year": 2004, "genres": "Action"},
+       "positive_rate": 0.9626, "price": 1.99, "release_year": 2004, "genres": "Action",
+       "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/240/header.jpg?t=1745368575"},
       {"appid": 359550, "name": "Tom Clancy's Rainbow Six® Siege X", "score": 0.7329,
        "common_tags": ["Action", "Co-op", "Competitive"],
        "shared_tags": ["Action", "Co-op", "Competitive", "Difficult", "FPS"],
        "reason": "共同标签：Action、Co-op、Competitive、Difficult、FPS",
-       "positive_rate": 0.8386, "price": 0.0, "release_year": 2015, "genres": "Action,Free To Play"}
+       "positive_rate": 0.8386, "price": 0.0, "release_year": 2015, "genres": "Action,Free To Play",
+       "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/359550/04ce6157b86ce2f2b5436437c21fdf5b4c348270/header_alt_assets_17.jpg?t=1766176190"}
     ]
   }
 }
@@ -488,6 +575,7 @@
 | `items[].shared_tags` | list[str] | **v2.0 新增**：全部共同标签按标签名升序取最多 5 个（与 `common_tags` 排序规则不同） |
 | `items[].reason` | str | **v2.0 变更**：有共同标签时为 `共同标签：A、B、C`（取 `shared_tags`，顿号分隔）；无共同标签时为 `标签相似度较低` |
 | `items[].positive_rate` / `price` / `release_year` / `genres` | float\|null / float / int\|null / str | 候选游戏摘要 |
+| `items[].header_image` | str\|null | **v3.7 新增**：候选游戏 Steam 封面 URL（CDN 直链，来自 `data/game_media.json`，见 §1.5）；缺失为 `null`；位于条目末尾，旧字段与顺序不变。上例 359550 为 `header_alt_assets_17.jpg` 形态（163 款之一） |
 
 错误：不存在 → 404 `游戏 999999999 不存在`；`top=abc`、`diversify=abc` → 422（v3.6 文案中文化，如 `参数错误：返回条数 top 必须是整数`、`参数错误：多样性重排开关 diversify 必须是 true 或 false`）；模块 import 失败 → 500 `推荐模块未就绪：…`。
 
@@ -529,14 +617,16 @@
        "matched_tags": ["Indie"],
        "reason": "匹配标签：Indie；好评率 98%；约 3500 万玩家拥有",
        "positive_rate": 0.9844, "price": 8.99, "release_year": 2016,
-       "genres": "Indie,RPG,Simulation", "owners_mid": 35000000},
+       "genres": "Indie,RPG,Simulation", "owners_mid": 35000000,
+       "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/413150/header.jpg?t=1754692865"},
       {"appid": 431960, "name": "Wallpaper Engine", "score": 0.7207,
        "score_breakdown": {"tag_match": 0.25, "positive_rate": 0.2941, "owners": 0.1766},
        "matched_tags": ["Indie"],
        "reason": "匹配标签：Indie；好评率 98%；约 3500 万玩家拥有",
        "positive_rate": 0.9804, "price": 3.99, "release_year": 2018,
        "genres": "Casual,Indie,Animation & Modeling,Design & Illustration,Photo Editing,Utilities",
-       "owners_mid": 35000000}
+       "owners_mid": 35000000,
+       "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/431960/header.jpg?t=1739211362"}
     ]
   }
 }
@@ -554,7 +644,8 @@
      "score_breakdown": {"tag_match": 0.0, "positive_rate": 0.2926, "owners": 0.1843},
      "matched_tags": [], "reason": "好评率 98%；约 7500 万玩家拥有",
      "positive_rate": 0.9754, "price": 1.99, "release_year": 2009, "genres": "Action",
-     "owners_mid": 75000000}
+     "owners_mid": 75000000,
+     "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/550/header.jpg?t=1745368562"}
   ]}
 }
 ```
@@ -567,6 +658,7 @@
 | `items[].matched_tags` | list[str] | 命中的标签（空数组表示无标签命中） |
 | `items[].reason` | str | 中文理由：`匹配标签：A / B；好评率 98%；约 3500 万玩家拥有`（无命中标签时省略第一段）。**v3.0 文案修正**：`owners_mid` 是拥有量不是销量——`owners_mid >= 10000` 时为 `约 X 万玩家拥有`（如 `约 3500 万玩家拥有`），`< 10000` 时为 `约 500 玩家拥有`，为 `null` 时为 `拥有量未知`；`positive_rate` 为 `null` 时为 `好评率暂无` |
 | `items[].owners_mid` | int\|null | 拥有量区间中值（SteamSpy 估算拥有者数） |
+| `items[].header_image` | str\|null | **v3.7 新增**：候选游戏 Steam 封面 URL（CDN 直链，来自 `data/game_media.json`，见 §1.5）；缺失为 `null`；位于条目末尾，旧字段与顺序不变 |
 
 > 注：当前库中 5000 款游戏的 `owners_mid` 均非空且 ≥ 10000，故实测只出现 `约 X 万玩家拥有`；`约 500 玩家拥有` 与 `拥有量未知` 为代码支持的边界文案。
 
@@ -763,9 +855,11 @@
   "code": 0, "message": "ok",
   "data": [
     {"appid": 730, "name": "Counter-Strike 2", "positive_rate": 0.8669, "price": 0.0,
-     "release_year": 2012, "ccu": 1013936, "reviews_total": 8815087, "owners_mid": 150000000},
+     "release_year": 2012, "ccu": 1013936, "reviews_total": 8815087, "owners_mid": 150000000,
+     "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/730/header.jpg?t=1749053861"},
     {"appid": 570, "name": "Dota 2", "positive_rate": 0.8033, "price": 0.0,
-     "release_year": 2013, "ccu": 1088741, "reviews_total": 2844911, "owners_mid": 350000000}
+     "release_year": 2013, "ccu": 1088741, "reviews_total": 2844911, "owners_mid": 350000000,
+     "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/570/header.jpg?t=1796325005"}
   ]
 }
 ```
@@ -777,9 +871,11 @@
   "code": 0, "message": "ok",
   "data": [
     {"appid": 2179170, "name": "A Tower Full of Cats", "positive_rate": 0.9949, "price": 3.59,
-     "release_year": 2024, "ccu": 2, "reviews_total": 1969, "owners_mid": 35000},
+     "release_year": 2024, "ccu": 2, "reviews_total": 1969, "owners_mid": 35000,
+     "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2179170/header.jpg?t=1764106676"},
     {"appid": 2795000, "name": "The WereCleaner", "positive_rate": 0.9944, "price": 0.0,
-     "release_year": 2024, "ccu": 33, "reviews_total": 10119, "owners_mid": 350000}
+     "release_year": 2024, "ccu": 33, "reviews_total": 10119, "owners_mid": 350000,
+     "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2795000/header.jpg?t=1743640867"}
   ]
 }
 ```
@@ -791,12 +887,16 @@
   "code": 0, "message": "ok",
   "data": [
     {"appid": 570, "name": "Dota 2", "positive_rate": 0.8033, "price": 0.0,
-     "release_year": 2013, "ccu": 1088741, "reviews_total": 2844911, "owners_mid": 350000000},
+     "release_year": 2013, "ccu": 1088741, "reviews_total": 2844911, "owners_mid": 350000000,
+     "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/570/header.jpg?t=1796325005"},
     {"appid": 730, "name": "Counter-Strike 2", "positive_rate": 0.8669, "price": 0.0,
-     "release_year": 2012, "ccu": 1013936, "reviews_total": 8815087, "owners_mid": 150000000}
+     "release_year": 2012, "ccu": 1013936, "reviews_total": 8815087, "owners_mid": 150000000,
+     "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/730/header.jpg?t=1749053861"}
   ]
 }
 ```
+
+`data[]` 字段：`appid`、`name`、`positive_rate`、`price`、`release_year`、`ccu`、`reviews_total`、`owners_mid`，**v3.7 起末尾新增 `header_image`**（Steam 封面 URL，缺失为 `null`，来自 `data/game_media.json`，见 §1.5）；`by` 取 `reviews` / `positive_rate` / `ccu` 时字段集合相同（三种 `by` 的示例均已带 `header_image`）。
 
 错误：`GET /api/analytics/top-games?by=bad` →（v3.6 文案中文化）
 
@@ -1250,6 +1350,11 @@ curl "http://127.0.0.1:8000/api/analytics/reviews/games?limit=100"
 curl "http://127.0.0.1:8000/api/analytics/reviews/samples?appid=105600&n=2"
 curl "http://127.0.0.1:8000/api/predict/730"
 
+# 图片字段（v3.7）：列表 / 详情 / 榜单 / 相似推荐 / 偏好推荐的条目均带 header_image，详情另有 screenshots
+curl "http://127.0.0.1:8000/api/games/730"            # data.header_image + data.screenshots（3 张）
+curl "http://127.0.0.1:8000/api/games/91700"          # 缺封面：header_image=null，screenshots 仍有 3 张
+curl "http://127.0.0.1:8000/api/games?page_size=1"    # items[0].header_image
+
 # 市场洞察（v2.0 新增）
 curl "http://127.0.0.1:8000/api/analytics/metacritic"
 curl "http://127.0.0.1:8000/api/analytics/publishers"
@@ -1285,3 +1390,4 @@ print(body["data"]["total_games"], body["data"]["avg_positive_rate"])
 | 2026-12-24 | v3.4 | `POST /api/recommend/preference` 增加参数冲突校验：`free_only=true` 且 `price_min>0` 返回 422（此前静默空结果）；偏好推荐实现优化（全库快照缓存 + 两阶段打分，warm p50 85.65 → 14.53 ms，56 组参数输出逐字节一致）；`tests/test_api.py` 新增 1 个用例、`tests/test_modules.py` 新增 3 个用例，测试 175 passed（当时值） |
 | 2026-12-24 | v3.5 | ① 修复 `GET /api/games` 的 `page` 极大时 `OFFSET` 超出 SQLite INTEGER 范围导致 500 `OverflowError` 的问题：超出总页数（或 `OFFSET` 越界）直接返回 200、`items=[]`、`total` 正确；② `min_price`/`max_price` 非有限值（`inf`）与偏好推荐 `price_min`/`price_max`/`min_positive_rate` 的 `inf`/`NaN` 统一 422；③ 偏好推荐 `tags` 非空但全为空白字符串返回 422（`tags=[]` 仍不过滤）；④ `GET /api/games` 的 `q/tag/developer/publisher` 含 NUL 字符返回 422（此前 LIKE 被 NUL 截断退化为全库）；⑤ `/api/analytics/reviews/games` 列表按 db 签名进程内缓存（warm p50 32.81 → 1.57 ms，返回不变）；⑥ `GET /api/games` 列表与 `GET /api/predict/{appid}` 新增结果缓存（按 db / 模型文件签名失效、有界、返回深拷贝，404 不缓存）：warm p50 `games` 18.36 → 2.42 ms、`predict` 17.26 → 3.37 ms（cold 不变）；⑦ `docs/API性能.md` 按最新重测重生成（18/19 条 warm p50 <5ms；8 并发 QPS 124.1、p95 16.52 ms；同文档第 5 条说明同日运行波动）；⑧ `/api/analytics/reviews` 与 `/api/analytics/reviews/samples` 新增结果缓存（按 db 签名 + appid（+n）缓存、有界、深拷贝，404 不缓存；warm p50 7.17 → 2.00 ms、6.53 → 1.43 ms）；⑨ `tests/test_api.py` v3.5 累计新增 27 个用例（边界修复 15 + reviews/games 缓存 2 + games/predict 缓存 6 + reviews 与 samples 缓存 3 + 缓存 key 归一化 1），测试 **202 passed** |
 | 2026-12-25 | v3.6 | ① `GET /api/analytics/tags` 的 `top` 上限从 100 放开到 500：静默收敛区间变为 **1–500**，全库 462 个标签、`top=500` 返回 462 条（全量，可一次取全），`top=100` 仍返回 100，`top=0`/`top=-3` 返回 1 条，默认 20 不变；OpenAPI 描述更新为「按游戏数降序返回热门标签及对应平均好评率，`top` 静默收敛到 1–500（全库 462 个标签，`top=500` 可一次取全）。」；② `GET /api/predict/{appid}` 新增字段 `decision_threshold: 0.5`（顶层与 `pre_release` 各一个，位于 `threshold` 之后）：`predicted_class` 按 `probability >= decision_threshold` 判定、`label` 随之（高口碑/一般）；`threshold` 仍为 `0.8`（正类定义：好评率 ≥ 0.8 记为正类），不是判档阈值；`pre_release` 字段集合变为 `appid`/`name`/`probability`/`threshold`/`decision_threshold`/`label`/`predicted_class`；路由描述更新为「返回全特征模型预测的好评率档位（probability/label/feature_importance/decision_threshold）及发售前模型预测 pre_release；threshold 0.8 为正类定义（好评率≥0.8），predicted_class 按 decision_threshold 0.5 判定。」；③ 422 报错文案全部中文化：`参数错误：` + 若干「中文字段标签 + 中文原因」，多条用中文分号 `；` 连接（如 `参数错误：游戏编号必须是整数`、`参数错误：返回条数 top 必须是整数`、`参数错误：返回条数 top 不能大于 100`、`参数错误：价格下限 price_min 不能大于价格上限 price_max`、`参数错误：请求体必须是合法的 JSON`；`games` 查询参数业务侧校验 `排序字段 sort 只能是 reviews / positive_rate / price / release_year / ccu`、`最低价格 min_price 不能大于最高价格 max_price` 等），HTTP 仍 422、返回包仍 `{code, message, data: null}`；④ 补 `achievements` / `required_age` 字段口径说明：均为原始数据集整数原值（`achievements` 是成就数量、不是 0/1 标记；`required_age` 0=未设年龄限制），未做二次清洗；⑤ 补两类 Pydantic 错误类型的中文映射：`int_from_float`（如 body `{"top": 1.5}`）→ `参数错误：返回条数 top 必须是整数（不能带小数）`，`model_attributes_type` / `dict_type`（请求体是数组/字符串/数字而非对象，如 `[1,2]`）→ `参数错误：请求体必须是对象（JSON 对象）`；自定义校验器 `value_error` 仅当中文整句时原样透传，若为英文/空则回退 `取值不合法`（不泄漏英文）；`predicted_class`/`label` 判档阈值 `DECISION_THRESHOLD=0.5`；测试 202 → **331 passed**（A 侧口径与边界 + 复核补测共新增 129 条） |
+| 2026-12-25 | v3.7 | ① **图片上线（只新增、不改旧字段、不改旧字段顺序）**：`GET /api/games`（`items[i]` 末尾）、`GET /api/analytics/top-games`（`data[i]` 末尾）、`GET /api/recommend/similar/{appid}`（`items[i]` 末尾）、`POST /api/recommend/preference`（`items[i]` 末尾）各新增 `header_image`（string\|null，Steam 封面 URL）；`GET /api/games/{appid}` 在 `reviews_total` 之后新增 `header_image` 与 `screenshots`（string[]，0–3 张，可能为 `[]`）；服务 `info.version` 仍为 `0.3.0`，仍 19 条路由；② 新增数据文件 `data/game_media.json`（约 2.9 MB，结构 `{"<appid>": {"header_image": "<url>"\|null, "screenshots": ["<url>", ...]}}`，按 appid 索引），由 `scripts/build_game_media.py` 从 `data/raw/steam_dataset/games.csv` 的 `Header image` / `Screenshots` 列生成（重建：`D:/anaconda3/python.exe scripts/build_game_media.py`，可选 `--max-shots`（默认 3）/ `--raw` / `--db` / `--out`）；`data/steam.db` 未改动（不新增表/列）；图片不落库、不做代理下载，前端直接 `<img src="header_image" loading="lazy">`；③ 覆盖与口径：games 5000 款全部有键，`header_image` 非空 4996 款，**缺 4 款**（appid `91700` / `203290` / `210770` / `461430` → `null`，字段仍在、不省略）；`screenshots` 5000 款全有（每款 2–3 张、最多 3 张，共 14,998 个 URL），缺封面但截图仍返回；封面文件名 `header.jpg`（4833 款）与 `header_alt_assets_<N>.jpg`（163 款）；62 款游戏的资源 URL 指向同系列其它 appid 目录（如 appid `100` 的 header 为 `.../apps/80/header.jpg`），为上游快照原样；④ 降级与缓存：`game_media.json` 不存在/损坏时 `header_image` 一律 `null`、`screenshots` 为 `[]`、接口不报错；`/api/games` 列表缓存 key 加入 `game_media.json` 文件签名（mtime/size），media 更新自动失效；OpenAPI 中上述 5 条路由的 `description` 各补一句 v3.7 图片字段说明；⑤ `tests/test_api.py` 新增「v3.7 图片字段（header_image / screenshots）」10 条用例（media json 结构 / 列表字段 / 缺封面 null / 缓存稳定性 / 详情 730 / 详情 91700 / top-games / similar / preference / media 文件缺失降级），`test_analytics_top_games_all_modes` 的键集合断言补 `header_image`；全量 `pytest tests -q` 331 → **341 passed**（本次实测 47.64s，1 条无关第三方 StarletteDeprecationWarning） |

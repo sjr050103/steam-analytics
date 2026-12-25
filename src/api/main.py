@@ -35,6 +35,8 @@ MODEL_PATH = ROOT / "data" / "processed" / "model_positive_rate.joblib"
 PRE_RELEASE_MODEL_PATH = ROOT / "data" / "processed" / "model_pre_release.joblib"
 REVIEW_TOPICS_PATH = ROOT / "data" / "processed" / "review_topics.json"
 VADER_VALIDATION_PATH = ROOT / "data" / "processed" / "vader_validation.json"
+# 封面/截图索引（appid -> {header_image, screenshots}），由 scripts/build_game_media.py 生成；不进 steam.db
+GAME_MEDIA_PATH = ROOT / "data" / "game_media.json"
 
 logger = logging.getLogger("steam.api")
 
@@ -351,6 +353,7 @@ def _games_list_cache_key(
         str(DB_PATH.resolve()), st.st_mtime_ns, st.st_size,
         q, tag, developer, publisher, uses_ai, has_dlc, min_metacritic,
         min_price, max_price, min_score, sort, order, page, page_size,
+        _game_media_signature(),
     )
 
 
@@ -362,6 +365,7 @@ def _games_list_cache_key(
         "按游戏名搜索、按标签/开发商/发行商/价格/好评率/AI 披露/DLC/媒体评分筛选，"
         "支持排序与分页。返回 `total` 为满足筛选条件的总数，`items` 为当前页数据；"
         "`page`/`page_size` 静默收敛到合法范围，其余非法参数返回 422。"
+        "每个 `items[i]` 含 `header_image`（Steam 封面 URL，缺失时为 `null`，v3.7）。"
     ),
 )
 def list_games(
@@ -491,7 +495,7 @@ def list_games(
         "total": total,
         "page": page,
         "page_size": page_size,
-        "items": rows_to_dicts(rows),
+        "items": _with_header_image(rows_to_dicts(rows)),
     }
     if cache_key is not None:
         with _GAMES_LIST_CACHE_LOCK:
@@ -505,7 +509,7 @@ def list_games(
     "/api/games/{appid}",
     tags=["游戏"],
     summary="游戏详情",
-    description="返回指定游戏的整行字段（含 v3 新增字段）、标签列表、解析后的分类数组与评论总数；不存在返回 404。",
+    description="返回指定游戏的整行字段（含 v3 新增字段）、标签列表、解析后的分类数组与评论总数，以及 v3.7 的 `header_image`（封面 URL 或 null）与 `screenshots`（截图 URL 数组，最多 3 张）；不存在返回 404。",
 )
 def game_detail(appid: int):
     if _appid_out_of_range(appid):
@@ -525,6 +529,9 @@ def game_detail(appid: int):
     data["tags"] = [t["tag"] for t in tags]
     data["categories_list"] = _parse_categories(data.get("categories"))
     data["reviews_total"] = (data.get("positive") or 0) + (data.get("negative") or 0)
+    media = _game_media().get(str(appid)) or {}
+    data["header_image"] = media.get("header_image") or None
+    data["screenshots"] = list(media.get("screenshots") or [])
     return ok(data)
 
 
@@ -537,6 +544,7 @@ def game_detail(appid: int):
         "基于标签 TF-IDF 相似度推荐与指定游戏最相近的若干款游戏，`top` 静默收敛到 1–50。"
         "`diversify=true` 时先取更大候选池再做 MMR 多样性重排（冗余度=标签 Jaccard，λ=0.7），"
         "降低推荐列表内部题材重叠；默认关闭，关闭时与历史结果完全一致。"
+        "每个 `items[i]` 含 `header_image`（v3.7）。"
     ),
 )
 def recommend_similar(appid: int, top: int = 10, diversify: bool = False):
@@ -548,14 +556,14 @@ def recommend_similar(appid: int, top: int = 10, diversify: bool = False):
     result = similar.similar_games(appid, top=top, diversify=diversify)
     if result is None:
         return fail(404, f"游戏 {appid} 不存在")
-    return ok(result)
+    return ok(_with_images_payload(result))
 
 
 @app.post(
     "/api/recommend/preference",
     tags=["推荐"],
     summary="偏好推荐",
-    description="按标签、价格区间、最低好评率、是否免费等偏好条件推荐游戏，返回带可解释分数拆解的候选列表。",
+    description="按标签、价格区间、最低好评率、是否免费等偏好条件推荐游戏，返回带可解释分数拆解的候选列表；每个 `items[i]` 含 `header_image`（v3.7）。",
 )
 def recommend_preference(req: PreferenceRequest):
     try:
@@ -570,7 +578,7 @@ def recommend_preference(req: PreferenceRequest):
         free_only=req.free_only,
         top=req.top,
     )
-    return ok(result)
+    return ok(_with_images_payload(result))
 
 
 # ---------------------------------------------------------------- 市场分析
@@ -665,7 +673,7 @@ def analytics_positive_rate():
     "/api/analytics/top-games",
     tags=["市场分析"],
     summary="游戏榜单",
-    description="按评论总数 / 好评率 / 在线人数返回 Top N 游戏，`by` 非法返回 422，`top` 静默收敛到 1–50。",
+    description="按评论总数 / 好评率 / 在线人数返回 Top N 游戏，`by` 非法返回 422，`top` 静默收敛到 1–50；每项含 `header_image`（v3.7）。",
 )
 def analytics_top_games(top: int = 10, by: str = "reviews"):
     if by not in ("reviews", "positive_rate", "ccu"):
@@ -674,7 +682,7 @@ def analytics_top_games(top: int = 10, by: str = "reviews"):
         from src.analysis import market
     except Exception as exc:  # noqa: BLE001
         return fail(500, f"分析模块未就绪：{exc}")
-    return ok(market.top_games(top=min(max(top, 1), 50), by=by))
+    return ok(_with_images_payload(market.top_games(top=min(max(top, 1), 50), by=by)))
 
 
 @app.get(
@@ -768,6 +776,44 @@ def _load_json_file(path: Path) -> Any | None:
         return _load_json_cached(str(path), st.st_mtime_ns, st.st_size)
     except Exception:  # noqa: BLE001
         return None
+
+
+def _game_media() -> dict:
+    """读取 game_media.json（appid -> {header_image, screenshots}）；文件缺失/损坏返回 {}。"""
+    payload = _load_json_file(GAME_MEDIA_PATH)
+    return payload if isinstance(payload, dict) else {}
+
+
+def _game_media_signature() -> tuple | None:
+    """game_media.json 的文件签名（供列表缓存 key 使用）；文件缺失返回 None。"""
+    try:
+        st = GAME_MEDIA_PATH.stat()
+    except OSError:
+        return None
+    return (st.st_mtime_ns, st.st_size)
+
+
+def _with_header_image(items: list[dict]) -> list[dict]:
+    """给每个带 appid 的条目附加 header_image（封面 URL 或 null）；浅拷贝条目，不改入参。"""
+    media = _game_media()
+    out: list[dict] = []
+    for it in items:
+        m = media.get(str(it.get("appid"))) or {}
+        row = dict(it)
+        row["header_image"] = m.get("header_image") or None
+        out.append(row)
+    return out
+
+
+def _with_images_payload(payload):
+    """dict 含 items 列表（或 payload 本身是列表）时浅拷贝并给条目附加 header_image；其余原样返回。"""
+    if isinstance(payload, dict) and isinstance(payload.get("items"), list):
+        merged = dict(payload)
+        merged["items"] = _with_header_image(payload["items"])
+        return merged
+    if isinstance(payload, list):
+        return _with_header_image(payload)
+    return payload
 
 
 def _load_topics_meta() -> dict[int, dict]:

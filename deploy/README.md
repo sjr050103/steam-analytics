@@ -5,12 +5,14 @@
 
 **数据入库口径**：`data/steam.db` 与 `data/processed/` 已随 Git 入库 → 镜像直接 `COPY`，**不用 volume**；数据更新 = 重建 api 镜像。
 
+**v3.7 图片数据（`data/game_media.json`）**：`Dockerfile.api` 当前**尚未** COPY 该文件（约 2.9 MB）→ 容器内 `header_image` 一律 `null`、`screenshots` 为 `[]`（接口正常降级、不报错，页面封面/截图为占位）。要在 Docker 里启用封面/截图：在 `deploy/Dockerfile.api` 的 `COPY data/processed/ ./data/processed/` 之后补一行 `COPY data/game_media.json ./data/game_media.json`，再 `docker compose -f deploy/docker-compose.yml up -d --build api`（根 `.dockerignore` 不排除该文件，无需改动）。
+
 ## 文件
 
 | 文件 | 作用 |
 |---|---|
 | `../.dockerignore` | **在仓库根**（构建上下文根）：排除 `data/raw`（约 1.2GB）、`frontend/node_modules`、`tests`、`docs` 等；不能排除 `data/`、`*.db`、`deploy/` |
-| `Dockerfile.api` | `python:3.13-slim` → 装 `requirements.txt` → 拷 `src/`、`scripts/verify_env.py`、`data/steam.db`、`data/processed/` → `uvicorn src.api.main:app --host 0.0.0.0 --port 8000`；非 root（uid 10001）；healthcheck 看 `data.status == "up"` |
+| `Dockerfile.api` | `python:3.13-slim` → 装 `requirements.txt` → 拷 `src/`、`scripts/verify_env.py`、`data/steam.db`、`data/processed/` → `uvicorn src.api.main:app --host 0.0.0.0 --port 8000`；非 root（uid 10001）；healthcheck 看 `data.status == "up"`（**v3.7：未拷 `data/game_media.json`，图片字段在容器内降级为 `null` / `[]`，见上方说明**） |
 | `Dockerfile.web` | 阶段 1 `node:22-alpine`：`npm ci && npm run build`；阶段 2 `nginx:1.27-alpine` 托管 `dist/` |
 | `nginx.conf` | `/api/` → `http://api:8000`（路径原样透传，末尾不加斜杠）；`try_files ... /index.html` 支持 history 路由 |
 | `docker-compose.yml` | `api` + `web`；`web` 等 `api` 的 `service_healthy` 再起；**没有 volumes** |
@@ -33,6 +35,7 @@ docker compose -f deploy/docker-compose.yml ps                      # api: healt
 curl http://127.0.0.1:8000/api/health                               # data.status == "up"
 docker exec steam-api python scripts/verify_env.py                  # 12 PASS / 0 warn / 0 fail
 curl -s "http://127.0.0.1:8000/api/games?page=1&page_size=2"        # code=0, total=5000
+curl -s "http://127.0.0.1:8000/api/games/730"                        # v3.7：data 末尾有 header_image / screenshots（当前镜像内为 null / []，补 COPY 后为真实 URL）
 curl -s "http://127.0.0.1:8080/api/health"                          # 经 nginx 代理同样 code=0
 curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8080/     # 200（SPA index）
 ```
@@ -75,7 +78,7 @@ PIP_INDEX_URL=https://pypi.org/simple/ NPM_REGISTRY=https://registry.npmjs.org/ 
 `data/raw/` 没被 `.dockerignore` 排除（它在仓库根，不在 `deploy/`）；确认根目录有 `.dockerignore`。
 
 **6. pydantic / starlette 版本冲突**
-Dockerfile 里没有钉版本（跟 `requirements.txt` 一致；本机 `.venv` 已验证 `pytest` 全绿（2026-12-24 为 202 passed，2026-12-25 为 331 passed））。若 CI 里 `pip install` 解析出问题，在容器里复现并把 `pip freeze` 贴给 A 看。
+Dockerfile 里没有钉版本（跟 `requirements.txt` 一致；本机 `.venv` 已验证 `pytest` 全绿（2026-12-24 为 202 passed，2026-12-25 为 331 passed，同日 v3.7 图片字段后为 341 passed））。若 CI 里 `pip install` 解析出问题，在容器里复现并把 `pip freeze` 贴给 A 看。
 
 **7. verify_env 报 `lightgbm(OSError)` 或 `libgomp.so.1: cannot open shared object file`**
 `python:3.13-slim` 没有 OpenMP 运行时。`Dockerfile.api` 已装 `libgomp1`（apt-get），若改动后退回旧镜像，重新 `up -d --build api` 即可。这是 lightgbm 的 wheel 依赖，不是 requirements 或数据的问题。

@@ -8,8 +8,8 @@
 | 文档 | 内容 | 主要读者 |
 |---|---|---|
 | [`需求底稿.md`](需求底稿.md) | 需求 v1.3：目标、范围、FR1–FR11、页面-字段-接口映射、数据字典与口径、验收标准、§10 变更记录 | 两人 + 老师 |
-| [`接口契约.md`](接口契约.md) | 模块函数签名（C3–C6 + v2/v3 新增）、API 表（19 条）、缓存约定、文件所有权、变更记录（**v3.6**，2026-12-25：tags `top` 上限 100→500、`/api/predict` 顶层与 `pre_release` 新增 `decision_threshold: 0.5`、422 文案全中文、`achievements/required_age` 字段口径；含 v3.5 games 新筛选、MMR 可选重排、偏好推荐快照缓存、reviews/games 与 games 列表/predict 结果缓存、分页/非有限值/NUL 边界修复） | A / B |
-| [`API文档.md`](API文档.md) | **19 条**路由的完整请求/响应/错误码/字段来源（真实 TestClient 返回，**v3.6**；含统一错误包 404/405/422/500、缓存与性能说明、`/docs` OpenAPI 元数据、games 新筛选、相似推荐 `diversify`、偏好推荐参数冲突 422、极大 page 空页与 NUL/inf 校验；v3.6：tags `top` 1–500、`decision_threshold: 0.5`、422 全中文） | B（前端对接） |
+| [`接口契约.md`](接口契约.md) | 模块函数签名（C3–C6 + v2/v3 新增）、API 表（19 条）、缓存约定、文件所有权、变更记录（**v3.7**，2026-12-25：新增数据文件 `data/game_media.json`（§6.1，不进 `steam.db`）+ `scripts/build_game_media.py`；5 条路由条目末尾新增 `header_image`（string\|null）、`/api/games/{appid}` 另增 `screenshots`（string[]，0–3 张），模块签名不变，media 缺失降级、缺 4 款封面 `null`；含 v3.6 tags `top` 上限 100→500、`/api/predict` 顶层与 `pre_release` 新增 `decision_threshold: 0.5`、422 文案全中文、`achievements/required_age` 字段口径；含 v3.5 games 新筛选、MMR 可选重排、偏好推荐快照缓存、reviews/games 与 games 列表/predict 结果缓存、分页/非有限值/NUL 边界修复） | A / B |
+| [`API文档.md`](API文档.md) | **19 条**路由的完整请求/响应/错误码/字段来源（真实 TestClient 返回，**v3.7**；含统一错误包 404/405/422/500、缓存与性能说明、`/docs` OpenAPI 元数据、games 新筛选、相似推荐 `diversify`、偏好推荐参数冲突 422、极大 page 空页与 NUL/inf 校验；v3.6：tags `top` 1–500、`decision_threshold: 0.5`、422 全中文；**v3.7**：§1.5 `data/game_media.json` 口径、5 条路由新增 `header_image`（详情另增 `screenshots` 0–3 张）、缺 4 款封面 `null`、media 缺失降级、列表缓存含 media 签名） | B（前端对接） |
 | [`API性能.md`](API性能.md) | 接口级性能实测：真实 uvicorn 单 worker 下 19 条路由 cold/warm p50/p95、8 并发 320 请求 QPS/成功率、瓶颈分析（`scripts/bench_api.py` → `api_bench.json`；含偏好推荐、reviews/games、games 列表与 predict 结果缓存优化前后对比与同日运行波动说明） | 报告 / PPT / B |
 | [`模型评估.md`](模型评估.md) | 双模型评估：全特征（CV AUC 0.8137 / 留出 0.8247）+ 发售前（CV 0.8048 / 时间外 0.7882 / 滚动 2022–2025 / 三模型对比）+ §7 概率校准（Brier/ECE/可靠性分箱）与开发商历史分组、防泄漏、局限、§11–§12 改进实验（平滑/别名/文本特征均未达门槛，暂不集成）、§13 错误分析（FP/FN Top10 + 分组错误率）、§14 阈值与误判成本实验（F1 最优 0.40/0.35，但保持 0.5）、§15 回归与三档分类对照（未替代二分类）、§16 多 seed 稳健性复验（维持二分类） | 报告 / PPT |
 | [`推荐评估.md`](推荐评估.md) | 推荐离线评估：hit@10 / genre_jaccard / rare_genre_hit + v3 分桶（标签数/评论数/年代）、冷启动、多样性、热门偏差、偏好推荐一致性评估、§9 MMR 多样性重排实验（λ=0.7 达标，可选集成）、局限与结论 | 报告 / PPT |
@@ -26,7 +26,7 @@
 
 ## 2. 仓库约定（摘要）
 
-- **数据已入库**（v1.2）：`data/steam.db`（约 45MB）与 `data/processed/` 随 Git 分发，`git pull` 即可对齐，不再需要传数据包；`data/raw/` 原始抓取数据（约 1.2GB）仍不入库，可用 `collect_*.py` 重新生成。
+- **数据已入库**（v1.2）：`data/steam.db`（约 45MB）与 `data/processed/` 随 Git 分发，`git pull` 即可对齐，不再需要传数据包；`data/raw/` 原始抓取数据（约 1.2GB）仍不入库，可用 `collect_*.py` 重新生成。v3.7 起另有 `data/game_media.json`（约 2.9 MB，封面/截图 CDN URL 索引，随仓库入库、不进 `steam.db`，可用 `scripts/build_game_media.py` 重建）。
 - **文档范围**：交付/协作文档进仓库；内部过程稿（任务需求草稿、派工单、个人总结计划）放仓库外的 `内部文档/`。
 - **B5 PPT**：产物放 `docs/PPT/`（B 提交 PR，A 复核后合入）；审阅用输入稿（每页文案 / 速查 / 大纲）也已放在 `docs/PPT/`。
 - **提交信息**：`feat:` / `fix:` / `test:` / `docs:` / `chore:` 前缀。
