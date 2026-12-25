@@ -1,8 +1,8 @@
 # Steam 游戏市场分析与智能推荐系统 — 项目总计划
 
-> 版本：v1.8 ｜ 日期：2026-12-25 ｜ 成员：A（数据/算法/接口）、B（页面/部署/测试）
+> 版本：v1.9 ｜ 日期：2026-12-25 ｜ 成员：A（数据/算法/接口）、B（页面/部署/测试）
 > 用途：内部工作底稿，用于对齐流程、分工与时间；不是最终报告。最终先交代码和 PPT，报告周日后再补。
-> v1.8 说明（2026-12-25）：v3.7 图片字段上线——5 条路由新增 `header_image`、详情另加 `screenshots`（`data/game_media.json`，不进 `steam.db`）；pytest 现状 331 → **341 passed**（约 48s，v3.7 新增 10 条）；API 文档 / 接口契约升至 **v3.7**；`deploy/Dockerfile.api` 补 COPY `data/game_media.json`。v1.7 说明（2026-12-25）：口径同步——测试数现状由 202 passed 更新为 **331 passed**（约 43s；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核共新增 129 条；1 条无关第三方 StarletteDeprecationWarning）；接口契约 / API 文档引用升至 **v3.6**（2026-12-25：`/api/analytics/tags` 的 `top` 上限 500、`/api/predict/{appid}` 新增 `decision_threshold: 0.5`、422 `message` 全中文、`achievements`/`required_age` 口径）；补充 Docker 验证现状：B 本机实跑通过（api healthy / web Up / `http://127.0.0.1:8080/api/health` code=0），**A 机无 Docker 守护进程、容器未在 A 机复测**。v1.6 说明（2026-12-24）：B 的 Docker 与样式两个 PR 合入 main——`deploy/` 落地（api 镜像 python:3.13-slim + libgomp1 + 内置 data，web 镜像 node:22-alpine 构建 → nginx:1.27-alpine 反代 `/api`，compose 无 volume，根 `.dockerignore`），B 本机实跑通过（api healthy、`/api/health` up、verify_env 12 PASS）；`frontend/src` 字号整体放大一档 + 口碑页长度分布图例避让右 y 轴名。v1.5 说明（2026-12-24）：B 的看板前端合入 main——`frontend/`（Vue3 + ECharts，18 文件）+ `tests/e2e/specs/`（Playwright 35 条）；`deploy/` 仍待 B 的 Docker 提交。v1.4 说明（2026-12-24）：**数据入库**——`data/steam.db` 与 `data/processed/` 纳入 Git，`git pull` 即得，不再传数据包；测试 202 passed、19 条路由、19 JSON + 2 模型。v1.3 说明：按实际交付状态核对了关键事实；下方排期与分工等历史规划内容保留原样。
+> v1.9 说明（2026-12-25）：B 修复批次1 合入——`b/fix-batch1`（`a17b126`，父 `7d10940`）16 文件（+1050/−61，全在 B 边界：`frontend/src/` 8 文件 + `tests/e2e/` 8 文件，未碰 A 的 `src/ data/ scripts/ tests/*.py docs/`），修复验收清单 BUG-01~21；A 侧只读复验（独立 worktree）：`npm run build` ✓（8.35s）、Playwright e2e 35 → **62 passed**（约 1.6 分钟 = 35 条原有 + 27 条新增验收用例 `tests/e2e/specs/07-acceptance.spec.js`，21 BUG 全覆盖）、pytest 仍 **341 passed**（43.63s，1 条原有 StarletteDeprecationWarning）；A 已 ff 合并进本地 main、**未 push**（领先 origin/main 1 个提交）；附带 v3.7 插图接入（列表封面、详情轮播：封面 + 最多 3 截图、5 秒自动滚动、箭头/圆点、4 款缺封面占位与加载失败兜底、总览 Top10/榜单小封面）、顶栏页面缩放条 70–150%（localStorage 记住）、`<keep-alive>` 后退保留筛选/结果、详情页口碑预测卡（调 `/api/predict`）；7 条不阻塞问题排入下一批 B（游戏库「已应用筛选」提示、偏好推荐拆分条三段等长、评论页「评论量趋势」占位块、0.8 口径显示名、发行年份趋势样本口径注脚、预测卡「查看评论口碑 →」显示条件、CSS zoom 仅 Chromium 系），详见 `docs/验收记录_B修复批次1_2026-12-25.md` 与 `docs/口径_发行年份_样本与全市场_2026-12-25.md`。v1.8 说明（2026-12-25）：v3.7 图片字段上线——5 条路由新增 `header_image`、详情另加 `screenshots`（`data/game_media.json`，不进 `steam.db`）；pytest 现状 331 → **341 passed**（约 48s，v3.7 新增 10 条）；API 文档 / 接口契约升至 **v3.7**；`deploy/Dockerfile.api` 补 COPY `data/game_media.json`。v1.7 说明（2026-12-25）：口径同步——测试数现状由 202 passed 更新为 **331 passed**（约 43s；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核共新增 129 条；1 条无关第三方 StarletteDeprecationWarning）；接口契约 / API 文档引用升至 **v3.6**（2026-12-25：`/api/analytics/tags` 的 `top` 上限 500、`/api/predict/{appid}` 新增 `decision_threshold: 0.5`、422 `message` 全中文、`achievements`/`required_age` 口径）；补充 Docker 验证现状：B 本机实跑通过（api healthy / web Up / `http://127.0.0.1:8080/api/health` code=0），**A 机无 Docker 守护进程、容器未在 A 机复测**。v1.6 说明（2026-12-24）：B 的 Docker 与样式两个 PR 合入 main——`deploy/` 落地（api 镜像 python:3.13-slim + libgomp1 + 内置 data，web 镜像 node:22-alpine 构建 → nginx:1.27-alpine 反代 `/api`，compose 无 volume，根 `.dockerignore`），B 本机实跑通过（api healthy、`/api/health` up、verify_env 12 PASS）；`frontend/src` 字号整体放大一档 + 口碑页长度分布图例避让右 y 轴名。v1.5 说明（2026-12-24）：B 的看板前端合入 main——`frontend/`（Vue3 + ECharts，18 文件）+ `tests/e2e/specs/`（Playwright 35 条）；`deploy/` 仍待 B 的 Docker 提交。v1.4 说明（2026-12-24）：**数据入库**——`data/steam.db` 与 `data/processed/` 纳入 Git，`git pull` 即得，不再传数据包；测试 202 passed、19 条路由、19 JSON + 2 模型。v1.3 说明：按实际交付状态核对了关键事实；下方排期与分工等历史规划内容保留原样。
 
 ## 1. 项目基本信息
 
@@ -67,7 +67,7 @@
 - **A**：`scripts/`、`src/api/`、`src/analysis/`（市场指标）、`src/recommend/`、`src/model/`
 - **B**：`frontend/`（规划名 `src/web/` 未使用，2026-12-24 已合入）、`src/analysis/reviews.py`（规划名）、`tests/`、`deploy/`、`docs/`、PPT
 - **公共文件**：`requirements.txt`、`README.md` 由 B 统一改，A 提需求。
-- **v1.3 现状**：`src/analysis/` 当前仅 `market.py`，评论分析实际落在 `scripts/analyze_reviews_baseline.py`、`review_topics.py`、`merge_review_topics.py`、`review_quality_report.py`；`frontend/` 与 `tests/e2e/specs/`（Playwright 35 条）已于 2026-12-24 合入 main，`deploy/` 已落地 Docker（v1.6）；`tests/` 现有 `test_api.py`、`test_modules.py`、`test_data_quality.py`、`test_validate.py`、`test_recommend_diversity.py`、`test_verify_env.py`、`e2e/test_e2e.py`。
+- **v1.3 现状**：`src/analysis/` 当前仅 `market.py`，评论分析实际落在 `scripts/analyze_reviews_baseline.py`、`review_topics.py`、`merge_review_topics.py`、`review_quality_report.py`；`frontend/` 与 `tests/e2e/specs/`（Playwright 62 条 = 35 条原有 + 27 条新增验收用例 `07-acceptance.spec.js`，2026-12-25 B 修复批次1 合入 `a17b126`）已于 2026-12-24 合入 main，`deploy/` 已落地 Docker（v1.6）；`tests/` 现有 `test_api.py`、`test_modules.py`、`test_data_quality.py`、`test_validate.py`、`test_recommend_diversity.py`、`test_verify_env.py`、`e2e/test_e2e.py`。
 
 ## 4. 推进时间安排
 
@@ -136,7 +136,7 @@
 - 模型有 5 折 AUC/F1；评论页能显示情感分布和差评关键词。
 - 周日 18:00 前提交代码和 PPT。
 
-**实际达成核对（2026-12-25 更新）**（`pytest tests -q` → **341 passed**（约 48s；2026-12-25 重跑；v1.3 当时为 202，A 侧 v3.6 四条口径 + 代码复核 + v3.7 图片字段共新增 139 条）；`scripts/validate.py` → 30 项 PASS、warnings=0）：
+**实际达成核对（2026-12-25 更新）**（`pytest tests -q` → **341 passed**（约 48s；2026-12-25 重跑；v1.3 当时为 202，A 侧 v3.6 四条口径 + 代码复核 + v3.7 图片字段共新增 139 条）；`npx playwright test` → **62 passed**（35 条原有 + 27 条新增验收用例，约 1.6 分钟；2026-12-25 B 修复批次1 合入 `a17b126` 后复验）；`scripts/validate.py` → 30 项 PASS、warnings=0）：
 - 数据：`games` 5,000 行 / 31 列、`game_tags` 95,130 行、`reviews` 50,000 行（100 款 × 500 条）、`review_summary` 100 行。
 - 接口：19 条路由，版本 0.3.0，统一返回包 + 404/405/422/500 错误包。
 - 模型：全特征 76 维（5 折 CV AUC 0.8137 / 严格 holdout AUC 0.8247 / Brier 0.1437 / ECE 0.0373）；发售前 90 维（5 折 CV AUC 0.8048 / 时间外 ≤2022→≥2023 AUC 0.7882 / Brier 0.1623）。
@@ -164,6 +164,7 @@
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
+| v1.9 | 2026-12-25 | **B 修复批次1 合入**：`b/fix-batch1`（`a17b126`，父 `7d10940`）仅 B 边界 16 文件（+1050/−61：`frontend/src/` 8 文件 + `tests/e2e/` 8 文件，未碰 A 的 `src/ data/ scripts/ tests/*.py docs/`），修复 BUG-01~21（21 条），附带 v3.7 插图接入（列表封面 / 详情轮播 / 缺封面占位 / 总览小封面）、页面缩放条 70–150%、`<keep-alive>` 后退保留筛选、详情页口碑预测卡；A 侧只读复验：`npm run build` ✓（8.35s）、Playwright e2e 35 → **62 passed**（约 1.6 分钟 = 35 原有 + 27 新增验收用例 `07-acceptance.spec.js`）、pytest 仍 **341 passed**（43.63s）；ff 合并进本地 main、**未 push**（领先 origin/main 1 个提交）；§3 文件所有权现状与 §6 达成核对同步 e2e 62；新增 `docs/验收记录_B修复批次1_2026-12-25.md`、`docs/口径_发行年份_样本与全市场_2026-12-25.md` |
 | v1.8 | 2026-12-25 | v3.7 图片字段：pytest 现状 331 → **341 passed**（约 48s，新增 10 条）；接口契约 / API 文档引用 v3.6 → **v3.7**（5 条路由 `header_image`、详情 `screenshots`、新增 `data/game_media.json`）；`deploy/Dockerfile.api` 补 COPY `data/game_media.json` |
 | v1.7 | 2026-12-25 | 口径同步：pytest 现状 202 → **331 passed**（约 43s；A 侧 v3.6 四条口径 + 代码复核共新增 129 条）；接口契约 / API 文档引用 v3.5 → v3.6（2026-12-25）；§6 达成核对更新为 331 passed；补充 Docker 仅 B 机实跑、A 机未复测的验证现状 |
 | v1.0 | 2026-12-23 | 初版：确定流程、分工、排期、交接边界 |

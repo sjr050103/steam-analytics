@@ -1,9 +1,9 @@
 # Steam 项目 — 代码协作与合并规范
 
-> 版本：v1.6 ｜ 日期：2026-12-25 ｜ 适用：A（数据/算法/接口）、B（页面/部署/测试）
+> 版本：v1.7 ｜ 日期：2026-12-25 ｜ 适用：A（数据/算法/接口）、B（页面/部署/测试）
 > 配套文档：`Steam项目_总计划.md`、`docs/README.md`
 > 原则：**统一仓库、各自分支、每晚 PR 合并、文件所有权分开；不互相传 zip 覆盖。**
-> v1.6 说明（2026-12-25）：v3.7 图片字段上线——5 条路由条目末尾新增 `header_image`、详情另加 `screenshots`（`data/game_media.json` 约 2.9 MB，不进 `steam.db`）；pytest 现状 331 → **341 passed**（约 48s，v3.7 新增 10 条）；`deploy/Dockerfile.api` 补 COPY `data/game_media.json`；API 文档 / 接口契约升至 **v3.7**。v1.5 说明（2026-12-25）：口径同步——后端 pytest 现状由 202 passed 更新为 **331 passed**（约 43s；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核共新增 129 条；1 条无关第三方 StarletteDeprecationWarning）；接口文档 / 接口契约升至 **v3.6**（2026-12-25：`/api/analytics/tags` 的 `top` 上限 500、`/api/predict/{appid}` 新增 `decision_threshold: 0.5`、422 `message` 全中文、`achievements`/`required_age` 口径）；目录骨架 `src/web/` 改为仓库根 `frontend/`（已合入）、`deploy/` 已落地（B 机实跑验证，A 机无 Docker 守护进程未复测）。v1.4 说明（2026-12-24）：B 的 Docker 与样式两个 PR 合入 main——`deploy/`（Dockerfile.api / Dockerfile.web / nginx.conf / docker-compose.yml / README.md / .env.example）+ 根 `.dockerignore`（构建上下文 = 仓库根，只排 `data/raw`，不排 `data/`、`*.db`、`deploy/`）；`frontend/src` 字号整体放大一档、口碑页长度分布图例避让 y 轴名（无接口/逻辑变更）。v1.3 说明（2026-12-24）：B 的 Vue3 看板以 `frontend/` 合入 main（`src/web/` 为规划名，未使用），UI 自动化 Playwright 35 条在 `tests/e2e/specs/`；`deploy/` 仍待 B 的 Docker 提交。v1.2 说明（2026-12-24）：**数据入库**——`data/steam.db` 与 `data/processed/` 纳入 Git，双方 `git pull` 对齐，不再每次传数据包；`data/raw/` 原始数据仍不入库。v1.1 说明：按 v3 仓库现状核对目录骨架、脚本/测试清单、测试命令与数据包引用。
+> v1.7 说明（2026-12-25）：B 修复批次1 合入——`b/fix-batch1`（`a17b126`，父 `7d10940`）全在 B 边界（16 文件，+1050/−61：`frontend/src/` 8 文件 + `tests/e2e/` 8 文件，未碰 A 的 `src/ data/ scripts/ tests/*.py docs/`），修复验收清单 BUG-01~21；经 A 侧只读复验（独立 worktree：`npm run build` ✓ 8.35s；Playwright e2e 35 → **62 passed**（约 1.6 分钟 = 35 条原有 + 27 条新增验收用例 `tests/e2e/specs/07-acceptance.spec.js`，21 BUG 全覆盖）；pytest 仍 **341 passed**（43.63s，1 条原有 StarletteDeprecationWarning））后 ff 合并进本地 main，**A 未 push**（本地 main 领先 origin/main 1 个提交）；附带 v3.7 插图接入（游戏库列表封面、详情页轮播：封面 + 最多 3 截图、5 秒自动滚动、箭头/圆点、4 款缺封面占位与加载失败兜底、总览 Top10/榜单小封面）、顶栏页面缩放条 70–150%（`document.documentElement.style.zoom`，localStorage 记住）、`<keep-alive>` 后退保留筛选/结果、详情页口碑预测卡（调 `/api/predict`）；验收发现 7 条不阻塞问题排入下一批 B（详见 `docs/验收记录_B修复批次1_2026-12-25.md`）。v1.6 说明（2026-12-25）：v3.7 图片字段上线——5 条路由条目末尾新增 `header_image`、详情另加 `screenshots`（`data/game_media.json` 约 2.9 MB，不进 `steam.db`）；pytest 现状 331 → **341 passed**（约 48s，v3.7 新增 10 条）；`deploy/Dockerfile.api` 补 COPY `data/game_media.json`；API 文档 / 接口契约升至 **v3.7**。v1.5 说明（2026-12-25）：口径同步——后端 pytest 现状由 202 passed 更新为 **331 passed**（约 43s；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核共新增 129 条；1 条无关第三方 StarletteDeprecationWarning）；接口文档 / 接口契约升至 **v3.6**（2026-12-25：`/api/analytics/tags` 的 `top` 上限 500、`/api/predict/{appid}` 新增 `decision_threshold: 0.5`、422 `message` 全中文、`achievements`/`required_age` 口径）；目录骨架 `src/web/` 改为仓库根 `frontend/`（已合入）、`deploy/` 已落地（B 机实跑验证，A 机无 Docker 守护进程未复测）。v1.4 说明（2026-12-24）：B 的 Docker 与样式两个 PR 合入 main——`deploy/`（Dockerfile.api / Dockerfile.web / nginx.conf / docker-compose.yml / README.md / .env.example）+ 根 `.dockerignore`（构建上下文 = 仓库根，只排 `data/raw`，不排 `data/`、`*.db`、`deploy/`）；`frontend/src` 字号整体放大一档、口碑页长度分布图例避让 y 轴名（无接口/逻辑变更）。v1.3 说明（2026-12-24）：B 的 Vue3 看板以 `frontend/` 合入 main（`src/web/` 为规划名，未使用），UI 自动化 Playwright 35 条在 `tests/e2e/specs/`；`deploy/` 仍待 B 的 Docker 提交。v1.2 说明（2026-12-24）：**数据入库**——`data/steam.db` 与 `data/processed/` 纳入 Git，双方 `git pull` 对齐，不再每次传数据包；`data/raw/` 原始数据仍不入库。v1.1 说明：按 v3 仓库现状核对目录骨架、脚本/测试清单、测试命令与数据包引用。
 
 ## 1. 第一次准备
 
@@ -101,7 +101,7 @@ docs/internal/
 | `src/analysis/`（市场指标） | A | 市场分析 SQL/函数（当前仅 `market.py`） |
 | 评论分析脚本 | B 口径、A 落地 | v3 实际位于 `scripts/analyze_reviews_baseline.py`、`review_topics.py`、`merge_review_topics.py`、`review_quality_report.py`（`src/analysis/reviews.py` 为规划名，当前不存在） |
 | `frontend/` | B | 4 页看板（Vue3 + ECharts）、API 封装（`src/api/index.js`）；规划名 `src/web/` 未使用，2026-12-24 已合入 main |
-| `tests/` | B | 接口测试、UI 自动化、数据质量测试（现状：2026-12-25 重跑 pytest 全量 **341 passed**（约 48s；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核 + v3.7 图片字段共新增 139 条）；Playwright UI 自动化 35 条在 `tests/e2e/specs/`，独立 npm 运行、不计入 pytest 数） |
+| `tests/` | B | 接口测试、UI 自动化、数据质量测试（现状：2026-12-25 重跑 pytest 全量 **341 passed**（约 48s；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核 + v3.7 图片字段共新增 139 条）；Playwright UI 自动化 62 条（35 条原有 + 27 条新增验收用例 `07-acceptance.spec.js`；2026-12-25 B 修复批次1 合入 `a17b126`）在 `tests/e2e/specs/`，独立 npm 运行、不计入 pytest 数） |
 | `deploy/` | B | docker-compose、README 部署部分（2026-12-24 已合入：Dockerfile.api / Dockerfile.web / nginx.conf / docker-compose.yml / README.md / .env.example；B 机实跑 api healthy / web Up / `/api/health` code=0，A 机无 Docker 守护进程未复测） |
 | `docs/` | B 主，A 补技术章节 | 各自新建文件，不互相改 |
 | `src/api/main.py` | A | 公共入口（请求体模型与校验也写在 `main.py`，当前无单独 `schemas.py`），B 需要改先提需求 |
@@ -204,7 +204,7 @@ D:/anaconda3/python.exe scripts/verify_env.py
 D:/anaconda3/python.exe scripts/validate.py
 # 看板（Vue3，B 负责；已合入 frontend/，先起 API；/api 代理 127.0.0.1:8000）
 cd frontend && npm ci && npm run dev
-# UI 自动化（Playwright 35 条，自动拉起后端与前端；无 Chrome 自动回退 Edge）
+# UI 自动化（Playwright 62 条 = 35 条原有 + 27 条新增验收用例 07-acceptance.spec.js，约 1.6 分钟；自动拉起后端与前端；无 Chrome 自动回退 Edge）
 cd tests/e2e && npm ci && npx playwright test
 ```
 
@@ -306,6 +306,7 @@ git revert <commit-id>
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
+| v1.7 | 2026-12-25 | **B 修复批次1 合入**：`b/fix-batch1`（`a17b126`，父 `7d10940`）仅 B 边界 16 文件（+1050/−61：`frontend/src/` 8 文件 + `tests/e2e/` 8 文件，未碰 A 的 `src/ data/ scripts/ tests/*.py docs/`），修复 BUG-01~21（21 条），附带 v3.7 插图接入（列表封面 / 详情轮播 / 缺封面占位 / 总览小封面）、页面缩放条 70–150%、`<keep-alive>` 后退保留筛选、详情页口碑预测卡；A 侧只读复验：`npm run build` ✓（8.35s）、Playwright e2e 35 → **62 passed**（约 1.6 分钟 = 35 原有 + 27 新增验收用例 `07-acceptance.spec.js`）、pytest 仍 **341 passed**（43.63s）；ff 合并进本地 main，**未 push**（领先 origin/main 1 个提交）；§2.2 / §4.4 的 e2e 条数同步 62；新增 `docs/验收记录_B修复批次1_2026-12-25.md`、`docs/口径_发行年份_样本与全市场_2026-12-25.md` |
 | v1.6 | 2026-12-25 | v3.7 图片字段：pytest 现状 331 → **341 passed**（约 48s，新增 10 条）；API 文档 / 接口契约 v3.6 → **v3.7**（5 条路由 `header_image`、详情 `screenshots`、新增 `data/game_media.json`）；`deploy/Dockerfile.api` 补 COPY `data/game_media.json`（A 机无 Docker 未重建复测） |
 | v1.5 | 2026-12-25 | 口径同步：pytest 现状 202 → **331 passed**（约 43s；A 侧 v3.6 四条口径 + 代码复核共新增 129 条，含 1 条无关第三方 StarletteDeprecationWarning）；目录骨架 `src/web/` 改为仓库根 `frontend/`（已合入）、`deploy/` 现状说明；§4.4 smoke test 测试数同步；接口文档/接口契约引用升至 v3.6（2026-12-25） |
 | v1.0 | 2026-12-23 | 初版：分支、PR、冲突处理、文件所有权、数据不入库 |

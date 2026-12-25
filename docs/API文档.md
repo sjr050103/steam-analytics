@@ -6,6 +6,8 @@
 > 配套：`docs/接口契约.md`、`docs/需求底稿.md`、`README.md`
 > 文中所有响应示例均为 **TestClient 实测真实响应**（仅对超长数组做截断，截断处标 `...`）。
 >
+> **口径注（2026-12-25）**：`threshold`（`0.8`）的正类定义为 `positive_rate ≥ 0.8`，对齐 Steam「特别好评」档（好评率 ≥ 80%），**不代表稀有**——5,000 款样本中达标 **3,614 款 / 72.3%**（正类基准率）；接口 `label` 字段仍为「高口碑 / 一般」不变、模型不重训；页面下一批把「高口碑」显示名改为「特别好评档（好评率 ≥ 0.8）」并标注基准率 72.3%。
+>
 > **v3.7 版本说明（2026-12-25）**：
 > - ① **图片上线（只新增、不改旧字段、不改旧字段顺序）**：5 条路由的条目末尾新增 `header_image`（Steam 封面 URL，string\|null）——`GET /api/games`（`items[i]`）、`GET /api/games/{appid}`（`data` 末尾，另加 `screenshots`）、`GET /api/analytics/top-games`（`data[i]`）、`GET /api/recommend/similar/{appid}`（`items[i]`）、`POST /api/recommend/preference`（`items[i]`）；仅 `GET /api/games/{appid}` 额外返回 `screenshots`（string 数组，0–3 张，可能为 `[]`）；
 > - ② **新数据文件** `data/game_media.json`（由 `scripts/build_game_media.py` 从 `data/raw/steam_dataset/games.csv` 的 `Header image` / `Screenshots` 列生成，按 appid 索引）；`data/steam.db` 未改动（不新增表/列）；
