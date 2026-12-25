@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import re
 import sqlite3
 import sys
 from pathlib import Path
@@ -1664,3 +1665,280 @@ def test_validation_422_missing_body_and_missing_query():
     missing_query = client.get("/api/analytics/reviews")
     _assert_error(missing_query, 422, 422)
     assert missing_query.json()["message"] == "参数错误：游戏编号缺少必填项"
+
+
+# ---------------------------------------------------------------- A 侧复核补充（review-a 2026-12-25）：O-05 / O-06
+@pytest.mark.parametrize(
+    "top,expected_len",
+    [
+        (-1, 1),
+        (0, 1),
+        (1, 1),
+        (500, 462),
+        (501, 462),
+        (10**9, 462),
+    ],
+)
+def test_analytics_tags_top_clamp_boundaries(top, expected_len):
+    """tags `top` 静默收敛到 1–500：≤1 取 1 条；≥500（含 501、10**9）取全库 462 条且不 422。"""
+    full = _get_ok("/api/analytics/tags?top=500")
+    data = _get_ok(f"/api/analytics/tags?top={top}")
+    assert len(data) == expected_len, top
+    if expected_len == 1:
+        assert data == full[:1], top
+    else:
+        assert data == full, top
+
+
+def test_analytics_tags_top_501_no_longer_422_and_equals_500():
+    r500 = client.get("/api/analytics/tags?top=500")
+    r501 = client.get("/api/analytics/tags?top=501")
+    assert r500.status_code == 200 and r501.status_code == 200
+    assert r501.json() == r500.json()
+    assert len(r501.json()["data"]) == 462
+
+
+def test_openapi_descriptions_match_tags_and_predict():
+    """OpenAPI：tags 描述为 1–500（无 1–100 残留）；predict 描述含 decision_threshold 0.5；preference.top 仍 1–100。"""
+    spec = client.get("/openapi.json").json()
+    tags_desc = spec["paths"]["/api/analytics/tags"]["get"]["description"]
+    assert "1–500" in tags_desc and "462" in tags_desc
+    assert "1–100" not in tags_desc
+    predict_desc = spec["paths"]["/api/predict/{appid}"]["get"]["description"]
+    assert "decision_threshold" in predict_desc and "0.5" in predict_desc
+    assert "threshold 0.8" in predict_desc
+    # 偏好推荐的 top 仍为 1–100（与 tags 无关，合法口径）
+    top_schema = spec["components"]["schemas"]["PreferenceRequest"]["properties"]["top"]
+    assert top_schema["minimum"] == 1 and top_schema["maximum"] == 100
+    assert top_schema["default"] == 20
+
+
+def test_preference_unknown_fields_ignored_200():
+    """请求体多传未知字段：Pydantic 默认 extra=ignore，200 且按已知字段生效（docs/API文档.md L124 口径）。"""
+    resp = client.post("/api/recommend/preference", json={"foo": 1, "bar": "x", "top": 2})
+    assert resp.status_code == 200, resp.text[:300]
+    data = _assert_envelope(resp.json(), 0)
+    assert len(data["items"]) == 2
+
+
+def test_preference_string_for_int_field_422_chinese():
+    resp = client.post("/api/recommend/preference", json={"top": "abc"})
+    _assert_error(resp, 422, 422)
+    assert resp.json()["message"] == "参数错误：返回条数 top 必须是整数"
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"json": [1, 2, 3]},
+        {"json": "hello"},
+        {"json": 5},
+        {"content": "null", "headers": {"Content-Type": "application/json"}},
+        {"content": '""', "headers": {"Content-Type": "application/json"}},
+        {"json": {"top": 1.5}},
+    ],
+)
+def test_preference_non_object_body_or_float_for_int_422_chinese(kwargs):
+    """非对象 JSON 体、float 给 int 字段：均为 422 中文兜底文案（不含 Pydantic 英文）。"""
+    resp = client.post("/api/recommend/preference", **kwargs)
+    _assert_error(resp, 422, 422)
+    message = resp.json()["message"]
+    assert message.startswith("参数错误："), message
+    _assert_no_english_residue(message)
+
+
+def test_preference_float_for_int_field_message_cn_and_no_english():
+    """body 给 int 字段传 float（1.5）：Pydantic 类型为 int_from_float，映射为「必须是整数（不能带小数）」。"""
+    resp = client.post("/api/recommend/preference", json={"top": 1.5})
+    _assert_error(resp, 422, 422)
+    message = resp.json()["message"]
+    assert message == "参数错误：返回条数 top 必须是整数（不能带小数）", message
+    _assert_no_english_residue(message)
+
+
+@pytest.mark.parametrize("kwargs", [{"json": [1, 2, 3]}, {"json": "hello"}, {"json": 5}])
+def test_preference_non_object_body_reason_cn(kwargs):
+    """非对象 JSON 体：model_attributes_type 映射为「必须是对象（JSON 对象）」。"""
+    resp = client.post("/api/recommend/preference", **kwargs)
+    _assert_error(resp, 422, 422)
+    message = resp.json()["message"]
+    assert message == "参数错误：请求体必须是对象（JSON 对象）", message
+    _assert_no_english_residue(message)
+
+
+# 字段名 / 技术词白名单：中文提示里允许出现的 ASCII 词（按非字母字符切分后的片段）
+_ALLOWED_ASCII_WORDS = {
+    "top", "page", "size", "appid", "tag", "tags", "developer", "publisher",
+    "uses", "has", "dlc", "min", "max", "price", "score", "metacritic",
+    "sort", "order", "diversify", "by", "positive", "rate", "free", "only",
+    "limit", "n", "ai", "reviews", "release", "year", "ccu",
+    "asc", "desc", "json", "nul", "true", "false", "nan", "inf",
+}
+
+
+def _assert_no_english_residue(message: str):
+    """除字段名与技术词（JSON/true/false/NaN/inf/NUL/asc/desc 等）外，422 文案不得出现英文单词。"""
+    for word in re.findall(r"[A-Za-z]{2,}", message):
+        assert word.lower() in _ALLOWED_ASCII_WORDS, (word, message)
+    # 逐条检查 Pydantic v2 常见英文原文片段
+    lowered = message.lower()
+    for fragment in (
+        "should be", "input should", "field required", "greater than",
+        "less than", "json decode", "value error", "extra inputs",
+        "valid integer", "valid number", "valid boolean", "valid list",
+        "valid string", "valid dictionary", "ensure this", "none is not allowed",
+    ):
+        assert fragment not in lowered, (fragment, message)
+
+
+# 全路由 422 英文残留扫描用例（method, url, kwargs）
+_ENGLISH_RESIDUE_422_CASES = [
+    ("get", "/api/games/abc", {}),
+    ("get", "/api/predict/abc", {}),
+    ("get", "/api/predict/1.5", {}),
+    ("get", "/api/analytics/tags?top=abc", {}),
+    ("get", "/api/analytics/tags?top=1.5", {}),
+    ("get", "/api/analytics/tags?top=", {}),
+    ("get", "/api/analytics/reviews", {}),
+    ("get", "/api/analytics/reviews?appid=abc", {}),
+    ("get", "/api/analytics/reviews/games?limit=abc", {}),
+    ("get", "/api/analytics/reviews/samples?appid=abc&n=xyz", {}),
+    ("get", "/api/analytics/genre?top=abc", {}),
+    ("get", "/api/analytics/top-games?top=abc", {}),
+    ("get", "/api/analytics/top-games?top=1.5", {}),
+    ("get", "/api/analytics/top-games?by=bad", {}),
+    ("get", "/api/recommend/similar/abc?top=xyz&diversify=bad", {}),
+    ("get", "/api/recommend/similar/730?diversify=abc", {}),
+    ("get", "/api/recommend/similar/730?top=1.5", {}),
+    ("get", "/api/games?page=abc&page_size=xyz", {}),
+    ("get", "/api/games?uses_ai=abc&has_dlc=xyz", {}),
+    ("get", "/api/games?uses_ai=2", {}),
+    ("get", "/api/games?min_metacritic=abc", {}),
+    ("get", "/api/games?min_metacritic=1.5", {}),
+    ("get", "/api/games?min_score=xyz&min_price=bad&max_price=worse", {}),
+    ("get", "/api/games?min_score=nan&max_price=inf", {}),
+    ("get", "/api/games?min_price=-1", {}),
+    ("get", "/api/games?max_price=-5", {}),
+    ("get", "/api/games?min_price=200&max_price=10", {}),
+    ("get", "/api/games?min_price=nan", {}),
+    ("get", "/api/games?sort=unknown", {}),
+    ("get", "/api/games?order=up", {}),
+    ("get", "/api/games?min_metacritic=101", {}),
+    ("get", "/api/games?q=%00", {}),
+    ("post", "/api/recommend/preference", {}),
+    (
+        "post",
+        "/api/recommend/preference",
+        {"content": "{not-json", "headers": {"Content-Type": "application/json"}},
+    ),
+    ("post", "/api/recommend/preference", {"json": [1, 2, 3]}),
+    ("post", "/api/recommend/preference", {"json": "hello"}),
+    ("post", "/api/recommend/preference", {"json": 5}),
+    (
+        "post",
+        "/api/recommend/preference",
+        {"content": "null", "headers": {"Content-Type": "application/json"}},
+    ),
+    (
+        "post",
+        "/api/recommend/preference",
+        {"content": '""', "headers": {"Content-Type": "application/json"}},
+    ),
+    ("post", "/api/recommend/preference", {"json": {"top": "abc"}}),
+    ("post", "/api/recommend/preference", {"json": {"top": 1.5}}),
+    ("post", "/api/recommend/preference", {"json": {"top": None}}),
+    ("post", "/api/recommend/preference", {"json": {"top": []}}),
+    ("post", "/api/recommend/preference", {"json": {"top": 101}}),
+    ("post", "/api/recommend/preference", {"json": {"top": 0}}),
+    ("post", "/api/recommend/preference", {"json": {"price_min": "abc"}}),
+    ("post", "/api/recommend/preference", {"json": {"price_min": []}}),
+    ("post", "/api/recommend/preference", {"json": {"price_min": -1}}),
+    ("post", "/api/recommend/preference", {"json": {"min_positive_rate": 1.5}}),
+    ("post", "/api/recommend/preference", {"json": {"min_positive_rate": -0.1}}),
+    ("post", "/api/recommend/preference", {"json": {"min_positive_rate": "abc"}}),
+    ("post", "/api/recommend/preference", {"json": {"free_only": "abc"}}),
+    ("post", "/api/recommend/preference", {"json": {"free_only": 2}}),
+    ("post", "/api/recommend/preference", {"json": {"tags": "abc"}}),
+    ("post", "/api/recommend/preference", {"json": {"tags": [1]}}),
+    ("post", "/api/recommend/preference", {"json": {"tags": {}}}),
+    ("post", "/api/recommend/preference", {"json": {"tags": [""]}}),
+    ("post", "/api/recommend/preference", {"json": {"price_min": 30, "price_max": 10}}),
+    ("post", "/api/recommend/preference", {"json": {"free_only": True, "price_min": 5}}),
+    (
+        "post",
+        "/api/recommend/preference",
+        {"content": '{"price_min": NaN}', "headers": {"Content-Type": "application/json"}},
+    ),
+    (
+        "post",
+        "/api/recommend/preference",
+        {"content": '{"price_max": 1e400}', "headers": {"Content-Type": "application/json"}},
+    ),
+    (
+        "post",
+        "/api/recommend/preference",
+        {"content": '{"min_positive_rate": Infinity}', "headers": {"Content-Type": "application/json"}},
+    ),
+]
+
+
+@pytest.mark.parametrize("method,url,kwargs", _ENGLISH_RESIDUE_422_CASES)
+def test_validation_422_no_english_residue(method, url, kwargs):
+    """全路由 422 文案不得出现 Pydantic v2 英文原文（Input should / Field required / greater than 等）。"""
+    resp = getattr(client, method)(url, **kwargs)
+    _assert_error(resp, 422, 422)
+    _assert_no_english_residue(resp.json()["message"])
+
+
+@pytest.mark.parametrize(
+    "method,url,kwargs,expected",
+    [
+        (
+            "get",
+            "/api/games?min_metacritic=abc&min_score=xyz&min_price=bad&max_price=worse",
+            {},
+            "参数错误：最低媒体评分 min_metacritic 必须是整数；最低价格 min_price 必须是数字；"
+            "最高价格 max_price 必须是数字；最低好评率 min_score 必须是数字",
+        ),
+        (
+            "get",
+            "/api/games?uses_ai=abc&has_dlc=xyz&page=abc",
+            {},
+            "参数错误：是否使用 AI 的开关 uses_ai 必须是 true 或 false；"
+            "是否有 DLC 的开关 has_dlc 必须是 true 或 false；页码 page 必须是整数",
+        ),
+        (
+            "post",
+            "/api/recommend/preference",
+            {"json": {"top": 101, "min_positive_rate": 1.5, "price_min": -1}},
+            "参数错误：价格下限 price_min 不能小于 0.0；最低好评率 min_positive_rate 不能大于 1.0；"
+            "返回条数 top 不能大于 100",
+        ),
+    ],
+)
+def test_validation_422_multi_error_order_stable_and_joined_by_cn_semicolon(
+    method, url, kwargs, expected
+):
+    """多错组合：用中文分号「；」连接（无 ASCII '; '），同一请求重复 3 次 message 逐字一致。"""
+    messages = set()
+    for _ in range(3):
+        resp = getattr(client, method)(url, **kwargs)
+        _assert_error(resp, 422, 422)
+        message = resp.json()["message"]
+        assert message == expected
+        assert message.count("；") == expected.count("；") and message.count("；") >= 2
+        assert "; " not in message
+        _assert_no_english_residue(message)
+        messages.add(message)
+    assert len(messages) == 1
+
+
+def test_validation_422_same_request_twice_no_residue_all_endpoints():
+    """同一批坏请求重复发 3 次，message 必须完全一致（顺序稳定，无随机性）。"""
+    for method, url, kwargs in _ENGLISH_RESIDUE_422_CASES[:33]:
+        seen = []
+        for _ in range(3):
+            resp = getattr(client, method)(url, **kwargs)
+            _assert_error(resp, 422, 422)
+            seen.append(resp.json()["message"])
+        assert len(set(seen)) == 1, (method, url, kwargs, seen)

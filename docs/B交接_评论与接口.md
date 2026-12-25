@@ -3,6 +3,7 @@
 > 日期：2026-12-24（v3 口径）｜ 读者：队友 B（评论分析 / 前端 / 测试 / Docker）｜ 维护：A
 > 配套：`docs/API文档.md`（含各路由真实响应示例）、`docs/接口契约.md`、`docs/需求底稿.md`、`docs/评论数据质量.md`（数据质量数字以它为准）、`docs/B联动清单_1224.md`（12-24 v2 + **v3 追加**联动清单）
 > 本文只写"可以直接照做"的约定与口径；接口实现以 `src/api/main.py` 为准，若与本文不一致请回报 A。
+> **2026-12-25 更新**：口径跟进 `docs/API文档.md` v3.6 / `docs/接口契约.md` v3.6（2026-12-25）——`/api/analytics/tags` 的 `top` 上限 100→500（见 §4.3）、`/api/predict/{appid}` 新增 `decision_threshold: 0.5`（见 §4.4）、422 `message` 全中文、`achievements`/`required_age` 口径（见 `docs/接口契约.md` v3.6）；自动化测试现状 **331 passed**（约 43s；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核共新增 129 条）。下方带日期（2026-12-24）的时点记录保留原样。
 
 ## 0. 一页速览
 
@@ -338,7 +339,7 @@ D:/anaconda3/python.exe scripts/validate.py   # 仍应全 PASS、warnings=0
 ## 7. 启动与自检命令
 
 ```bash
-# 仓库根：C:/Users/S1863/WorkBuddy AI/2026-12-23-11-35-45/steam-analytics
+# 仓库根：C:/Users/S1863/WorkBuddy/Steam项目/steam-analytics
 # 1) 启动 API（默认 8000；前端联调用）
 D:/anaconda3/python.exe -m uvicorn src.api.main:app --port 8000
 
@@ -366,7 +367,7 @@ D:/anaconda3/python.exe scripts/verify_env.py
 # 5) 训练模型（一般不需要重训，模型与指标已在 data/processed/）
 D:/anaconda3/python.exe -m src.model.train
 
-# 6) 自动化测试（期望 202 passed，含真实 uvicorn e2e）
+# 6) 自动化测试（期望 331 passed≈43s，含真实 uvicorn e2e；2026-12-25 重跑；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核共新增 129 条）
 D:/anaconda3/python.exe -m pytest tests -q
 ```
 
@@ -383,7 +384,7 @@ D:/anaconda3/python.exe -m pytest tests -q
 - [ ] 已确认 `/api/analytics/reviews/games` 返回 100 条（支持 `limit`）、`positive_rate` 为全量口径
 - [ ] 已确认标签从真实数据取（没有 `Roguelike`，用 `Action Roguelike` / `Rogue-like` 等）
 - [ ] 已确认 v2 接口均已合入（`length_distribution`、`positive_keywords`、`topics`、`vader_agreement`、`pre_release`、`shared_tags`、`score_breakdown`、`/metacritic`、`/publishers`、`reviews/games?limit`）
-- [ ] 已确认 **v3** 接口已合入（`/api/analytics/ai`、`/api/analytics/reviews/samples`、`/api/games` 新参数 `developer/sort/order`（v3.1 追加 `publisher/uses_ai/has_dlc/min_metacritic`）、`/api/games/{appid}` 新 5 列 + `categories_list`、`/api/health` 新字段、404/405/500 统一错误包；**共 19 条路由**），数据包用 **`B数据包_steam数据与模型_v3.zip`**（旧包勿用），`pytest` 202 passed、`validate.py` 30 项 PASS
+- [ ] 已确认 **v3** 接口已合入（`/api/analytics/ai`、`/api/analytics/reviews/samples`、`/api/games` 新参数 `developer/sort/order`（v3.1 追加 `publisher/uses_ai/has_dlc/min_metacritic`）、`/api/games/{appid}` 新 5 列 + `categories_list`、`/api/health` 新字段、404/405/500 统一错误包；**共 19 条路由**），数据包用 **`B数据包_steam数据与模型_v3.zip`**（旧包勿用），`pytest` **331 passed**（2026-12-25 重跑；12-24 为 202）、`validate.py` 30 项 PASS
 - [ ] 已读 v3 口径：AI 披露 109/5000=2.18%、披露组 0.8066 vs 未披露 0.8437 不是因果、2025 n=194 / 2026 n=14 样本少、DLC 5 档差异仅描述、reason 文案“玩家拥有”
 - [ ] Vue3 四页按 §5 映射完成（FR5 用长度分布，不画趋势）
 - [ ] 三条核心流程走通；UI/e2e 测试通过

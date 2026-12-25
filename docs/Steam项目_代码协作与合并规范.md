@@ -1,9 +1,9 @@
 # Steam 项目 — 代码协作与合并规范
 
-> 版本：v1.4 ｜ 日期：2026-12-24 ｜ 适用：A（数据/算法/接口）、B（页面/部署/测试）
+> 版本：v1.5 ｜ 日期：2026-12-25 ｜ 适用：A（数据/算法/接口）、B（页面/部署/测试）
 > 配套文档：`Steam项目_总计划.md`、`docs/README.md`
 > 原则：**统一仓库、各自分支、每晚 PR 合并、文件所有权分开；不互相传 zip 覆盖。**
-> v1.4 说明（2026-12-24）：B 的 Docker 与样式两个 PR 合入 main——`deploy/`（Dockerfile.api / Dockerfile.web / nginx.conf / docker-compose.yml / README.md / .env.example）+ 根 `.dockerignore`（构建上下文 = 仓库根，只排 `data/raw`，不排 `data/`、`*.db`、`deploy/`）；`frontend/src` 字号整体放大一档、口碑页长度分布图例避让 y 轴名（无接口/逻辑变更）。v1.3 说明（2026-12-24）：B 的 Vue3 看板以 `frontend/` 合入 main（`src/web/` 为规划名，未使用），UI 自动化 Playwright 35 条在 `tests/e2e/specs/`；`deploy/` 仍待 B 的 Docker 提交。v1.2 说明（2026-12-24）：**数据入库**——`data/steam.db` 与 `data/processed/` 纳入 Git，双方 `git pull` 对齐，不再每次传数据包；`data/raw/` 原始数据仍不入库。v1.1 说明：按 v3 仓库现状核对目录骨架、脚本/测试清单、测试命令与数据包引用。
+> v1.5 说明（2026-12-25）：口径同步——后端 pytest 现状由 202 passed 更新为 **331 passed**（约 43s；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核共新增 129 条；1 条无关第三方 StarletteDeprecationWarning）；接口文档 / 接口契约升至 **v3.6**（2026-12-25：`/api/analytics/tags` 的 `top` 上限 500、`/api/predict/{appid}` 新增 `decision_threshold: 0.5`、422 `message` 全中文、`achievements`/`required_age` 口径）；目录骨架 `src/web/` 改为仓库根 `frontend/`（已合入）、`deploy/` 已落地（B 机实跑验证，A 机无 Docker 守护进程未复测）。v1.4 说明（2026-12-24）：B 的 Docker 与样式两个 PR 合入 main——`deploy/`（Dockerfile.api / Dockerfile.web / nginx.conf / docker-compose.yml / README.md / .env.example）+ 根 `.dockerignore`（构建上下文 = 仓库根，只排 `data/raw`，不排 `data/`、`*.db`、`deploy/`）；`frontend/src` 字号整体放大一档、口碑页长度分布图例避让 y 轴名（无接口/逻辑变更）。v1.3 说明（2026-12-24）：B 的 Vue3 看板以 `frontend/` 合入 main（`src/web/` 为规划名，未使用），UI 自动化 Playwright 35 条在 `tests/e2e/specs/`；`deploy/` 仍待 B 的 Docker 提交。v1.2 说明（2026-12-24）：**数据入库**——`data/steam.db` 与 `data/processed/` 纳入 Git，双方 `git pull` 对齐，不再每次传数据包；`data/raw/` 原始数据仍不入库。v1.1 说明：按 v3 仓库现状核对目录骨架、脚本/测试清单、测试命令与数据包引用。
 
 ## 1. 第一次准备
 
@@ -35,8 +35,8 @@ steam-analytics/
 │  ├─ analysis/  market.py（市场指标）
 │  ├─ recommend/ similar.py（相似推荐）、preference.py（偏好推荐）、diversity.py（MMR 多样性重排）
 │  ├─ model/     features.py（特征）、train.py（训练）、predict.py（预测）
-│  ├─ api/       main.py（FastAPI 入口与全部 19 条路由）
-│  └─ web/       看板页面（B 负责；v3 仓库尚未合入，当前无此目录）
+│  └─ api/       main.py（FastAPI 入口与全部 19 条路由）
+├─ frontend/     看板页面（B 负责，2026-12-24 已合入；Vue3 + ECharts + Element Plus + Vite，4 页看板；规划名 src/web/ 未使用）
 ├─ tests/ test_api.py test_modules.py test_data_quality.py test_validate.py
 │         test_recommend_diversity.py test_verify_env.py e2e/test_e2e.py
 ├─ docs/
@@ -101,8 +101,8 @@ docs/internal/
 | `src/analysis/`（市场指标） | A | 市场分析 SQL/函数（当前仅 `market.py`） |
 | 评论分析脚本 | B 口径、A 落地 | v3 实际位于 `scripts/analyze_reviews_baseline.py`、`review_topics.py`、`merge_review_topics.py`、`review_quality_report.py`（`src/analysis/reviews.py` 为规划名，当前不存在） |
 | `frontend/` | B | 4 页看板（Vue3 + ECharts）、API 封装（`src/api/index.js`）；规划名 `src/web/` 未使用，2026-12-24 已合入 main |
-| `tests/` | B | 接口测试、UI 自动化、数据质量测试（现状：pytest 后端 202 passed；Playwright UI 自动化 35 条在 `tests/e2e/specs/`） |
-| `deploy/` | B | docker-compose、README 部署部分 |
+| `tests/` | B | 接口测试、UI 自动化、数据质量测试（现状：2026-12-25 重跑 pytest 全量 **331 passed**（约 43s；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核共新增 129 条）；Playwright UI 自动化 35 条在 `tests/e2e/specs/`，独立 npm 运行、不计入 pytest 数） |
+| `deploy/` | B | docker-compose、README 部署部分（2026-12-24 已合入：Dockerfile.api / Dockerfile.web / nginx.conf / docker-compose.yml / README.md / .env.example；B 机实跑 api healthy / web Up / `/api/health` code=0，A 机无 Docker 守护进程未复测） |
 | `docs/` | B 主，A 补技术章节 | 各自新建文件，不互相改 |
 | `src/api/main.py` | A | 公共入口（请求体模型与校验也写在 `main.py`，当前无单独 `schemas.py`），B 需要改先提需求 |
 | `requirements.txt`、`README.md` | B | B 统一合并依赖与说明，A 提新增依赖 |
@@ -196,7 +196,7 @@ git pull origin main
 ```bash
 # 后端（仓库根目录执行）
 D:/anaconda3/python.exe -m uvicorn src.api.main:app --port 8000
-# 自动化测试（当前 202 passed，含真实 uvicorn e2e）
+# 自动化测试（当前 331 passed≈43s，含真实 uvicorn e2e；2026-12-25 重跑；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核共新增 129 条）
 D:/anaconda3/python.exe -m pytest tests -q
 # 环境与产物自检（期望全 PASS，退出码 0）
 D:/anaconda3/python.exe scripts/verify_env.py
@@ -306,6 +306,7 @@ git revert <commit-id>
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
+| v1.5 | 2026-12-25 | 口径同步：pytest 现状 202 → **331 passed**（约 43s；A 侧 v3.6 四条口径 + 代码复核共新增 129 条，含 1 条无关第三方 StarletteDeprecationWarning）；目录骨架 `src/web/` 改为仓库根 `frontend/`（已合入）、`deploy/` 现状说明；§4.4 smoke test 测试数同步；接口文档/接口契约引用升至 v3.6（2026-12-25） |
 | v1.0 | 2026-12-23 | 初版：分支、PR、冲突处理、文件所有权、数据不入库 |
 | v1.3 | 2026-12-24 | **前端合入**：B 的 `b/frontend` 经 A review（仅 `frontend/` 18 文件 + `tests/e2e/` 10 文件，未动后端）+ A 复验（202 passed / 35 passed / npm build 通过）后 ff 合并 `8998d7c`；所有权表 `src/web/` 改 `frontend/`，`tests/` 补 UI 自动化说明 |
 | v1.2 | 2026-12-24 | **数据入库**：`data/steam.db` 与 `data/processed/` 纳入 Git，`.gitignore` 仅保留 `data/raw/`、`*.db`（`!data/steam.db`）；同步 README/docs/README/B 文档；`.gitignore` 补齐；测试口径当前 **202 passed** |

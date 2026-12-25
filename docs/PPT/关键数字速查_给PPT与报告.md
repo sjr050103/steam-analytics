@@ -16,7 +16,7 @@
 
 | 数字 | 口径/备注 | 来源文件 |
 |---|---|---|
-| games **5000** 行，**31 列** | 18 基础列 + v2 8 列（metacritic、achievements、windows、mac、linux、categories、languages_count、required_age）+ v3 5 列（about_the_game、website、dlc_count、uses_ai、ai_disclosure） | `data/steam.db`（PRAGMA）、README.md、docs/B任务书_需求与接口.md:15 |
+| games **5000** 行，**31 列** | 18 基础列 + v2 8 列（metacritic、achievements、windows、mac、linux、categories、languages_count、required_age）+ v3 5 列（about_the_game、website、dlc_count、uses_ai、ai_disclosure）。**v3.6 字段口径**：`achievements` 为成就数原始整数（0–5000、均值 51.6、929 款为 0；730=1 是原值、**不是 0/1 标记**，570=0、240=147、105600=137）；`required_age` 0=未设年龄限制（4359/5000；17 有 511 款、13 有 61 款、18 有 38 款），Beholder(475550)=1 为原始异常值原样保留 | `data/steam.db`（PRAGMA）、README.md、docs/B任务书_需求与接口.md:15 |
 | game_tags **95,130** 行，**462** 个不同标签 | `tag_count` 全为 1（官方 CSV 只有标签名无计数），标签热度用“覆盖游戏数”衡量 | `data/steam.db`、README.md:221 |
 | reviews **50,000** 行，**100** 款 × 每款 **500** 条 | 选评论量 Top100 款随机抽 500，seed=42；剔除模板/过短/非 ASCII/同游戏重复 | `data/steam.db`、README.md:82 |
 | review_summary **100** 行 | 每款游戏 1 行，`date='all'`，含 positive_keywords/topics | `data/steam.db`、scripts/validate.py |
@@ -303,12 +303,12 @@
 
 | 数字 | 口径/备注 | 来源文件 |
 |---|---|---|
-| 路由 **19** 条，版本 **0.3.0**，统一返回 `{code, message, data}` | 含 404/405/422/500 兜底；OpenAPI 元数据完整 | README.md:7,109；`verify_env.py` 实测 routes=19 |
+| 路由 **19** 条，版本 **0.3.0**，统一返回 `{code, message, data}` | 含 404/405/422/500 兜底；OpenAPI 元数据完整；v3.6 起 422 的 `message` 全部中文化（`参数错误：` + 中文原因，多条用 `；` 连接，不再出现英文 Pydantic 描述），业务侧手动校验直接中文、不带 `参数错误：` 前缀 | README.md:7,109；`verify_env.py` 实测 routes=19 |
 | 自动化测试 **202 passed**（2026-12-24 实测，含真实 uvicorn e2e，1 条无关第三方 deprecation warning；172 → +3 偏好推荐缓存/排序 → +2 reviews/games 缓存 → +15 边界探测修复 → +3 games/predict 缓存 → +3 缓存隔离/有界淘汰 → +3 reviews/samples 缓存 → +1 缓存 key 归一化） | README 与 docs/B*、契约、总计划、规范均已同步为 202 | 实测 `pytest tests -q`；README.md:8,131 |
 | `validate.py` **30 项 PASS，warnings=0** | 完整性/唯一性/一致性/关联完整性 | 实测；README.md:29 |
 | `verify_env.py` **12 PASS / 0 warn / 0 fail** | 依赖 12 个可导入；Python 3.13.9 | 实测 |
 | 产物：`data/processed/` 现有 **18 个 JSON**（20 个文件 = 18 JSON + 2 joblib） | verify_env 校验其中 11 个核心 JSON；另有 5 个 exp_*.json 实验产物（improve / text_robust / threshold / mmr / regression）、`api_bench.json`、`model_error_analysis.json`；模型 2 个 joblib（76/90 维）；数据包只含 11 JSON + 2 joblib | `ls data/processed/`、`scripts/verify_env.py:55-67` |
-| 市场函数缓存基准（`bench_market.py` 2026-12-24 实测）：top_tags(top=20) 冷 **86.5ms** → 热 **0.43ms**；top_tags(top=100) 冷 87.4ms → 热 0.73ms；overview 冷 55.4ms → 热 0.40ms；ai 冷 87.1ms → 热 0.53ms；detail_coverage 冷 47.5ms → 热 0.41ms；metacritic 冷 22.3ms → 热 0.38ms；其余 0.25–0.60ms | 模块级缓存按 db mtime_ns+size 失效；文档口径：top_tags 冷约 87ms（优化前约 410ms），热命中 <1ms | 实测输出；docs/API文档.md:107；README.md:108 |
+| 市场函数缓存基准（`bench_market.py` 2026-12-24 实测）：top_tags(top=20) 冷 **86.5ms** → 热 **0.43ms**；top_tags(top=100) 冷 87.4ms → 热 0.73ms；overview 冷 55.4ms → 热 0.40ms；ai 冷 87.1ms → 热 0.53ms；detail_coverage 冷 47.5ms → 热 0.41ms；metacritic 冷 22.3ms → 热 0.38ms；其余 0.25–0.60ms | 模块级缓存按 db mtime_ns+size 失效；文档口径：top_tags 冷约 87ms（优化前约 410ms），热命中 <1ms；**v3.6（2026-12-25）**：`/api/analytics/tags` 的 `top` 上限已由 100 放开到 500（静默收敛 1–500、默认 20 不变），`top=500` 一次取全 462 个标签、`top=100` 仍 100 条（本行为 12-24 旧时点基准，`top=20`/`top=100` 两组实测仍有效） | 实测输出；docs/API文档.md:107；README.md:108 |
 | 接口性能（`docs/API性能.md`，真实单 worker uvicorn，最新一次 12:01 运行）：18/19 条路由 warm p50 <5ms（1.35–3.37ms）；唯一 ≥5ms 为 `preference` **15.06ms**（p95 16.00ms；优化前 85.65 / 110.58ms）；`games` 列表 cold 21.95 → warm p50 **2.42ms**（加缓存前 18.36ms）；`predict/730` cold 1287.45 → warm p50 **3.37ms**（加缓存前 17.26ms）；`reviews/games` warm p50 **1.57ms**（优化前 32.81ms）；`reviews` warm p50 **2.00ms**、`reviews/samples` **1.43ms**（加缓存前 7.17 / 6.53ms）；diversify=true warm p50 4.86ms；8 并发 QPS 124.1 / p95 16.52ms | 单机回环，仅作参考；同日多次运行绝对值有波动（QPS 49.4–125.8），只把同一次运行内 cold→warm 降幅当稳定结论；`data/processed/api_bench.json` 生成于 2026-12-24T12:01:12+08:00 | docs/API性能.md、`api_bench.json` |
 | 8 并发 320 请求：成功率 **100%**，总耗时 2.544s，QPS **125.8**，平均 11.59ms，p50 8.88ms，p95 **17.65ms**，max 103.69ms（最新一次 11:44；同日 3 次运行 QPS 68.5 / 68.9 / 125.8、p95 45.91 / 37.69 / 17.65；优化前 QPS 71.2 / p95 111.39ms） | 8 线程 × 8 代表路由轮转 ×5；并发组合含 games 列表与 predict，二者结果缓存命中；单机重复运行波动大；非生产级压测 | docs/API性能.md、README.md:110 |
 | 模型推理单次约 20ms（无结果缓存时 warm p50 约 17ms，11:28 测得）；`/api/predict/{appid}` 模型 bundle 按 mtime 缓存，v3.5 起推理结果也缓存（warm p50 3.91ms） | 推理结果已缓存（按 db + 模型文件签名 + appid，404 不缓存，命中深拷贝返回） | docs/API文档.md §1.4、docs/API性能.md |
@@ -331,7 +331,7 @@
 | 10 | **拥有量不是销量** | owners 为 SteamSpy 区间估算取中值（owners_mid），不是真实销量；owners 口径只用于量级与档位 | docs/需求底稿.md:82、`live_vs_snapshot.json` |
 | 11 | **hit@10 饱和** | 随机基线 0.9623 vs 模型 0.9856（lift 仅 1.0242），大类型基线甚至更高；不能拿 hit@10 当“推荐准确率 98.6%”宣传；核心证据用 genre_jaccard 0.5483 vs 0.2391（2.29×） | `recommend_eval.json`、docs/推荐评估.md:59 |
 | 12 | **MMR 逐游戏不保证** | λ=0.7 是全量均值达标（pairwise −11.51%），个别游戏多样性反而下降（Terraria 0.6165→0.6469），冷启动（≤8 标签）genre_jaccard 降 0.0385；默认关闭、可选开启 | docs/API文档.md:437、docs/推荐评估.md:256 |
-| 13 | **模型预测是概率非事实** | 输出为“成为高口碑（好评率≥0.8）的概率”，阈值 0.5 固定未按业务成本调整；2025 滚动 AUC 0.7381、2026 仅 14 款；概率校准 ECE 0.0373/0.0400 可信但近期年份不确定性更高 | `model_calibration.json`、docs/模型评估.md:250,257 |
+| 13 | **模型预测是概率非事实** | 输出为“成为高口碑（好评率≥0.8）的概率”，阈值 0.5 固定未按业务成本调整；2025 滚动 AUC 0.7381、2026 仅 14 款；概率校准 ECE 0.0373/0.0400 可信但近期年份不确定性更高；**v3.6（2026-12-25）**：`/api/predict/{appid}` 顶层与 `pre_release` 显式返回 `decision_threshold: 0.5`（判档阈值，`predicted_class`/`label` 按 `probability >= 0.5` 判定），响应里的 `threshold: 0.8` 只是正类定义（好评率 ≥0.8 记正类）、**不是判档阈值** | `model_calibration.json`、docs/模型评估.md:250,257 |
 | 14 | **文本特征未集成** | TF-IDF 500 单次 +0.0078 但 5 种子均值 −0.0022、仅 2/5 提升，判定不集成；**不能写“已用文本/简介特征”**，只能写“探索并验证不稳健后放弃” | `exp_model_text_robust.json` |
 | 15 | **全特征模型不能预测新游** | 依赖 average_forever、ccu 等发售后特征，只解释现状；预测未上市游戏须用发售前 90 维模型 | `model_metrics.json`、README.md:222 |
 | 16 | **好评率口径** | 简单平均 0.8429（5000 款均值）≠ 评论加权 0.8647（119,689,067/138,413,581）≠ 抽样评论 0.8685；报告写清用的是哪个 | `data/steam.db` |
@@ -352,3 +352,4 @@
 | 5 | `data/processed/` 产物数 | verify_env 报“11 个 JSON 均可解析”，实际目录现有 **18 个 JSON**（多出 exp_model_improve / exp_model_text_robust / exp_model_threshold / exp_model_regression / exp_recommend_mmr / api_bench / model_error_analysis） | verify_env 只校验 11 个核心运行产物；实验与基准 JSON 不打包进 B 数据包（docs/B交接:400 说明 exp_*.json 不打包） |
 | 6 | 测试输出 warning | `pytest` 有 1 条第三方 StarletteDeprecationWarning（httpx），非项目代码问题 | 不影响通过数 |
 | 7 | `scripts/train_model.py` | docs/模型评估.md:377 记录任务书提到的 `scripts/train_model.py` 实际不存在 | 全特征训练逻辑在 `src/model/train.py` |
+| 8 | **v3.6 口径（2026-12-25）** | 本速查写于 2026-12-24（`docs/API文档.md` v3.5 时点），文中测试数 202、文档版本 v3.5 及更早引用为历史时点值；`docs/API文档.md` / `docs/接口契约.md` 已升至 **v3.6**（①②③④的就近补注见 §1.1、§5、§6 #13） | 以 `docs/API文档.md` v3.6、`docs/接口契约.md` v3.6 为准；B 侧 21 条验收问题仍在修，状态见 `验收问题清单_给B_2026-12-25.xlsx` |

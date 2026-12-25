@@ -884,3 +884,153 @@ def test_market_cache_returns_copy_and_matches_sql():
     assert [t["games"] for t in tags] == [r[1] for r in rows]
     for t, r in zip(tags, rows):
         assert abs(t["avg_positive_rate"] - round(r[2], 4)) <= 1e-9
+
+
+# ================================================================ A 侧复核补充（review-a 2026-12-25）：O-05 / O-06
+def test_market_top_tags_full_and_beyond_462():
+    """A-01 数据层：全库 462 个标签，top=462/500/501 均返回全部 462 条且顺序一致，top=100 为前 100。"""
+    total = _db_scalar("SELECT COUNT(DISTINCT tag) FROM game_tags")
+    assert total == 462
+    full = market.top_tags(top=462)
+    assert len(full) == 462 and len({t["tag"] for t in full}) == 462
+    assert market.top_tags(top=500) == full
+    assert market.top_tags(top=501) == full
+    assert market.top_tags(top=100) == full[:100]
+
+
+class _FakeProbaModel:
+    """predict_proba 只返回预设正类概率的假模型（验证判定阈值逻辑，不依赖真实模型文件与特征）。"""
+
+    def __init__(self, proba: float):
+        self._proba = proba
+
+    def predict_proba(self, X):  # noqa: N803
+        import numpy as np
+
+        return np.array([[1.0 - self._proba, self._proba]])
+
+
+def _fake_bundle(proba: float) -> dict:
+    return {
+        "model": _FakeProbaModel(proba),
+        "top_genres": [],
+        "top_tags": [],
+        "top_categories": [],
+        "feature_names": [],
+        "feature_importance": [],
+        "positive_threshold": 0.8,
+    }
+
+
+def test_decision_threshold_constant():
+    assert isinstance(predict_mod.DECISION_THRESHOLD, float)
+    assert predict_mod.DECISION_THRESHOLD == 0.5
+
+
+@pytest.mark.parametrize(
+    "proba,expected_class,expected_label",
+    [
+        (0.0, 0, "一般"),
+        (0.49, 0, "一般"),
+        (0.4999, 0, "一般"),
+        (0.5, 1, "高口碑"),
+        (0.5001, 1, "高口碑"),
+        (0.7999, 1, "高口碑"),  # 0.5 ≤ p < 0.8 仍判正类：threshold 0.8 只是正类定义，不参与判档
+        (1.0, 1, "高口碑"),
+    ],
+)
+def test_predict_decision_boundary_full_model(monkeypatch, proba, expected_class, expected_label):
+    """判定分界：p<0.5 → 0/一般；p≥0.5 → 1/高口碑（含 0.49→0、0.50→1）。"""
+    monkeypatch.setattr(predict_mod, "_load_bundle", lambda *a, **k: _fake_bundle(proba))
+    monkeypatch.setattr(
+        predict_mod, "build_single_features", lambda *a, **k: {"name": "虚拟游戏", "features": [[0.0]]}
+    )
+    result = predict_mod.predict_positive_rate(1)
+    assert result["probability"] == round(proba, 4)
+    assert result["threshold"] == 0.8
+    assert result["decision_threshold"] == 0.5
+    assert result["predicted_class"] == expected_class
+    assert result["label"] == expected_label
+
+
+@pytest.mark.parametrize(
+    "proba,expected_class,expected_label",
+    [
+        (0.49, 0, "一般"),
+        (0.4999, 0, "一般"),
+        (0.5, 1, "高口碑"),
+        (0.7999, 1, "高口碑"),
+    ],
+)
+def test_predict_decision_boundary_pre_release(monkeypatch, proba, expected_class, expected_label):
+    """pre_release 与全特征同口径：decision_threshold=0.5 判档，threshold 仍 0.8。"""
+    monkeypatch.setattr(predict_mod, "_load_bundle", lambda *a, **k: _fake_bundle(proba))
+    monkeypatch.setattr(
+        predict_mod,
+        "build_single_pre_release_features",
+        lambda *a, **k: {"name": "虚拟游戏", "features": [[0.0]]},
+    )
+    result = predict_mod.predict_pre_release(1)
+    assert result["probability"] == round(proba, 4)
+    assert result["threshold"] == 0.8
+    assert result["decision_threshold"] == 0.5
+    assert result["predicted_class"] == expected_class
+    assert result["label"] == expected_label
+
+
+def test_predict_rounding_before_threshold_stays_self_consistent(monkeypatch):
+    """概率先 round(4) 再与 0.5 比较：原始 0.49996 → 返回 0.5 → 判 1；返回的 probability 与 predicted_class 始终自洽。"""
+    monkeypatch.setattr(predict_mod, "_load_bundle", lambda *a, **k: _fake_bundle(0.49996))
+    monkeypatch.setattr(
+        predict_mod, "build_single_features", lambda *a, **k: {"name": "虚拟游戏", "features": [[0.0]]}
+    )
+    result = predict_mod.predict_positive_rate(1)
+    assert result["probability"] == 0.5
+    assert result["predicted_class"] == 1
+    assert result["predicted_class"] == (
+        1 if result["probability"] >= result["decision_threshold"] else 0
+    )
+
+
+def test_predict_field_order_threshold_then_decision_threshold():
+    """字段顺序契约：顶层与 pre_release 的 decision_threshold 均紧跟在 threshold 之后，旧字段顺序不变。"""
+    result = predict_mod.predict_positive_rate(730)
+    assert list(result.keys()) == [
+        "appid", "name", "probability", "threshold", "decision_threshold",
+        "label", "predicted_class", "feature_importance",
+    ]
+    pre = predict_mod.predict_pre_release(730)
+    assert list(pre.keys()) == [
+        "appid", "name", "probability", "threshold", "decision_threshold",
+        "label", "predicted_class",
+    ]
+
+
+def test_predict_real_data_both_sides_of_decision_threshold():
+    """真实模型两侧：730/PUBG(578080)/Unturned(304930) 覆盖 0.5 以上与以下两个分界方向。"""
+    r730 = predict_mod.predict_positive_rate(730)
+    assert r730["probability"] >= 0.5
+    assert r730["predicted_class"] == 1 and r730["label"] == "高口碑"
+
+    low = predict_mod.predict_positive_rate(578080)  # PUBG：p≈0.22 < 0.5
+    assert low is not None and low["probability"] < 0.5
+    assert low["predicted_class"] == 0 and low["label"] == "一般"
+
+    mid = predict_mod.predict_positive_rate(304930)  # Unturned：0.5 ≤ p < 0.8 → 仍判 1/高口碑
+    assert mid is not None and 0.5 <= mid["probability"] < 0.8
+    assert mid["predicted_class"] == 1 and mid["label"] == "高口碑"
+
+    # pre_release 同样覆盖两侧
+    pre_low = predict_mod.predict_pre_release(578080)
+    assert pre_low["probability"] < 0.5
+    assert pre_low["predicted_class"] == 0 and pre_low["label"] == "一般"
+    pre_730 = predict_mod.predict_pre_release(730)
+    assert pre_730["probability"] >= 0.5
+    assert pre_730["predicted_class"] == 1 and pre_730["label"] == "高口碑"
+
+    for r in (r730, low, mid, pre_low, pre_730):
+        assert r["decision_threshold"] == 0.5
+        assert r["predicted_class"] == (
+            1 if r["probability"] >= r["decision_threshold"] else 0
+        )
+        assert r["label"] == ("高口碑" if r["predicted_class"] == 1 else "一般")

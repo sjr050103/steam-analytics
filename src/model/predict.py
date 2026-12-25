@@ -60,7 +60,11 @@ def _load_bundle(model_path: str | Path | None, default_path: Path | None = None
 
 
 def predict_positive_rate(appid, db_path=None, model_path=None) -> dict | None:
-    """预测单款游戏为高口碑（好评率 >= 0.8）的概率；appid 不存在返回 None。"""
+    """预测单款游戏的好评率档位；appid 不存在返回 None。
+
+    返回 probability 为「成为高口碑（好评率 >= 0.8，即 threshold）」的概率；
+    predicted_class / label 按 DECISION_THRESHOLD（0.5）判定：>= 0.5 为高口碑、否则一般。
+    """
     bundle = _load_bundle(model_path)
     appid = int(appid)
 

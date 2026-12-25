@@ -5,7 +5,7 @@
 - 数据规模：**5,000 款游戏**（含 95,130 条游戏-标签关系、462 个标签；v3 补齐简介/官网/DLC 数/AI 披露）+ **50,000 条英文评论**（100 款游戏 × 500 条）
 - 模型：LightGBM 双模型——全特征模型（5 折 CV AUC 0.8137 / 留出 0.8247 / ECE 0.0373，解释现状）+ **发售前模型**（CV AUC 0.8048 / 时间外 0.7882 / ECE 0.0400，只用发售前可得信息）
 - 接口：FastAPI **19 条**路由，统一返回 `{code, message, data}`（含 404/405/422/500 统一错误包），详见 [`docs/API文档.md`](docs/API文档.md)
-- 测试：`pytest tests -q` → **202 passed**（含真实 uvicorn e2e）；`scripts/validate.py` 30 项全 PASS
+- 测试：`pytest tests -q` → **331 passed**（约 43s；2026-12-25 重跑；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核共新增 129 条；含真实 uvicorn e2e，1 条无关第三方 StarletteDeprecationWarning）；`scripts/validate.py` 30 项全 PASS
 - 部署：`docker compose -f deploy/docker-compose.yml up -d --build` 一键起 api（:8000）+ web（:8080，nginx 反代 `/api`），无需挂载数据卷
 
 ## 环境
@@ -107,7 +107,7 @@ D:/anaconda3/python.exe -m src.api.main
 - 健康检查：`GET http://127.0.0.1:8000/api/health` → `{"code":0,"message":"ok","data":{"status":"up","version":"0.3.0","db_exists":true,"model_exists":true,"pre_release_model_exists":true,"reviews":50000}}`（db 或全特征模型缺失时 `status="degraded"`）
 - 错误包：业务错误、未匹配路由（404 `接口不存在：...`）、方法不允许（405）、未捕获异常（500，不暴露堆栈）统一返回 `{"code": <http_status>, "message": "...", "data": null}`。
 - 性能：分析类接口按 db 文件 mtime 做进程内缓存（命中 <1ms）；`top_tags` 冷启动约 90ms（实测 87–112ms，视机器负载；优化前约 410ms）；`/api/games` 列表结果与 `/api/predict/{appid}` 推理结果均按 db / 模型文件签名做有界进程内缓存（命中深拷贝返回，warm p50 约 2.4ms / 3.4ms；未命中时约 22ms / 首次约 1.3s 加载两模型）；偏好推荐全库快照按 db 文件签名缓存，warm p50 约 13–28ms（优化前 85.65ms；绝对值随机器负载波动），首次请求约 180–440ms 建快照；`/api/analytics/reviews`、`reviews/games`、`reviews/samples` 均按 db 签名缓存，warm p50 约 1.4–2.0ms（加缓存前 6.5–32.8ms）。
-- 全部路由（19 条）、参数、响应示例与错误码见 [`docs/API文档.md`](docs/API文档.md)（v3.5）；`GET /api/recommend/similar/{appid}?diversify=true` 可选启用 MMR 多样性重排（默认关闭，λ=0.7）。
+- 全部路由（19 条）、参数、响应示例与错误码见 [`docs/API文档.md`](docs/API文档.md)（v3.6，2026-12-25：`/api/analytics/tags` 的 `top` 上限 500、`/api/predict/{appid}` 新增 `decision_threshold: 0.5`、422 `message` 全中文、`achievements`/`required_age` 字段口径）；`GET /api/recommend/similar/{appid}?diversify=true` 可选启用 MMR 多样性重排（默认关闭，λ=0.7）。
 - 接口级性能实测见 [`docs/API性能.md`](docs/API性能.md)：19 条路由中 18 条 warm p50 < 5ms（最新一次运行 1.35–3.37ms）；唯一 ≥5ms 的是 `preference`（15.06ms）；8 并发 320 请求成功率 100%（QPS 124.1，p95 16.52ms；同日多次运行 QPS 49–126 有波动，单机单 worker，仅作参考）。
 
 ### 训练模型（双模型）
@@ -129,7 +129,7 @@ D:/anaconda3/python.exe -m src.model.train
 D:/anaconda3/python.exe -m pytest tests -q
 ```
 
-- 当前 **202 passed**；`tests/` 按职责分为六类：接口（TestClient 覆盖 19 条路由、`{code,message,data}` 结构、404/422/405/500 分支、games 新筛选、OpenAPI 元数据）、模块（`market` / `similar`（含 `diversify` 重排）/ `diversity` / `preference` / `predict` 的签名、字段、确定性、缓存与性能）、数据质量（用真实 `data/steam.db` 断言行数、无孤儿/重复、取值范围、v2/v3 字段与产物）、校验脚本（`test_validate.py`）、环境自检（`test_verify_env.py`）与端到端（`tests/e2e/test_e2e.py`：真实起 uvicorn 进程跑完 19 条路由 + 错误包 + 8 并发）。
+- 当前 **331 passed**（约 43s；2026-12-25 重跑；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核共新增 129 条；1 条无关第三方 StarletteDeprecationWarning）；`tests/` 按职责分为六类：接口（TestClient 覆盖 19 条路由、`{code,message,data}` 结构、404/422/405/500 分支、games 新筛选、OpenAPI 元数据）、模块（`market` / `similar`（含 `diversify` 重排）/ `diversity` / `preference` / `predict` 的签名、字段、确定性、缓存与性能）、数据质量（用真实 `data/steam.db` 断言行数、无孤儿/重复、取值范围、v2/v3 字段与产物）、校验脚本（`test_validate.py`）、环境自检（`test_verify_env.py`）与端到端（`tests/e2e/test_e2e.py`：真实起 uvicorn 进程跑完 19 条路由 + 错误包 + 8 并发）。
 - 测试只读数据库，不写库；前端 UI 自动化（Playwright，35 条）在 `tests/e2e/specs/`，由 B 维护。
 
 ### 跑看板与 UI 自动化（B 交付，2026-12-24 合入）
@@ -155,6 +155,7 @@ docker compose -f deploy/docker-compose.yml up -d --build   # api(:8000) + web(:
 
 - `deploy/`：`Dockerfile.api`（python:3.13-slim + libgomp1 + 内置 `data/steam.db` 与 `data/processed/`，非 root，HEALTHCHECK）、`Dockerfile.web`（node:22-alpine 构建 → nginx:1.27-alpine 托管 + `/api` 反代）、`docker-compose.yml`（无 volume；数据更新 = 重建镜像）、`nginx.conf`、`README.md`、`.env.example`
 - 根 `.dockerignore`（构建上下文 = 仓库根）：排除 `data/raw`、`frontend/node_modules`、`tests`、`docs` 等；**不排** `data/`、`*.db`、`deploy/`
+- 验证状态（2026-12-25）：B 本机实跑通过（api healthy、web Up、`http://127.0.0.1:8080/api/health` code=0）；**A 机无 Docker 守护进程，容器未在 A 机复测**
 - 详见 `deploy/README.md`（含自检清单与常见问题）
 
 ### 重新生成评论汇总与主题

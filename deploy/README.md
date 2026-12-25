@@ -75,7 +75,7 @@ PIP_INDEX_URL=https://pypi.org/simple/ NPM_REGISTRY=https://registry.npmjs.org/ 
 `data/raw/` 没被 `.dockerignore` 排除（它在仓库根，不在 `deploy/`）；确认根目录有 `.dockerignore`。
 
 **6. pydantic / starlette 版本冲突**
-Dockerfile 里没有钉版本（跟 `requirements.txt` 一致；本机 `.venv` 已验证 `pytest 202 passed`）。若 CI 里 `pip install` 解析出问题，在容器里复现并把 `pip freeze` 贴给 A 看。
+Dockerfile 里没有钉版本（跟 `requirements.txt` 一致；本机 `.venv` 已验证 `pytest` 全绿（2026-12-24 为 202 passed，2026-12-25 为 331 passed））。若 CI 里 `pip install` 解析出问题，在容器里复现并把 `pip freeze` 贴给 A 看。
 
 **7. verify_env 报 `lightgbm(OSError)` 或 `libgomp.so.1: cannot open shared object file`**
 `python:3.13-slim` 没有 OpenMP 运行时。`Dockerfile.api` 已装 `libgomp1`（apt-get），若改动后退回旧镜像，重新 `up -d --build api` 即可。这是 lightgbm 的 wheel 依赖，不是 requirements 或数据的问题。

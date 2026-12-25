@@ -103,8 +103,11 @@ _ERROR_REASONS: dict[str, str] = {
     "missing": "缺少必填项",
     "int_parsing": "必须是整数",
     "int_type": "必须是整数",
+    "int_from_float": "必须是整数（不能带小数）",
     "float_parsing": "必须是数字",
     "float_type": "必须是数字",
+    "model_attributes_type": "必须是对象（JSON 对象）",
+    "dict_type": "必须是对象（JSON 对象）",
     "bool_parsing": "必须是 true 或 false",
     "bool_type": "必须是 true 或 false",
     "string_type": "必须是字符串",
@@ -118,14 +121,23 @@ _ERROR_REASONS: dict[str, str] = {
 }
 
 
+def _has_cjk(text: str) -> bool:
+    """是否含中日韩统一表意文字（用于判断自定义校验器文案是否已是中文）。"""
+    return any("\u4e00" <= ch <= "\u9fff" for ch in text)
+
+
 def _validation_error_reason(err: dict) -> str:
-    """把单条 Pydantic 校验错误转成中文原因；自定义校验器（value_error）原样使用其文案。"""
+    """把单条 Pydantic 校验错误转成中文原因。
+
+    自定义校验器（value_error）抛出的中文整句原样使用；若是英文/空文案则回退
+    「取值不合法」，避免 Pydantic 内置校验器的英文消息泄漏到 422 文案里。
+    """
     msg = str(err.get("msg", "取值不合法"))
     etype = str(err.get("type", ""))
     if etype == "value_error" or msg.startswith("Value error, "):
         if msg.startswith("Value error, "):
-            return msg[len("Value error, "):]
-        return msg
+            msg = msg[len("Value error, "):]
+        return msg if _has_cjk(msg) else "取值不合法"
     template = _ERROR_REASONS.get(etype)
     if template is None:
         return "取值不合法"

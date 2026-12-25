@@ -1,8 +1,8 @@
 # Steam 游戏市场分析与智能推荐系统 — 项目总计划
 
-> 版本：v1.6 ｜ 日期：2026-12-24 ｜ 成员：A（数据/算法/接口）、B（页面/部署/测试）
+> 版本：v1.7 ｜ 日期：2026-12-25 ｜ 成员：A（数据/算法/接口）、B（页面/部署/测试）
 > 用途：内部工作底稿，用于对齐流程、分工与时间；不是最终报告。最终先交代码和 PPT，报告周日后再补。
-> v1.6 说明（2026-12-24）：B 的 Docker 与样式两个 PR 合入 main——`deploy/` 落地（api 镜像 python:3.13-slim + libgomp1 + 内置 data，web 镜像 node:22-alpine 构建 → nginx:1.27-alpine 反代 `/api`，compose 无 volume，根 `.dockerignore`），B 本机实跑通过（api healthy、`/api/health` up、verify_env 12 PASS）；`frontend/src` 字号整体放大一档 + 口碑页长度分布图例避让右 y 轴名。v1.5 说明（2026-12-24）：B 的看板前端合入 main——`frontend/`（Vue3 + ECharts，18 文件）+ `tests/e2e/specs/`（Playwright 35 条）；`deploy/` 仍待 B 的 Docker 提交。v1.4 说明（2026-12-24）：**数据入库**——`data/steam.db` 与 `data/processed/` 纳入 Git，`git pull` 即得，不再传数据包；测试 202 passed、19 条路由、19 JSON + 2 模型。v1.3 说明：按实际交付状态核对了关键事实；下方排期与分工等历史规划内容保留原样。
+> v1.7 说明（2026-12-25）：口径同步——测试数现状由 202 passed 更新为 **331 passed**（约 43s；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核共新增 129 条；1 条无关第三方 StarletteDeprecationWarning）；接口契约 / API 文档引用升至 **v3.6**（2026-12-25：`/api/analytics/tags` 的 `top` 上限 500、`/api/predict/{appid}` 新增 `decision_threshold: 0.5`、422 `message` 全中文、`achievements`/`required_age` 口径）；补充 Docker 验证现状：B 本机实跑通过（api healthy / web Up / `http://127.0.0.1:8080/api/health` code=0），**A 机无 Docker 守护进程、容器未在 A 机复测**。v1.6 说明（2026-12-24）：B 的 Docker 与样式两个 PR 合入 main——`deploy/` 落地（api 镜像 python:3.13-slim + libgomp1 + 内置 data，web 镜像 node:22-alpine 构建 → nginx:1.27-alpine 反代 `/api`，compose 无 volume，根 `.dockerignore`），B 本机实跑通过（api healthy、`/api/health` up、verify_env 12 PASS）；`frontend/src` 字号整体放大一档 + 口碑页长度分布图例避让右 y 轴名。v1.5 说明（2026-12-24）：B 的看板前端合入 main——`frontend/`（Vue3 + ECharts，18 文件）+ `tests/e2e/specs/`（Playwright 35 条）；`deploy/` 仍待 B 的 Docker 提交。v1.4 说明（2026-12-24）：**数据入库**——`data/steam.db` 与 `data/processed/` 纳入 Git，`git pull` 即得，不再传数据包；测试 202 passed、19 条路由、19 JSON + 2 模型。v1.3 说明：按实际交付状态核对了关键事实；下方排期与分工等历史规划内容保留原样。
 
 ## 1. 项目基本信息
 
@@ -14,7 +14,7 @@
 | 时间 | 周三晚起步，周四至周日每人每天 4–6 小时 |
 | 数据 | 游戏：FronkonGames 官方 `games.csv`（2026-12-20 快照）前 **5,000** 款（`games` 31 列 = 基础 18 列 + v2 8 列 + v3 5 列扩展；`game_tags` 95,130 条 / 462 个标签）；评论：everyinfra 英文评论 **100 款 × 500 条 = 50,000 条**（`seed=42`）；SteamSpy 实时抓取仅用于时效性对比 |
 | 功能 | 市场看板、相似推荐、偏好推荐、好评率预测（全特征 + 发售前双模型）、评论口碑与差评主题 |
-| 技术 | Python + SQLite + FastAPI + pytest；前端 Vue3 + ECharts（B 负责，A 不参与页面）；`deploy/` Docker 一键启动已落地（2026-12-24，api :8000 + web :8080） |
+| 技术 | Python + SQLite + FastAPI + pytest；前端 `frontend/` Vue3 + ECharts + Element Plus + Vite（B 负责，A 不参与页面）；`deploy/` Docker 一键启动已落地（2026-12-24，api :8000 + web :8080；B 机实跑验证，A 机无 Docker 守护进程、容器未在 A 机复测） |
 | 数据 | **已入库**（v1.4，2026-12-24 起）：`data/steam.db` + `data/processed/` 随 Git 分发，`git pull` 即得；`data/raw/` 原始数据（约 1.2GB）不入库。历史 `B数据包_steam数据与模型_v3.zip` 仅作离线备份 |
 | 演示 | 本地启动 |
 | 不做 | 登录权限、实时链路、协同过滤主链路、本地大模型、多模型对比 |
@@ -120,7 +120,7 @@
 - `GET /api/analytics/reviews/samples`
 - `GET /api/predict/{appid}`
 
-（完整参数、响应示例与错误码见 `docs/API文档.md` v3.5 与 `docs/接口契约.md` v3.5。）
+（完整参数、响应示例与错误码见 `docs/API文档.md` v3.6 与 `docs/接口契约.md` v3.6（2026-12-25）；v3.6 四条口径：tags `top` 1–500、predict `decision_threshold: 0.5`、422 `message` 全中文、`achievements`/`required_age` 原值口径。）
 
 ### 5.3 交接点
 
@@ -136,12 +136,12 @@
 - 模型有 5 折 AUC/F1；评论页能显示情感分布和差评关键词。
 - 周日 18:00 前提交代码和 PPT。
 
-**v1.3 实际达成核对**（`pytest tests -q` → 202 passed；`scripts/validate.py` → 30 项 PASS、warnings=0）：
+**实际达成核对（2026-12-25 更新）**（`pytest tests -q` → **331 passed**（约 43s；2026-12-25 重跑；v1.3 当时为 202，A 侧 v3.6 四条口径 + 代码复核共新增 129 条）；`scripts/validate.py` → 30 项 PASS、warnings=0）：
 - 数据：`games` 5,000 行 / 31 列、`game_tags` 95,130 行、`reviews` 50,000 行（100 款 × 500 条）、`review_summary` 100 行。
 - 接口：19 条路由，版本 0.3.0，统一返回包 + 404/405/422/500 错误包。
 - 模型：全特征 76 维（5 折 CV AUC 0.8137 / 严格 holdout AUC 0.8247 / Brier 0.1437 / ECE 0.0373）；发售前 90 维（5 折 CV AUC 0.8048 / 时间外 ≤2022→≥2023 AUC 0.7882 / Brier 0.1623）。
 - 推荐：相似推荐（标签 Jaccard 等，`shared_tags`/`reason`）+ 偏好推荐（可解释 `reason`，文案用“玩家拥有”而非“销量”）。
-- 文档：需求底稿 v1.3、接口契约 v3.5、API 文档 v3.5、模型评估（含 §7 校准、§13 错误分析、§14 阈值实验、§15 回归与三档、§16 多 seed 稳健性）、推荐评估、评论数据质量、实时性对比；数据已入库（v1.4），历史数据包 `B数据包_steam数据与模型_v3.zip` 仅作离线备份。
+- 文档：需求底稿 v1.3、接口契约 v3.6（2026-12-25）、API 文档 v3.6（2026-12-25）、模型评估（含 §7 校准、§13 错误分析、§14 阈值实验、§15 回归与三档、§16 多 seed 稳健性）、推荐评估、评论数据质量、实时性对比；数据已入库（v1.4），历史数据包 `B数据包_steam数据与模型_v3.zip` 仅作离线备份。
 
 ## 7. 风险与降级
 
@@ -164,6 +164,7 @@
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
+| v1.7 | 2026-12-25 | 口径同步：pytest 现状 202 → **331 passed**（约 43s；A 侧 v3.6 四条口径 + 代码复核共新增 129 条）；接口契约 / API 文档引用 v3.5 → v3.6（2026-12-25）；§6 达成核对更新为 331 passed；补充 Docker 仅 B 机实跑、A 机未复测的验证现状 |
 | v1.0 | 2026-12-23 | 初版：确定流程、分工、排期、交接边界 |
 | v1.1 | 2026-12-23 | 评论分析归 B；接口全归 A；PPT 两人审；工时 A≈18h、B≈17h |
 | v1.2 | 2026-12-23 | 前端确定 Vue3 + ECharts，B 负责，A 不参与页面；B 工时调整为约 20h |
