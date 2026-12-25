@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from '../fixtures.js'
 
 test.describe('P3 偏好推荐', () => {
   test('快捷组合「Rogue 系 · ≤$30 · ≥80%」→ 返回推荐列表带理由', async ({ page }) => {
@@ -26,9 +26,9 @@ test.describe('P3 偏好推荐', () => {
     const first = page.locator('.rec-card').first()
     await expect(first.locator('.rec-break')).toBeVisible()
     await expect(first.locator('.break-bar span')).toHaveCount(3)
-    await expect(first.locator('.break-legend')).toContainText('标签匹配 50%')
-    await expect(first.locator('.break-legend')).toContainText('好评率 30%')
-    await expect(first.locator('.break-legend')).toContainText('拥有量 20%')
+    await expect(first.locator('.break-legend')).toContainText('标签匹配 权重 50%')
+    await expect(first.locator('.break-legend')).toContainText('好评率 权重 30%')
+    await expect(first.locator('.break-legend')).toContainText('拥有量 权重 20%')
     await expect(first.locator('.rec-facts')).toContainText('玩家拥有')
     await expect(first.locator('.rec-facts')).not.toContainText('份')
   })

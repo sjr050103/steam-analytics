@@ -26,11 +26,32 @@
           <span>{{ item.label }}</span>
         </router-link>
       </nav>
+
+      <!-- 页面缩放条（类 Word 缩放）：70%–150%，本地记忆 -->
+      <div class="zoom-ctl" title="页面缩放">
+        <button class="zoom-btn" type="button" aria-label="缩小" @click="stepZoom(-10)">−</button>
+        <input
+          class="zoom-range"
+          type="range"
+          min="70"
+          max="150"
+          step="5"
+          :value="zoom"
+          aria-label="页面缩放"
+          @input="onRangeInput"
+        />
+        <button class="zoom-btn" type="button" aria-label="放大" @click="stepZoom(10)">+</button>
+        <span class="zoom-val mono">{{ zoom }}%</span>
+        <button class="zoom-btn zoom-reset" type="button" @click="resetZoom">100%</button>
+      </div>
     </header>
 
     <main class="main">
       <router-view v-slot="{ Component }">
-        <component :is="Component" />
+        <!-- BUG-18：缓存页面实例，浏览器后退时保留筛选条件与推荐结果 -->
+        <keep-alive>
+          <component :is="Component" />
+        </keep-alive>
       </router-view>
     </main>
 
@@ -42,6 +63,7 @@
 </template>
 
 <script setup>
+import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
 const route = useRoute()
@@ -57,6 +79,53 @@ function isActive(item) {
   if (item.to === '/') return route.path === '/'
   return route.path === item.to || route.path.startsWith(item.to + '/')
 }
+
+// —— 页面缩放（70%–150%，step 5，localStorage 记忆）——
+const ZOOM_KEY = 'steam-analytics.zoom'
+const zoom = ref(100)
+
+function applyZoom() {
+  const v = Math.min(150, Math.max(70, Number(zoom.value) || 100))
+  zoom.value = v
+  document.documentElement.style.zoom = `${v}%`
+  try {
+    localStorage.setItem(ZOOM_KEY, String(v))
+  } catch (e) {
+    /* 隐私模式下忽略 */
+  }
+  // 通知 ECharts 重新计算容器尺寸
+  window.dispatchEvent(new Event('resize'))
+}
+
+function stepZoom(delta) {
+  zoom.value = Math.min(150, Math.max(70, zoom.value + delta))
+  applyZoom()
+}
+
+function onRangeInput(e) {
+  const v = Number(e.target.value)
+  if (!Number.isFinite(v)) return
+  zoom.value = Math.min(150, Math.max(70, v))
+  applyZoom()
+}
+
+function resetZoom() {
+  zoom.value = 100
+  applyZoom()
+}
+
+onMounted(() => {
+  let saved = null
+  try {
+    saved = Number(localStorage.getItem(ZOOM_KEY))
+  } catch (e) {
+    saved = null
+  }
+  if (saved >= 70 && saved <= 150) {
+    zoom.value = saved
+    applyZoom()
+  }
+})
 </script>
 
 <style scoped>
@@ -114,6 +183,27 @@ function isActive(item) {
   border-color: rgba(91, 200, 245, 0.28);
 }
 .nav-idx { font-size: 11px; opacity: 0.7; }
+
+.zoom-ctl { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.zoom-btn {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink-dim);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+.zoom-btn:hover { color: var(--cyan); border-color: rgba(91, 200, 245, 0.5); }
+.zoom-reset { width: auto; padding: 0 6px; font-size: 11px; font-family: var(--mono); }
+.zoom-range { width: 96px; accent-color: var(--cyan); cursor: pointer; }
+.zoom-val { font-size: 12px; color: var(--ink-dim); width: 40px; text-align: right; }
 
 .main { flex: 1; }
 

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from '../fixtures.js'
 
 test.describe('P1 市场总览', () => {
   test('加载总览：KPI 与各图表容器出现，无接口报错', async ({ page }) => {

@@ -36,10 +36,57 @@
         <div class="price-block">
           <div class="price-value num">{{ usd(game.price) }}</div>
           <div class="score-label">
-            <template v-if="game.discount > 0">原价 ${{ game.initial_price }} · 折扣 {{ game.discount }}%</template>
-            <template v-else>现价（美元）</template>
+            <template v-if="game.price === 0">免费游戏</template>
+            <template v-else-if="game.discount > 0">原价 ${{ game.initial_price }} · 折扣 {{ game.discount }}%</template>
+            <template v-else>当前售价</template>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- v3.7 插图：轮播式滚动展示（封面 + 最多 3 张截图；5 秒自动切换，可手动） -->
+    <div
+      v-if="game && mediaSlides.length"
+      class="card media-card carousel"
+      :data-index="slideIndex"
+      @mouseenter="carouselHover = true"
+      @mouseleave="carouselHover = false"
+      @focusin="carouselHover = true"
+      @focusout="carouselHover = false"
+    >
+      <div class="carousel-viewport">
+        <div class="carousel-track" :style="{ transform: `translateX(-${slideIndex * 100}%)` }">
+          <div v-for="(s, i) in mediaSlides" :key="s.key" class="carousel-slide">
+            <img
+              v-if="s.src && !slideBroken[i]"
+              :src="s.src"
+              :alt="s.alt"
+              decoding="async"
+              referrerpolicy="no-referrer"
+              @error="slideBroken[i] = true"
+            />
+            <div v-else class="media-banner--placeholder" :aria-label="s.alt">{{ (game.name || '?').slice(0, 1) }}</div>
+            <span class="carousel-tag mono">{{ s.tag }}</span>
+          </div>
+        </div>
+
+        <template v-if="mediaSlides.length > 1">
+          <button type="button" class="carousel-arrow prev" aria-label="上一张" @click="prevSlide">‹</button>
+          <button type="button" class="carousel-arrow next" aria-label="下一张" @click="nextSlide">›</button>
+          <div class="carousel-count mono">{{ slideIndex + 1 }} / {{ mediaSlides.length }}</div>
+          <div class="carousel-dots">
+            <button
+              v-for="(s, i) in mediaSlides"
+              :key="'dot-' + s.key"
+              type="button"
+              class="carousel-dot"
+              :class="{ active: i === slideIndex }"
+              :aria-label="`第 ${i + 1} 张`"
+              :aria-current="i === slideIndex ? 'true' : 'false'"
+              @click="goSlide(i)"
+            ></button>
+          </div>
+        </template>
       </div>
     </div>
 
@@ -63,6 +110,27 @@
         <div class="stat-k">平均游玩时长</div>
         <div class="stat-v num">{{ hours(game.average_forever) }}</div>
         <div class="stat-h">中位 {{ hours(game.median_forever) }}</div>
+      </div>
+    </div>
+
+    <!-- 口碑预测（BUG-12）：调 /api/predict，展示综合/发售前两档概率 -->
+    <div v-if="game && prediction" class="card pred-summary">
+      <div class="pred-head">
+        <span class="pred-title">口碑预测</span>
+        <span class="faint">LightGBM · 目标 好评率 ≥ {{ prediction.threshold }} 记正类 · 判定阈值 {{ prediction.decision_threshold ?? 0.5 }}（概率 ≥ {{ prediction.decision_threshold ?? 0.5 }} 判「高口碑」）</span>
+      </div>
+      <div class="pred-row">
+        <div class="pred-item">
+          <span class="pred-k">综合预测</span>
+          <b class="pred-v num">{{ pct(prediction.probability) }}</b>
+          <span class="tag-chip" :class="prediction.predicted_class === 1 ? 'cyan' : 'amber'">{{ prediction.label }}</span>
+        </div>
+        <div class="pred-item" v-if="prediction.pre_release">
+          <span class="pred-k">发售前预测</span>
+          <b class="pred-v num">{{ pct(prediction.pre_release.probability) }}</b>
+          <span class="tag-chip" :class="prediction.pre_release.predicted_class === 1 ? 'cyan' : 'amber'">{{ prediction.pre_release.label }}</span>
+        </div>
+        <router-link class="pred-link" :to="`/reviews?appid=${game.appid}`">查看评论口碑 →</router-link>
       </div>
     </div>
 
@@ -149,7 +217,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import api from '../api'
 import { compact, hours, pct, usd } from '../utils/format'
@@ -165,6 +233,77 @@ const simError = ref('')
 const hasReview = ref(false)
 const diversify = ref(false)
 const aboutOpen = ref(false)
+const prediction = ref(null)
+let loadSeq = 0
+let reviewGamesPromise = null
+
+// —— v3.7 插图轮播：封面 + 最多 3 张截图，5 秒自动滚动，可手动切换 ——
+const slideIndex = ref(0)
+const slideBroken = reactive({})
+const carouselHover = ref(false)
+const AUTOPLAY_MS = 5000
+let autoTimer = null
+
+const mediaSlides = computed(() => {
+  const g = game.value
+  if (!g) return []
+  const slides = [{ key: 'banner', src: g.header_image || '', alt: g.name, tag: '封面' }]
+  ;(g.screenshots || []).forEach((src, i) => {
+    slides.push({ key: `shot-${i}`, src, alt: `${g.name} 截图 ${i + 1}`, tag: `截图 ${i + 1}` })
+  })
+  return slides
+})
+
+function nextSlide() {
+  const n = mediaSlides.value.length
+  if (n) slideIndex.value = (slideIndex.value + 1) % n
+}
+function prevSlide() {
+  const n = mediaSlides.value.length
+  if (n) slideIndex.value = (slideIndex.value - 1 + n) % n
+}
+function goSlide(i) {
+  slideIndex.value = i
+}
+function resetSlideBroken() {
+  Object.keys(slideBroken).forEach((k) => delete slideBroken[k])
+}
+function stopAuto() {
+  if (autoTimer) {
+    clearInterval(autoTimer)
+    autoTimer = null
+  }
+}
+function startAuto() {
+  stopAuto()
+  if (mediaSlides.value.length <= 1) return
+  autoTimer = setInterval(() => {
+    if (carouselHover.value || document.hidden) return
+    slideIndex.value = (slideIndex.value + 1) % mediaSlides.value.length
+  }, AUTOPLAY_MS)
+}
+
+// 切换游戏（slides 重新生成）时从第 1 张开始并重新计时
+watch(
+  () => mediaSlides.value.length,
+  (n) => {
+    slideIndex.value = 0
+    if (n > 1) startAuto()
+    else stopAuto()
+  }
+)
+onBeforeUnmount(stopAuto)
+
+// BUG-15：100 款评论样本游戏列表只拉一次并缓存（切换游戏不重复请求）
+function getReviewGames() {
+  if (!reviewGamesPromise) {
+    reviewGamesPromise = api.reviewGames(100).then((r) => {
+      if (!r.ok) reviewGamesPromise = null
+      return r
+    })
+  }
+  return reviewGamesPromise
+}
 
 async function loadSimilar() {
   const s = await api.similar(appid.value, 10, diversify.value)
@@ -177,18 +316,34 @@ async function loadSimilar() {
 }
 
 async function load(aid) {
+  const my = ++loadSeq
   loading.value = true
   error.value = ''
   game.value = null
   similar.value = []
   simError.value = ''
   aboutOpen.value = false
+  prediction.value = null
+  slideIndex.value = 0
+  resetSlideBroken()
+  hasReview.value = false
 
-  const [g, s] = await Promise.all([api.gameDetail(aid), api.similar(aid, 10, diversify.value)])
+  const [g, s, p] = await Promise.all([
+    api.gameDetail(aid),
+    api.similar(aid, 10, diversify.value),
+    api.predict(aid),
+  ])
+  if (my !== loadSeq) return
   loading.value = false
 
   if (!g.ok) {
-    error.value = g.code === 404 ? `游戏 ${aid} 不存在（404）` : g.message
+    if (g.code === 404) {
+      error.value = `游戏 ${aid} 不存在（404）`
+    } else if (g.code === 422) {
+      error.value = '游戏编号格式不正确，请从游戏库进入'
+    } else {
+      error.value = g.message.replace(/^参数错误：/, '')
+    }
     return
   }
   game.value = g.data
@@ -198,9 +353,11 @@ async function load(aid) {
   } else {
     simError.value = s.message
   }
+  if (p.ok) prediction.value = p.data
 
   // 是否在 100 款有评论样本的游戏里（决定是否显示"看评论口碑"入口）
-  const rg = await api.reviewGames(100)
+  const rg = await getReviewGames()
+  if (my !== loadSeq) return
   if (rg.ok) hasReview.value = rg.data.some((x) => String(x.appid) === String(aid))
 }
 
@@ -248,6 +405,124 @@ watch(
 .stat-h { font-size: 12px; color: var(--ink-faint); }
 
 .card-extra { padding: 12px 16px; margin-bottom: 10px; }
+
+.media-card { padding: 12px 14px; margin-bottom: 10px; }
+
+/* v3.7 插图轮播 */
+.carousel-viewport {
+  position: relative;
+  width: 100%;
+  max-width: 860px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #12212e;
+}
+.carousel-track {
+  display: flex;
+  height: 100%;
+  transition: transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
+  will-change: transform;
+}
+.carousel-slide {
+  position: relative;
+  flex: 0 0 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.carousel-slide img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.media-banner--placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-faint);
+  font-family: var(--mono);
+  font-size: 44px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 8px;
+  background: #12212e;
+}
+.carousel-tag {
+  position: absolute;
+  left: 12px;
+  top: 10px;
+  font-size: 11px;
+  color: var(--ink);
+  background: rgba(10, 18, 27, 0.68);
+  padding: 2px 7px;
+  border-radius: 4px;
+  pointer-events: none;
+}
+.carousel-count {
+  position: absolute;
+  right: 12px;
+  top: 10px;
+  font-size: 11px;
+  color: var(--ink-dim);
+  background: rgba(10, 18, 27, 0.68);
+  padding: 2px 7px;
+  border-radius: 4px;
+  pointer-events: none;
+}
+.carousel-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(154, 184, 208, 0.35);
+  background: rgba(10, 18, 27, 0.72);
+  color: var(--ink);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+.carousel-arrow:hover { color: var(--cyan); border-color: rgba(91, 200, 245, 0.6); background: rgba(10, 18, 27, 0.9); }
+.carousel-arrow.prev { left: 10px; }
+.carousel-arrow.next { right: 10px; }
+.carousel-dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.carousel-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  border: none;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.38);
+  cursor: pointer;
+  transition: width 0.2s, background 0.2s;
+}
+.carousel-dot.active { width: 20px; background: var(--cyan); }
+
+.pred-summary { padding: 12px 16px; margin-bottom: 10px; }
+.pred-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 8px; }
+.pred-title { font-size: 14px; font-weight: 600; }
+.pred-head .faint { font-size: 12px; }
+.pred-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; }
+.pred-item { display: inline-flex; align-items: baseline; gap: 8px; }
+.pred-k { font-size: 12px; color: var(--ink-dim); }
+.pred-v { font-size: 20px; font-weight: 700; color: var(--cyan); }
+.pred-link { margin-left: auto; font-size: 13px; }
 .extra { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; }
 .extra-item { display: inline-flex; align-items: baseline; gap: 8px; font-size: 13px; }
 .extra-k { color: var(--ink-dim); }

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from '../fixtures.js'
 
 test.describe('三条核心流程（验收路径）', () => {
   test('流程①：总览 → 榜单 → 详情 → 相似推荐', async ({ page }) => {

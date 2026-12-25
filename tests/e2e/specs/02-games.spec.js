@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from '../fixtures.js'
 
 test.describe('P2 游戏库（搜索 / 筛选 / 分页）', () => {
   test('默认列表展示 5000 款，表格有数据', async ({ page }) => {

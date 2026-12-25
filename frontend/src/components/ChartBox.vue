@@ -19,6 +19,8 @@ function render() {
   if (!el.value) return
   if (!chart) chart = echarts.init(el.value, null, { renderer: 'canvas' })
   chart.setOption(props.option, true)
+  // 供 e2e 断言图表 option（如右轴 min / 轴标签）
+  el.value.__echarts = chart
 }
 
 onMounted(() => {

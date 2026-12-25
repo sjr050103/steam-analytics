@@ -25,9 +25,9 @@
         @change="onPick"
       >
         <el-option
-          v-for="g in reviewGames"
+          v-for="g in pickerOptions"
           :key="g.appid"
-          :label="`${g.name} · 评论 ${g.reviews} · 总体好评率 ${pct(g.positive_rate)}`"
+          :label="optionLabel(g)"
           :value="g.appid"
         />
       </el-select>
@@ -37,6 +37,7 @@
         <span>总体好评率（全量口径）</span>
         <b class="mono cyan-text">{{ pct(currentMeta.positive_rate) }}</b>
       </span>
+      <router-link v-if="currentAppid" class="picker-detail-link" :to="`/games/${currentAppid}`">查看该游戏详情 →</router-link>
     </div>
 
     <el-alert v-if="error" type="error" :title="error" :closable="false" class="alert" />
@@ -50,8 +51,9 @@
     <!-- 200 空样本：游戏存在但无评论样本（如 730） -->
     <div v-else-if="review && !hasSample" class="card empty-card">
       <div class="empty-title">{{ review.name }} 暂无评论样本</div>
-      <div class="faint">
-        该游戏不在 100 款评论抽样游戏内，接口返回 200 空数据（分布全 0、情感分为 null、topics 为 []）；请从上方下拉选择有评论样本的游戏。
+      <div class="faint">该游戏暂无评论样本，请从上方选择一款有评论样本的游戏。</div>
+      <div class="empty-link">
+        <router-link :to="`/games/${currentAppid}`">查看 {{ review.name }} 详情 →</router-link>
       </div>
     </div>
 
@@ -109,7 +111,7 @@
                 <i class="faint">{{ b.positive_rate === null || b.positive_rate === undefined ? '—' : (b.positive_rate * 100).toFixed(1) + '%' }}</i>
               </span>
             </div>
-            <ChartBox :option="lengthOption" height="240px" />
+            <ChartBox :option="lengthOption" height="240px" data-chart="length" />
           </div>
 
           <div class="mini full">
@@ -168,7 +170,7 @@
           <div class="redline">
             <b>口径红线</b>：本页评论模块为「抽样 500 条」口径；游戏总体好评率一律以全量 games.positive_rate 为准（上方选择器旁已标）。
             抽样评论好评率与全量好评率平均绝对偏差 4.27pp（最大 Batman™: Arkham Knight −31.45pp）；长评样本中差评占比更高（&lt;50字 91.66% → 500字+ 79.28%），只描述差异、不推断因果；
-            措辞只用「疑似复读/模板污染/样本偏差」，不写「刷评/水军」。情感分是 VADER 词典法，与玩家点赞严格一致率 74.0%（宽松 75.2%，n=50000），仅供参考；主题是差评样本内聚类，不是全量评论占比。
+            措辞只用「疑似复读/模板污染/样本偏差」，不写「刷评/水军」。情感分是 VADER 词典法，与玩家点赞严格一致率 74.0%（宽松 75.2%，n=50,000），仅供参考；主题是差评样本内聚类，不是全量评论占比。
           </div>
         </section>
 
@@ -178,7 +180,7 @@
             <span class="eyebrow">PREDICTION</span>
             <h2>好评率档位预测 <small>LightGBM · 全特征 CV AUC 0.8137 / 留出 0.8247</small></h2>
             <p class="block-desc">
-              目标：positive_rate ≥ 0.8 记为正类「高口碑」。左为<b>综合预测</b>（含发售后指标：游玩时长 / 在线 / 销量 / 价格等，适合事后复盘）；右为<b>发售前预测</b>（仅价格 / 类型 / 标签 / 年份 / 成就 / 平台 / 开发商历史口碑等，适合回答「上线前能不能预判」）。
+              目标定义：positive_rate ≥ 0.8 记为正类「高口碑」；判定阈值 decision_threshold（0.5）：probability ≥ 0.5 判为「高口碑」。左为<b>综合预测</b>（含发售后指标：游玩时长 / 在线 / 拥有量 / 价格等，适合事后复盘）；右为<b>发售前预测</b>（仅价格 / 类型 / 标签 / 年份 / 成就 / 平台 / 开发商历史口碑等，适合回答「上线前能不能预判」）。
             </p>
           </div>
 
@@ -193,7 +195,9 @@
                 :show-text="false"
                 :color="predict.predicted_class === 1 ? '#5bc8f5' : '#f2b95c'"
               />
-              <div class="pred-threshold faint mono">阈值 {{ predict.threshold }}（即好评率 80%）</div>
+              <div class="pred-threshold faint mono">
+                目标定义：好评率 ≥ {{ predict.threshold }} 记正类 · 判定阈值 {{ predict.decision_threshold ?? 0.5 }}（概率 ≥ {{ predict.decision_threshold ?? 0.5 }} 判「高口碑」）
+              </div>
               <div class="pred-label">
                 <span class="tag-chip" :class="predict.predicted_class === 1 ? 'cyan' : 'amber'">
                   {{ predict.label }}（predicted_class = {{ predict.predicted_class }}）
@@ -214,7 +218,9 @@
                   :show-text="false"
                   :color="predict.pre_release.predicted_class === 1 ? '#5bc8f5' : '#f2b95c'"
                 />
-                <div class="pred-threshold faint mono">阈值 {{ predict.pre_release.threshold }}（CV AUC 0.8048）</div>
+                <div class="pred-threshold faint mono">
+                  目标定义：好评率 ≥ {{ predict.pre_release.threshold }} 记正类 · 判定阈值 {{ predict.pre_release.decision_threshold ?? 0.5 }}（CV AUC 0.8048）
+                </div>
                 <div class="pred-label">
                   <span class="tag-chip" :class="predict.pre_release.predicted_class === 1 ? 'cyan' : 'amber'">
                     {{ predict.pre_release.label }}（predicted_class = {{ predict.pre_release.predicted_class }}）
@@ -238,7 +244,7 @@
               特征重要性 Top 10（综合模型 · 全局归一化）
               <span class="faint">和为 1 · 对同一模型所有游戏相同</span>
             </div>
-            <ChartBox :option="importanceOption" height="320px" />
+            <ChartBox :option="importanceOption" height="320px" data-chart="importance" />
           </div>
         </section>
       </div>
@@ -281,12 +287,13 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '../api'
 import ChartBox from '../components/ChartBox.vue'
 import { palette, axisStyle, tooltipStyle, baseGrid, baseTextStyle } from '../charts/theme'
-import { compact, pct } from '../utils/format'
+import { compact, num, pct } from '../utils/format'
+import { featureZh } from '../utils/labels'
 
 const route = useRoute()
 const router = useRouter()
@@ -295,6 +302,7 @@ const gamesLoading = ref(true)
 const loading = ref(false)
 const error = ref('')
 const notFound = ref(false)
+let loadSeq = 0
 
 const reviewGames = ref([])
 const currentAppid = ref(null)
@@ -303,6 +311,23 @@ const predict = ref(null)
 const samples = ref(null)
 
 const currentMeta = computed(() => reviewGames.value.find((g) => g.appid === currentAppid.value) || null)
+
+// 选择器选项：若当前 appid 不在 100 款样本内（730 空样本 / 999999 不存在），
+// 注入一条只用于回显的临时选项，避免选择框显示裸数字（BUG-10）。
+const pickerOptions = computed(() => {
+  const list = reviewGames.value
+  const aid = currentAppid.value
+  if (aid === null || aid === undefined || list.some((g) => g.appid === aid)) return list
+  const label = review.value?.name
+    ? `${review.value.name}（暂无样本）`
+    : `appid ${aid}（未找到）`
+  return [{ appid: aid, _temp: true, _label: label }, ...list]
+})
+
+function optionLabel(g) {
+  if (g._temp) return g._label
+  return `${g.name} · 样本 ${g.reviews} 条 · 总体好评率 ${pct(g.positive_rate)}`
+}
 
 const hasSample = computed(() => {
   const d = review.value?.sentiment_distribution
@@ -313,8 +338,8 @@ const hasTopics = computed(() => (review.value?.topics || []).some((t) => t.shar
 
 const agreementText = computed(() => {
   const v = review.value?.vader_agreement
-  if (!v) return '74.0%（宽松 75.2%，n=50000）'
-  return `${(v.strict_accuracy * 100).toFixed(1)}%（宽松 ${(v.lenient_accuracy * 100).toFixed(1)}%，n=${compact(v.n)}）`
+  if (!v) return '74.0%（宽松 75.2%，n=50,000）'
+  return `${(v.strict_accuracy * 100).toFixed(1)}%（宽松 ${(v.lenient_accuracy * 100).toFixed(1)}%，n=${num(v.n)}）`
 })
 
 function fmtScore(v) {
@@ -364,6 +389,9 @@ const sentimentOption = computed(() => {
 
 const lengthOption = computed(() => {
   const rows = review.value?.length_distribution || []
+  const rates = rows.map((r) => r.positive_rate).filter((v) => v !== null && v !== undefined)
+  const minRate = rates.length ? Math.min(...rates) : 0.5
+  const yMin = Math.max(0, Math.floor((minRate - 0.05) * 10) / 10)
   return {
     textStyle: baseTextStyle,
     // top 48 + 图例居中：右 y 轴名「好评率」在右上角，图例放 right:0 会和它叠字
@@ -377,7 +405,7 @@ const lengthOption = computed(() => {
         type: 'value',
         name: '好评率',
         nameTextStyle: { color: palette.dim },
-        min: 0.5,
+        min: yMin,
         max: 1,
         axisLabel: { color: palette.dim, formatter: (v) => `${Math.round(v * 100)}%` },
         splitLine: { show: false },
@@ -454,17 +482,21 @@ const topicsOption = computed(() => {
 
 const importanceOption = computed(() => {
   const rows = [...(predict.value?.feature_importance || [])].reverse()
+  const labels = rows.map((r) => featureZh(r.feature))
   return {
     textStyle: baseTextStyle,
     grid: { ...baseGrid, right: 60 },
     tooltip: {
       ...tooltipStyle('axis'),
-      formatter: (p) => `<b>${rows[p[0].dataIndex].feature}</b><br/>重要性 ${rows[p[0].dataIndex].importance}`,
+      formatter: (p) => {
+        const r = rows[p[0].dataIndex]
+        return `<b>${featureZh(r.feature)}</b>（${r.feature}）<br/>重要性 ${r.importance}`
+      },
     },
     xAxis: { type: 'value', ...axisStyle() },
     yAxis: {
       type: 'category',
-      data: rows.map((r) => r.feature),
+      data: labels,
       ...axisStyle({ axisLabel: { color: palette.ink, fontSize: 12 } }),
     },
     series: [
@@ -490,6 +522,7 @@ const importanceOption = computed(() => {
 })
 
 async function load(aid) {
+  const my = ++loadSeq
   loading.value = true
   error.value = ''
   notFound.value = false
@@ -502,13 +535,14 @@ async function load(aid) {
     api.predict(aid),
     api.reviewSamples(aid, 3),
   ])
+  if (my !== loadSeq) return
   loading.value = false
 
   if (!r.ok) {
     if (r.code === 404) {
       notFound.value = true
     } else {
-      error.value = r.message
+      error.value = r.message.replace(/^参数错误：/, '')
     }
   } else {
     review.value = r.data
@@ -533,7 +567,8 @@ onMounted(async () => {
   reviewGames.value = rg.data
 
   // URL 带 appid 时直接加载（即使不在 100 款内：730 走 200 空态、不存在的走 404 空态）
-  const fromQuery = Number(route.query.appid)
+  const rawQuery = route.query.appid
+  const fromQuery = Number(rawQuery)
   let aid
   if (Number.isInteger(fromQuery) && fromQuery > 0) {
     aid = fromQuery
@@ -543,8 +578,25 @@ onMounted(async () => {
     aid = reviewGames.value[0]?.appid ?? null
   }
   currentAppid.value = aid
+  // BUG-21：非法 appid（如 ?appid=abc）回退后，把地址栏也规范化成实际加载的 appid
+  if (aid !== null && rawQuery !== undefined && String(rawQuery) !== String(aid)) {
+    router.replace({ query: { ...route.query, appid: aid } })
+  }
   if (aid !== null) load(aid)
 })
+
+// keep-alive 下从其他页面带 ?appid= 回到本页时，按 query 重新加载（BUG-18 配套）
+watch(
+  () => route.query.appid,
+  (q) => {
+    if (route.path !== '/reviews') return
+    const n = Number(q)
+    if (Number.isInteger(n) && n > 0 && n !== currentAppid.value) {
+      currentAppid.value = n
+      load(n)
+    }
+  }
+)
 </script>
 
 <style scoped>
@@ -561,7 +613,8 @@ onMounted(async () => {
 .picker-select { width: 420px; max-width: 100%; }
 .picker-meta { display: inline-flex; gap: 6px; align-items: baseline; font-size: 13px; margin-left: auto; flex-wrap: wrap; }
 .cyan-text { color: var(--cyan); font-size: 15px; }
-
+.picker-detail-link { font-size: 13px; white-space: nowrap; }
+.empty-link { margin-top: 10px; font-size: 13px; }
 .alert { margin-bottom: 12px; }
 .warn { color: var(--amber); font-weight: 500; }
 

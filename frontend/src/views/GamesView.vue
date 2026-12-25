@@ -53,10 +53,25 @@
         empty-text="没有符合条件的游戏，试试放宽筛选条件"
         @row-click="(row) => goDetail(row.appid)"
       >
-        <el-table-column label="游戏" min-width="230">
+        <el-table-column label="游戏" min-width="260">
           <template #default="{ row }">
-            <span class="name">{{ row.name }}</span>
-            <span class="appid mono faint">{{ row.appid }}</span>
+            <div class="game-cell">
+              <img
+                v-if="row.header_image && !brokenCovers[row.appid]"
+                :src="row.header_image"
+                :alt="row.name"
+                loading="lazy"
+                decoding="async"
+                referrerpolicy="no-referrer"
+                class="cover"
+                @error="brokenCovers[row.appid] = true"
+              />
+              <span v-else class="cover cover--placeholder" :aria-label="row.name">{{ (row.name || '?').slice(0, 1) }}</span>
+              <span class="game-cell-text">
+                <span class="name">{{ row.name }}</span>
+                <span class="appid mono faint">{{ row.appid }}</span>
+              </span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="发行年份" prop="release_year" width="90" align="center" />
@@ -129,6 +144,7 @@ const total = ref(0)
 const page = ref(1)
 const pageSize = 20
 const tagOptions = ref([])
+const brokenCovers = reactive({})
 
 const filters = reactive({
   q: '',
@@ -150,7 +166,9 @@ function rateColor(rate) {
   return '#f2706a'
 }
 
+let searchSeq = 0
 async function search(p = 1) {
+  const my = ++searchSeq
   loading.value = true
   error.value = ''
   page.value = p
@@ -164,9 +182,10 @@ async function search(p = 1) {
   if (filters.max_price !== null && filters.max_price !== undefined) params.max_price = filters.max_price
 
   const r = await api.games(params)
+  if (my !== searchSeq) return
   loading.value = false
   if (!r.ok) {
-    error.value = r.message
+    error.value = r.message.replace(/^参数错误：/, '')
     items.value = []
     total.value = 0
     return
@@ -189,7 +208,7 @@ function goDetail(appid) {
 }
 
 async function loadTags() {
-  const r = await api.tags(100)
+  const r = await api.tags(500)
   if (r.ok) tagOptions.value = r.data
 }
 
@@ -241,6 +260,26 @@ onMounted(() => {
 .appid { margin-left: 8px; font-size: 11px; }
 .free { color: var(--green); }
 .genres { font-size: 12px; }
+
+.game-cell { display: flex; align-items: center; gap: 10px; }
+.game-cell-text { display: flex; align-items: baseline; min-width: 0; }
+.cover {
+  width: 74px;
+  height: 35px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 4px;
+  background: #12212e;
+  display: inline-block;
+}
+.cover--placeholder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-faint);
+  font-family: var(--mono);
+  font-size: 14px;
+}
 
 .rate-cell { display: flex; align-items: center; gap: 8px; }
 .rate-cell .el-progress { flex: 1; min-width: 60px; }

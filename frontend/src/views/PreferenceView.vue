@@ -5,7 +5,7 @@
         <div class="eyebrow">PREFERENCE RECOMMENDER · 03</div>
         <h1 class="page-title">偏好推荐</h1>
         <p class="page-sub">
-          选标签、给价格区间和最低好评率，按 <span class="mono">0.5×标签匹配 + 0.3×好评率 + 0.2×销量</span> 打分，返回 Top 20 并说明理由。
+          选标签、给价格区间和最低好评率，按 <span class="mono">0.5×标签匹配 + 0.3×好评率 + 0.2×拥有量</span> 打分，返回 Top 20 并说明理由。
         </p>
       </div>
     </div>
@@ -114,9 +114,9 @@
                   <span class="b-own" :style="{ width: barW(r.score_breakdown.owners) }"></span>
                 </div>
                 <div class="break-legend">
-                  <span><i class="dot tag"></i>标签匹配 50% · {{ fmt3(r.score_breakdown.tag_match) }}</span>
-                  <span><i class="dot rate"></i>好评率 30% · {{ fmt3(r.score_breakdown.positive_rate) }}</span>
-                  <span><i class="dot own"></i>拥有量 20% · {{ fmt3(r.score_breakdown.owners) }}</span>
+                  <span><i class="dot tag"></i>标签匹配 权重 50% · 贡献 {{ fmt3(r.score_breakdown.tag_match) }}</span>
+                  <span><i class="dot rate"></i>好评率 权重 30% · 贡献 {{ fmt3(r.score_breakdown.positive_rate) }}</span>
+                  <span><i class="dot own"></i>拥有量 权重 20% · 贡献 {{ fmt3(r.score_breakdown.owners) }}</span>
                 </div>
               </div>
             </div>
@@ -136,7 +136,7 @@
 
     <div class="note-bar">
       <span><b>打分</b>：score = 0.5×标签匹配 + 0.3×好评率 + 0.2×拥有量；三项加权贡献由接口 score_breakdown 给出，三段之和 ≈ score。</span>
-      <span><b>口径</b>：positive_rate 为全量好评率；owners_mid 是<b>玩家拥有量</b>（不是销量），统一写「玩家拥有」。</span>
+      <span><b>口径</b>：positive_rate 为全量好评率；owners_mid 是<b>玩家拥有量</b>（SteamSpy 区间估算中值），统一写「玩家拥有」。</span>
       <span><b>注意</b>：tags 是 OR 关系；传入库内不存在的标签会导致该标签匹配不到；price_min &gt; price_max 返回 422。</span>
     </div>
   </div>
@@ -151,6 +151,7 @@ const loading = ref(false)
 const error = ref('')
 const result = ref(null)
 const tagOptions = ref([])
+let submitSeq = 0
 
 const form = reactive({
   tags: [],
@@ -172,7 +173,7 @@ function barW(v) {
 }
 
 function breakTitle(b) {
-  return `标签匹配 ${fmt3(b.tag_match)}（50%）· 好评率 ${fmt3(b.positive_rate)}（30%）· 拥有量 ${fmt3(b.owners)}（20%）`
+  return `标签匹配 权重 50% · 贡献 ${fmt3(b.tag_match)}；好评率 权重 30% · 贡献 ${fmt3(b.positive_rate)}；拥有量 权重 20% · 贡献 ${fmt3(b.owners)}`
 }
 
 function buildBody() {
@@ -185,53 +186,54 @@ function buildBody() {
 }
 
 async function submit() {
+  const my = ++submitSeq
   loading.value = true
   error.value = ''
   const r = await api.preference(buildBody())
+  if (my !== submitSeq) return
   loading.value = false
   if (!r.ok) {
-    error.value = r.message
+    error.value = r.message.replace(/^参数错误：/, '')
     result.value = null
     return
   }
   result.value = r.data
 }
 
-function preset() {
+function clearForm() {
   form.tags = []
   form.price_min = null
   form.price_max = null
   form.minRatePct = 0
   form.free_only = false
   form.top = 20
+  error.value = ''
   result.value = null
 }
 
+function preset() {
+  clearForm()
+}
+
 function applyPreset(kind) {
+  clearForm()
   if (kind === 'rogue') {
     form.tags = ['Rogue-like', 'Action Roguelike', 'Rogue-lite']
     form.price_max = 30
-    form.price_min = null
     form.minRatePct = 80
-    form.free_only = false
-    form.top = 20
   } else if (kind === 'indie') {
     form.tags = ['Indie']
     form.price_max = 20
     form.minRatePct = 90
-    form.free_only = false
   } else if (kind === 'free') {
-    form.tags = ['Multiplayer', 'Free To Play']
-    form.price_min = null
-    form.price_max = null
-    form.minRatePct = 0
+    form.tags = ['Multiplayer', 'Free to Play']
     form.free_only = true
   }
   submit()
 }
 
 onMounted(async () => {
-  const r = await api.tags(100)
+  const r = await api.tags(500)
   if (r.ok) tagOptions.value = r.data
 })
 </script>

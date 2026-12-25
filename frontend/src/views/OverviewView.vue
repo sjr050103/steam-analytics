@@ -24,6 +24,17 @@
       </div>
     </section>
 
+    <!-- 核心发现（BUG-17）：首屏给结论，数字从接口取 -->
+    <section v-if="findings.length" class="card findings" aria-label="核心发现">
+      <div class="findings-head">
+        <span class="eyebrow">KEY FINDINGS</span>
+        <a href="#insights" class="findings-link">查看市场洞察 ↓</a>
+      </div>
+      <ul class="findings-list">
+        <li v-for="(f, i) in findings" :key="i" v-html="f"></li>
+      </ul>
+    </section>
+
     <!-- 图表区 -->
     <section class="grid">
       <div class="card span-7">
@@ -78,6 +89,17 @@
         <ul class="rank-list">
           <li v-for="(g, i) in topGames" :key="g.appid">
             <span class="rank-idx mono">{{ String(i + 1).padStart(2, '0') }}</span>
+            <img
+              v-if="g.header_image && !brokenCovers[g.appid]"
+              :src="g.header_image"
+              :alt="g.name"
+              loading="lazy"
+              decoding="async"
+              referrerpolicy="no-referrer"
+              class="rank-cover"
+              @error="brokenCovers[g.appid] = true"
+            />
+            <span v-else class="rank-cover rank-cover--placeholder" :aria-label="g.name">{{ (g.name || '?').slice(0, 1) }}</span>
             <router-link :to="`/games/${g.appid}`" class="rank-name">{{ g.name }}</router-link>
             <span class="rank-meta mono">
               <template v-if="topBy === 'reviews'">{{ compact(g.reviews_total) }} 评</template>
@@ -90,7 +112,7 @@
     </section>
 
     <!-- ===== 市场洞察（v2/v3 新增接口）===== -->
-    <div class="section-head">
+    <div class="section-head" id="insights">
       <h2>市场洞察</h2>
       <span class="faint">媒体评分 · 发行商集中度 · AI 披露（相关不等于因果）</span>
     </div>
@@ -175,7 +197,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import api from '../api'
 import ChartBox from '../components/ChartBox.vue'
 import { palette, axisStyle, tooltipStyle, baseGrid, baseTextStyle } from '../charts/theme'
@@ -194,6 +216,29 @@ const topBy = ref('reviews')
 const metacritic = ref(null)
 const publishers = ref(null)
 const ai = ref(null)
+const brokenCovers = reactive({})
+
+// 首屏核心发现（BUG-17）：3–4 句短结论，数字全部从已加载的接口数据取，不写死
+const findings = computed(() => {
+  const o = overview.value
+  if (!o) return []
+  const list = []
+  list.push(`<b>${num(o.total_games)}</b> 款游戏平均好评率 <b>${pct(o.avg_positive_rate)}</b>，均价 <b>$${Number(o.avg_price).toFixed(2)}</b>、平均游玩 <b>${hours(o.avg_playtime_minutes)}</b>`)
+  const pub = publishers.value
+  if (pub && pub.top_publishers && pub.top_publishers.length) {
+    const top = pub.top_publishers[0]
+    list.push(`Valve 评论份额 <b>${pct(top.share)}</b>、CR5 <b>${pct(pub.cr5)}</b>、HHI <b>${pub.hhi}</b>（低集中度，非垄断）`)
+  }
+  const mc = metacritic.value
+  if (mc) {
+    list.push(`媒体分与玩家口碑 Pearson <b>${mc.pearson}</b>（仅 ${num(mc.n)} 款有媒体分，中度相关、不外推）`)
+  }
+  const a = ai.value
+  if (a && a.ai_disclosure) {
+    list.push(`AI 使用披露 <b>${pct(a.ai_disclosure.share)}</b>（${a.ai_disclosure.disclosed} 款，仅相关非因果）`)
+  }
+  return list
+})
 
 const metacriticOption = computed(() => {
   const rows = metacritic.value?.buckets || []
@@ -639,6 +684,12 @@ onMounted(load)
 .kpi-value { font-size: 24px; font-weight: 600; color: var(--ink); line-height: 1.35; margin: 2px 0; }
 .kpi-hint { font-size: 12px; color: var(--ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+.findings { padding: 12px 16px; margin-bottom: 12px; }
+.findings-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; gap: 10px; }
+.findings-link { font-size: 13px; }
+.findings-list { margin: 0; padding-left: 18px; font-size: 13px; color: var(--ink-dim); line-height: 1.75; }
+.findings-list b { color: var(--cyan); font-weight: 600; }
+
 .grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -658,6 +709,21 @@ onMounted(load)
 }
 .rank-list li:last-child { border-bottom: none; }
 .rank-idx { color: var(--ink-faint); font-size: 11px; width: 20px; flex: none; }
+.rank-cover {
+  width: 42px;
+  height: 20px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 3px;
+  background: #12212e;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-faint);
+  font-family: var(--mono);
+  font-size: 11px;
+}
 .rank-name { color: var(--ink); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rank-name:hover { color: var(--cyan); text-decoration: none; }
 .rank-meta { color: var(--amber); font-size: 12px; flex: none; }
@@ -683,5 +749,7 @@ onMounted(load)
 }
 @media (max-width: 640px) {
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* BUG-20：小屏允许 KPI 提示换行，不再截断 */
+  .kpi-hint { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.5; }
 }
 </style>

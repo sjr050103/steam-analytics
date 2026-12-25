@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from '../fixtures.js'
 
 test.describe('P2 游戏详情 + 相似推荐', () => {
   test('输入 appid 730：显示元数据、4 个统计块、相似 Top10', async ({ page }) => {

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from '../fixtures.js'
 
 test.describe('P4 口碑与预测', () => {
   test('默认加载 Terraria：情感分布、情感分、长度分布、双词表、主题、预测与样本', async ({ page }) => {
@@ -38,7 +38,8 @@ test.describe('P4 口碑与预测', () => {
     await expect(page.locator('.pred-card')).toHaveCount(2)
     await expect(page.locator('.pred-card').first().locator('.pred-value')).toContainText('%')
     await expect(page.locator('.pred-card').first().locator('.pred-label')).toContainText('高口碑')
-    await expect(page.locator('.pred-card').first().locator('.pred-threshold')).toContainText('阈值 0.8')
+    await expect(page.locator('.pred-card').first().locator('.pred-threshold')).toContainText('好评率 ≥ 0.8')
+    await expect(page.locator('.pred-card').first().locator('.pred-threshold')).toContainText('判定阈值 0.5')
     await expect(page.locator('.pred-card').nth(1)).toContainText('发售前预测')
     await expect(page.locator('.pred-card').nth(1).locator('.pred-value')).toContainText('%')
 
