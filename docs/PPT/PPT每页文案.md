@@ -1,5 +1,7 @@
 # 第 6 轮 · PPT 每页文案与口播讲稿（18 页）
 
+> **现状注（2026-12-25，v3.7）**：当前测试基线为 **341 passed**（`pytest tests -q`，约 48s；12-24 为 202，v3.6 时点 331，v3.7 图片字段 +10）；接口文档 / 接口契约已 **v3.7**（新增 `header_image` / `screenshots` 图片字段与 `data/game_media.json`）。本文出现的 202 / 331 passed、v3.5 / v3.6 均为当时时点值；PPT / 报告定稿数字以 `docs/API文档.md` v3.7 与仓库最新实测为准。
+
 > 生成：2026-12-24（第 6 轮 `ppt-script` 子窗口，只读仓库与内部文档）｜仓库根：`steam-analytics/`
 > 20:40 更新（A）：B 的 b/deploy（B4 Docker）与 b/style（字号/图例）已合入 main（`cbb592b`）；第 16/18 页与 Q&A #15 中“Docker 未落地 / deploy 仅 .gitkeep”已改为落地事实（api+web 两镜像、nginx 反代、无 volume、verify_env 12 PASS）；`data/processed/` JSON 18→19；模型评估补 §16；e2e 35 passed。
 > 2026-12-25 归档（A）：本稿原为仓库外内部稿，现放入 `docs/PPT/` 供 B 审阅；正文中的 `内部文档/…` 为原路径，对应文件即本目录《报告与PPT大纲.md》《关键数字速查_给PPT与报告.md》（《第5轮_报告初稿.md》尚未入库，报告周日后再补）。

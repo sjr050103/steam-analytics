@@ -529,9 +529,13 @@ def game_detail(appid: int):
     data["tags"] = [t["tag"] for t in tags]
     data["categories_list"] = _parse_categories(data.get("categories"))
     data["reviews_total"] = (data.get("positive") or 0) + (data.get("negative") or 0)
-    media = _game_media().get(str(appid)) or {}
-    data["header_image"] = media.get("header_image") or None
-    data["screenshots"] = list(media.get("screenshots") or [])
+    media_item = _game_media().get(str(appid))
+    if not isinstance(media_item, dict):
+        media_item = {}
+    header = media_item.get("header_image")
+    shots = media_item.get("screenshots")
+    data["header_image"] = header if isinstance(header, str) and header else None
+    data["screenshots"] = list(shots) if isinstance(shots, list) else []
     return ok(data)
 
 
@@ -798,9 +802,10 @@ def _with_header_image(items: list[dict]) -> list[dict]:
     media = _game_media()
     out: list[dict] = []
     for it in items:
-        m = media.get(str(it.get("appid"))) or {}
+        m = media.get(str(it.get("appid")))
+        header = m.get("header_image") if isinstance(m, dict) else None
         row = dict(it)
-        row["header_image"] = m.get("header_image") or None
+        row["header_image"] = header if isinstance(header, str) and header else None
         out.append(row)
     return out
 

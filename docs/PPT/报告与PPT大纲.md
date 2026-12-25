@@ -1,5 +1,7 @@
 # 第 4 轮 · 报告与 PPT 大纲（给用户直接照着写）
 
+> **现状注（2026-12-25，v3.7）**：当前测试基线为 **341 passed**（`pytest tests -q`，约 48s；12-24 为 202，v3.6 时点 331，v3.7 图片字段 +10）；接口文档 / 接口契约已 **v3.7**（新增 `header_image` / `screenshots` 图片字段与 `data/game_media.json`）。本文出现的 202 / 331 passed、v3.5 / v3.6 均为当时时点值；PPT / 报告定稿数字以 `docs/API文档.md` v3.7 与仓库最新实测为准。
+
 > 生成：2026-12-24（第 4 轮 `report-skeleton` 子窗口，只读仓库）｜ 仓库根：`steam-analytics/`
 > ⚠️ 2026-12-25 归档注（A）：本大纲为第 4 轮旧时点稿（数字含 175 passed、11:19 性能、无模型 §16、无 Docker），**数字与结论一律以同目录《PPT每页文案.md》《关键数字速查_给PPT与报告.md》为准**；大纲仅保留章节结构与 12 张图表规划用途，正文中 `内部文档/…` 为原路径。
 > 口径优先级：**`data/processed/*.json` 与 `data/steam.db` > `docs/模型评估.md` / `docs/推荐评估.md` / `docs/API性能.md` / `docs/评论数据质量.md` / `docs/实时性对比.md` / `docs/API文档.md` > `README.md` > `内部文档/关键数字速查_给PPT与报告.md`**

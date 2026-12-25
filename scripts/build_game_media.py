@@ -36,6 +36,8 @@ def _clean_url(value) -> str | None:
 
 
 def _parse_screenshots(value, max_shots: int) -> list[str]:
+    if max_shots <= 0:
+        return []
     if value is None:
         return []
     s = str(value).strip()
@@ -102,7 +104,10 @@ def main() -> None:
     ap.add_argument("--out", default=str(DEFAULT_OUT), help="输出 json 路径")
     ap.add_argument("--max-shots", type=int, default=3, help="每款最多保留的截图张数（默认 3）")
     args = ap.parse_args()
-    build_game_media(Path(args.raw), Path(args.db), Path(args.out), max_shots=max(0, args.max_shots))
+    try:
+        build_game_media(Path(args.raw), Path(args.db), Path(args.out), max_shots=max(0, args.max_shots))
+    except (FileNotFoundError, OSError) as exc:
+        ap.error(str(exc))
 
 
 if __name__ == "__main__":

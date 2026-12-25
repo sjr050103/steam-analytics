@@ -1,3 +1,6 @@
 * text=auto
 *.py text eol=lf
 *.md text eol=lf
+
+# v3.7 生成的图片索引（单行大 JSON）：不做文本 diff、不计入语言统计
+data/game_media.json -diff linguist-generated=true

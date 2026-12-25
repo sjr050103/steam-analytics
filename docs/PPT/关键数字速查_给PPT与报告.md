@@ -1,5 +1,7 @@
 # 关键数字速查（给 PPT 与报告）
 
+> **现状注（2026-12-25，v3.7）**：当前测试基线为 **341 passed**（`pytest tests -q`，约 48s；12-24 为 202，v3.6 时点 331，v3.7 图片字段 +10）；接口文档 / 接口契约已 **v3.7**（新增 `header_image` / `screenshots` 图片字段与 `data/game_media.json`）。本文出现的 202 / 331 passed、v3.5 / v3.6 均为当时时点值；PPT / 报告定稿数字以 `docs/API文档.md` v3.7 与仓库最新实测为准。
+
 > 用途：PPT 文案与报告写作时集中核对，每条数字均从仓库真实文件/DB/JSON 查得（2026-12-24 实测），并标来源与口径注意点。
 > 2026-12-25 归档注（A）：Docker 一键启动（`deploy/`）与前端 Playwright 35 条已合入 main；Docker 实跑与 e2e 口径见同目录《PPT每页文案.md》第 16/18 页与 Q&A #15。
 > 口径优先级：**`data/processed/*.json` 与 `data/steam.db` > README/文档正文**；文档与 JSON 不一致处在 §7 单列。

@@ -35,7 +35,7 @@ docker compose -f deploy/docker-compose.yml ps                      # api: healt
 curl http://127.0.0.1:8000/api/health                               # data.status == "up"
 docker exec steam-api python scripts/verify_env.py                  # 12 PASS / 0 warn / 0 fail
 curl -s "http://127.0.0.1:8000/api/games?page=1&page_size=2"        # code=0, total=5000
-curl -s "http://127.0.0.1:8000/api/games/730"                        # v3.7：data 末尾有 header_image / screenshots（当前镜像内为 null / []，补 COPY 后为真实 URL）
+curl -s "http://127.0.0.1:8000/api/games/730"                        # v3.7：data 末尾有 header_image / screenshots（镜像重建后为真实 URL；旧镜像内仍为 null / []）
 curl -s "http://127.0.0.1:8080/api/health"                          # 经 nginx 代理同样 code=0
 curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8080/     # 200（SPA index）
 ```

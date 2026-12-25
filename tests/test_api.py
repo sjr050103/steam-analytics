@@ -1985,8 +1985,31 @@ def test_game_media_json_matches_db_and_schema():
         for s in item["screenshots"]:
             _assert_media_url(s)
     assert sorted(missing_header) == [91700, 203290, 210770, 461430]
+    # 截图分布：4998 款 3 张 + 2 款 2 张 = 14,998 个 URL（文档写死的数由此兜底）
+    from collections import Counter
+
+    assert Counter(len(v["screenshots"]) for v in media.values()) == {3: 4998, 2: 2}
+    assert sum(len(v["screenshots"]) for v in media.values()) == 14998
     # 上游快照原样：62 款游戏复用同系列其它 appid 目录下的封面/截图
     assert len(cross_appid) == 62, len(cross_appid)
+
+    # scripts/build_game_media.py 解析函数的边界（--max-shots 0 必须返回空列表，不落 1 张）
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "build_game_media", ROOT / "scripts" / "build_game_media.py"
+    )
+    bgm = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bgm)
+    shot = MEDIA_URL_PREFIX + "730/ss_x.1920x1080.jpg"
+    assert bgm._parse_screenshots(f"{shot},{shot}", 0) == []
+    assert bgm._parse_screenshots(shot, -2) == []
+    assert bgm._parse_screenshots(f"{shot},{shot},{shot}", 1) == [shot]
+    assert bgm._parse_screenshots(f"{shot},{shot},", 3) == [shot]
+    assert bgm._parse_screenshots(None, 3) == [] and bgm._parse_screenshots(float("nan"), 3) == []
+    assert bgm._clean_url(float("nan")) is None
+    assert bgm._clean_url(" https://x/a.jpg ") == "https://x/a.jpg"
+    assert bgm._clean_url("javascript:alert(1)") is None
 
 
 def test_games_list_items_have_header_image():
@@ -2012,11 +2035,18 @@ def test_games_list_header_image_null_for_missing_cover():
         assert row[0]["header_image"] is None
 
 
-def test_games_list_header_image_stable_across_cached_repeat():
+def test_games_list_header_image_stable_across_cached_repeat(monkeypatch, tmp_path):
     a = _get_ok("/api/games?sort=ccu&page=2&page_size=5")
     b = _get_ok("/api/games?sort=ccu&page=2&page_size=5")
     assert a == b
     assert all("header_image" in it for it in a["items"])
+    assert any(it["header_image"] for it in a["items"])
+    # 列表缓存 key 含 game_media.json 文件签名：media 换掉后同一请求必须拿到新结果（不能命中旧缓存）
+    import src.api.main as api_main
+
+    monkeypatch.setattr(api_main, "GAME_MEDIA_PATH", tmp_path / "not_exists.json")
+    c = _get_ok("/api/games?sort=ccu&page=2&page_size=5")
+    assert all(it["header_image"] is None for it in c["items"])
 
 
 def test_game_detail_730_has_header_image_and_screenshots():
