@@ -53,7 +53,7 @@ app = FastAPI(
         "- **统一返回包**：所有接口（含错误）均返回 `{code, message, data}`，`code=0` 表示成功；"
         "错误时 HTTP 状态码与 `code` 一致（404 / 405 / 422 / 500），`data` 为 `null`。\n"
         "- **错误包**：`{code: 404, message: \"...\", data: null}`，`message` 为中文说明；"
-        "参数校验失败统一为 `参数错误：<字段>: <原因>`。\n"
+        "参数校验失败统一为 `参数错误：<中文说明>`，多字段用「；」连接。\n"
         "- **版本**：`0.3.0`。\n"
         "- 交互文档见 `/docs`，OpenAPI 描述见 `/openapi.json`。"
     ),
@@ -69,16 +69,103 @@ app.add_middleware(
 )
 
 
+# 参数校验错误中文字典：字段名 → 中文标签（含字段名，便于定位）；未收录字段回退原字段名
+_FIELD_LABELS: dict[str, str] = {
+    "appid": "游戏编号",
+    "top": "返回条数 top",
+    "page": "页码 page",
+    "page_size": "每页条数 page_size",
+    "n": "样本数 n",
+    "limit": "返回条数 limit",
+    "q": "搜索词 q",
+    "tag": "标签 tag",
+    "developer": "开发商 developer",
+    "publisher": "发行商 publisher",
+    "uses_ai": "是否使用 AI 的开关 uses_ai",
+    "has_dlc": "是否有 DLC 的开关 has_dlc",
+    "min_price": "最低价格 min_price",
+    "max_price": "最高价格 max_price",
+    "min_score": "最低好评率 min_score",
+    "min_metacritic": "最低媒体评分 min_metacritic",
+    "sort": "排序字段 sort",
+    "order": "排序方向 order",
+    "diversify": "多样性重排开关 diversify",
+    "by": "统计维度 by",
+    "price_min": "价格下限 price_min",
+    "price_max": "价格上限 price_max",
+    "min_positive_rate": "最低好评率 min_positive_rate",
+    "free_only": "仅免费开关 free_only",
+    "tags": "标签 tags",
+}
+
+# Pydantic 错误类型 → 中文原因；带 ctx 阈值的类型用 format 传入
+_ERROR_REASONS: dict[str, str] = {
+    "missing": "缺少必填项",
+    "int_parsing": "必须是整数",
+    "int_type": "必须是整数",
+    "float_parsing": "必须是数字",
+    "float_type": "必须是数字",
+    "bool_parsing": "必须是 true 或 false",
+    "bool_type": "必须是 true 或 false",
+    "string_type": "必须是字符串",
+    "list_type": "必须是数组",
+    "greater_than_equal": "不能小于 {ge}",
+    "less_than_equal": "不能大于 {le}",
+    "greater_than": "必须大于 {gt}",
+    "less_than": "必须小于 {lt}",
+    "finite_number": "必须是有限数字（不能为 NaN 或 inf）",
+    "json_invalid": "必须是合法的 JSON",
+}
+
+
+def _validation_error_reason(err: dict) -> str:
+    """把单条 Pydantic 校验错误转成中文原因；自定义校验器（value_error）原样使用其文案。"""
+    msg = str(err.get("msg", "取值不合法"))
+    etype = str(err.get("type", ""))
+    if etype == "value_error" or msg.startswith("Value error, "):
+        if msg.startswith("Value error, "):
+            return msg[len("Value error, "):]
+        return msg
+    template = _ERROR_REASONS.get(etype)
+    if template is None:
+        return "取值不合法"
+    ctx = err.get("ctx") or {}
+    try:
+        return template.format(**ctx)
+    except (KeyError, IndexError, ValueError):
+        return "取值不合法"
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request, exc: RequestValidationError):
-    """把 FastAPI 默认的 422 detail 也统一成 {code, message, data} 返回包。"""
+    """把 FastAPI 默认的 422 detail 统一成中文 {code, message, data} 返回包。
+
+    每条错误拼成「中文字段标签 + 中文原因」，多条用「；」连接，整体前缀「参数错误：」。
+    """
     parts = []
     for err in exc.errors():
-        loc = ".".join(str(x) for x in err.get("loc", []) if x not in ("query", "path", "body"))
-        parts.append(f"{loc}: {err.get('msg', 'invalid')}" if loc else str(err.get("msg", "invalid")))
+        raw_loc = list(err.get("loc", []))
+        loc = [x for x in raw_loc if x not in ("query", "path", "body")]
+        field = next((str(x) for x in loc if isinstance(x, str)), None)
+        reason = _validation_error_reason(err)
+        is_value_error = err.get("type") == "value_error" or str(
+            err.get("msg", "")
+        ).startswith("Value error, ")
+        if field is not None:
+            label = _FIELD_LABELS.get(field, field)
+            # 标签以 ASCII 字段名结尾时与原因之间留一个空格（如「返回条数 top 不能大于 100」）
+            sep = " " if label and label[-1].isascii() else ""
+            parts.append(f"{label}{sep}{reason}")
+        elif is_value_error:
+            # 自定义校验器（如 model_validator）写的整句中文，原样使用，不再加前缀
+            parts.append(reason)
+        elif raw_loc and raw_loc[0] == "body":
+            parts.append(f"请求体{reason}")
+        else:
+            parts.append(reason)
     return UTF8JSONResponse(
         status_code=422,
-        content={"code": 422, "message": "参数错误：" + "; ".join(parts), "data": None},
+        content={"code": 422, "message": "参数错误：" + "；".join(parts), "data": None},
     )
 
 
@@ -153,12 +240,14 @@ class PreferenceRequest(BaseModel):
             and self.price_max is not None
             and self.price_min > self.price_max
         ):
-            raise ValueError("price_min 不能大于 price_max")
+            raise ValueError("价格下限 price_min 不能大于价格上限 price_max")
         if self.free_only and self.price_min is not None and self.price_min > 0:
-            raise ValueError("free_only=true 时 price_min 必须为 0 或不传")
+            raise ValueError("仅免费（free_only=true）时，价格下限 price_min 必须为 0 或不传")
         if self.tags is not None and len(self.tags) > 0:
             if all(str(t).strip() == "" for t in self.tags):
-                raise ValueError("tags 不能全为空字符串（不需要按标签筛选时请不传 tags 或传空数组）")
+                raise ValueError(
+                    "标签 tags 不能全为空白字符串（不按标签筛选时请不传 tags 或传空数组）"
+                )
         return self
 
 
@@ -287,28 +376,28 @@ def list_games(
     - page/page_size 自动收敛到合法范围（page≥1，page_size 1–100）。
     """
     if sort not in _GAMES_SORT_COLUMNS:
-        return fail(422, "sort 只能是 " + " / ".join(_GAMES_SORT_COLUMNS))
+        return fail(422, "排序字段 sort 只能是 reviews / positive_rate / price / release_year / ccu")
     order = (order or "").lower()
     if order not in ("asc", "desc"):
-        return fail(422, "order 只能是 asc / desc")
+        return fail(422, "排序方向 order 只能是 asc / desc")
     if min_price is not None and (not math.isfinite(min_price) or min_price < 0):
-        return fail(422, "min_price 必须为有限非负数（≥0）")
+        return fail(422, "最低价格 min_price 必须是非负数")
     if max_price is not None and (not math.isfinite(max_price) or max_price < 0):
-        return fail(422, "max_price 必须为有限非负数（≥0）")
+        return fail(422, "最高价格 max_price 必须是非负数")
     if min_price is not None and max_price is not None and min_price > max_price:
-        return fail(422, "min_price 不能大于 max_price")
+        return fail(422, "最低价格 min_price 不能大于最高价格 max_price")
     if min_score is not None and not (0 <= min_score <= 1):
-        return fail(422, "min_score 取值范围为 0–1（好评率下限）")
+        return fail(422, "最低好评率 min_score 取值范围为 0–1")
     if min_metacritic is not None and not (0 <= min_metacritic <= 100):
-        return fail(422, "min_metacritic 取值范围为 0–100（媒体评分下限）")
-    for _name, _val in (
-        ("q", q),
-        ("tag", tag),
-        ("developer", developer),
-        ("publisher", publisher),
+        return fail(422, "最低媒体评分 min_metacritic 取值范围为 0–100")
+    for _label, _val in (
+        ("搜索词 q", q),
+        ("标签 tag", tag),
+        ("开发商 developer", developer),
+        ("发行商 publisher", publisher),
     ):
         if _val is not None and "\x00" in _val:
-            return fail(422, f"{_name} 不能包含空字符（NUL）")
+            return fail(422, f"{_label} 不能包含空字符（NUL）")
 
     page = max(page, 1)
     page_size = min(max(page_size, 1), 100)
@@ -491,14 +580,17 @@ def analytics_overview():
     "/api/analytics/tags",
     tags=["市场分析"],
     summary="热门标签",
-    description="按游戏数降序返回热门标签及对应平均好评率，`top` 静默收敛到 1–100。",
+    description=(
+        "按游戏数降序返回热门标签及对应平均好评率，`top` 静默收敛到 1–500"
+        "（全库 462 个标签，`top=500` 可一次取全）。"
+    ),
 )
 def analytics_tags(top: int = 20):
     try:
         from src.analysis import market
     except Exception as exc:  # noqa: BLE001
         return fail(500, f"分析模块未就绪：{exc}")
-    return ok(market.top_tags(top=min(max(top, 1), 100)))
+    return ok(market.top_tags(top=min(max(top, 1), 500)))
 
 
 @app.get(
@@ -565,7 +657,7 @@ def analytics_positive_rate():
 )
 def analytics_top_games(top: int = 10, by: str = "reviews"):
     if by not in ("reviews", "positive_rate", "ccu"):
-        return fail(422, "by 只能是 reviews / positive_rate / ccu")
+        return fail(422, "统计维度 by 只能是 reviews / positive_rate / ccu")
     try:
         from src.analysis import market
     except Exception as exc:  # noqa: BLE001
@@ -1035,7 +1127,11 @@ def _predict_cache_key(appid: int, predict_mod) -> tuple | None:
     "/api/predict/{appid}",
     tags=["预测"],
     summary="好评率档位预测",
-    description="返回全特征模型预测的好评率档位（probability/label/feature_importance）及发售前模型预测 pre_release。",
+    description=(
+        "返回全特征模型预测的好评率档位（probability/label/feature_importance/decision_threshold）"
+        "及发售前模型预测 pre_release；threshold 0.8 为正类定义（好评率≥0.8），"
+        "predicted_class 按 decision_threshold 0.5 判定。"
+    ),
 )
 def predict(appid: int):
     if _appid_out_of_range(appid):

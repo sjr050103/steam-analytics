@@ -680,16 +680,18 @@ def test_predict_probability_and_label():
         result = predict_mod.predict_positive_rate(appid)
         assert result is not None
         assert set(result.keys()) == {
-            "appid", "name", "probability", "threshold", "label",
-            "predicted_class", "feature_importance",
+            "appid", "name", "probability", "threshold", "decision_threshold",
+            "label", "predicted_class", "feature_importance",
         }
         assert result["appid"] == appid
         assert isinstance(result["name"], str) and result["name"]
         assert isinstance(result["probability"], (int, float))
         assert 0 <= result["probability"] <= 1
         assert result["threshold"] == 0.8
+        assert result["decision_threshold"] == 0.5
+        assert predict_mod.DECISION_THRESHOLD == 0.5
         assert result["predicted_class"] in (0, 1)
-        expected_class = 1 if result["probability"] >= 0.5 else 0
+        expected_class = 1 if result["probability"] >= predict_mod.DECISION_THRESHOLD else 0
         assert result["predicted_class"] == expected_class
         expected_label = "高口碑" if expected_class == 1 else "一般"
         assert result["label"] == expected_label
@@ -759,12 +761,18 @@ def test_get_model_metrics_missing_raises(tmp_path):
 def test_predict_pre_release_ok():
     result = predict_mod.predict_pre_release(105600)
     assert result is not None
-    assert {"appid", "name", "probability", "threshold", "label", "predicted_class"} <= set(result.keys())
+    assert {
+        "appid", "name", "probability", "threshold", "decision_threshold",
+        "label", "predicted_class",
+    } <= set(result.keys())
     assert result["appid"] == 105600
     assert result["name"] == "Terraria"
     assert 0 <= result["probability"] <= 1
     assert result["threshold"] == 0.8
-    assert result["predicted_class"] == (1 if result["probability"] >= 0.5 else 0)
+    assert result["decision_threshold"] == 0.5
+    assert result["predicted_class"] == (
+        1 if result["probability"] >= predict_mod.DECISION_THRESHOLD else 0
+    )
     assert result["label"] == ("高口碑" if result["predicted_class"] == 1 else "一般")
     _assert_jsonable(result)
 

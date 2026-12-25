@@ -15,6 +15,7 @@ from src.model.features import (
 )
 
 TOP_PREDICT_IMPORTANCE = 10
+DECISION_THRESHOLD = 0.5
 
 # 模型文件缓存：key=(绝对路径, mtime_ns, size)，文件更新自动失效；避免每次请求重复 joblib.load
 _BUNDLE_CACHE: dict[tuple[str, int, int], dict] = {}
@@ -76,7 +77,7 @@ def predict_positive_rate(appid, db_path=None, model_path=None) -> dict | None:
     model = bundle["model"]
     proba = float(model.predict_proba(info["features"])[:, 1][0])
     proba = round(proba, 4)
-    predicted_class = 1 if proba >= 0.5 else 0
+    predicted_class = 1 if proba >= DECISION_THRESHOLD else 0
 
     importance = [dict(it) for it in bundle.get("feature_importance", [])[:TOP_PREDICT_IMPORTANCE]]
     total = sum(it["importance"] for it in importance)
@@ -92,6 +93,7 @@ def predict_positive_rate(appid, db_path=None, model_path=None) -> dict | None:
         "name": info["name"],
         "probability": proba,
         "threshold": float(bundle.get("positive_threshold", 0.8)),
+        "decision_threshold": DECISION_THRESHOLD,
         "label": "高口碑" if predicted_class == 1 else "一般",
         "predicted_class": predicted_class,
         "feature_importance": importance,
@@ -117,13 +119,14 @@ def predict_pre_release(appid, db_path=None, model_path=None) -> dict | None:
     model = bundle["model"]
     proba = float(model.predict_proba(info["features"])[:, 1][0])
     proba = round(proba, 4)
-    predicted_class = 1 if proba >= 0.5 else 0
+    predicted_class = 1 if proba >= DECISION_THRESHOLD else 0
 
     return {
         "appid": appid,
         "name": info["name"],
         "probability": proba,
         "threshold": float(bundle.get("positive_threshold", 0.8)),
+        "decision_threshold": DECISION_THRESHOLD,
         "label": "高口碑" if predicted_class == 1 else "一般",
         "predicted_class": predicted_class,
     }

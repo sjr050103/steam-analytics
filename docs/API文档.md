@@ -1,9 +1,14 @@
-# API 文档（v3.5）
+# API 文档（v3.6）
 
-> 适用代码：`src/api/main.py`（FastAPI，19 条路由，服务 version `0.3.0`）｜ 更新日期：2026-12-24
+> 适用代码：`src/api/main.py`（FastAPI，19 条路由，服务 version `0.3.0`）｜ 更新日期：2026-12-25
 > 数据：`data/steam.db`（games 5,000 / game_tags 95,130 / reviews 50,000 / review_summary 100）
 > 配套：`docs/接口契约.md`、`docs/需求底稿.md`、`README.md`
 > 文中所有响应示例均为 **TestClient 实测真实响应**（仅对超长数组做截断，截断处标 `...`）。
+>
+> **v3.6 版本说明（2026-12-25）**：
+> - ① `GET /api/analytics/tags` 的 `top` 上限由 100 放开到 500，静默收敛区间变为 **1–500**（全库 462 个标签，`top=500` 返回全部 462 条；`top=100` 仍返回 100 条，默认 20 不变）；
+> - ② `GET /api/predict/{appid}` 新增字段 `decision_threshold`（恒为 `0.5`，顶层与 `pre_release` 各一个），`predicted_class`/`label` 按 `probability >= decision_threshold` 判定；`threshold`（`0.8`）仍为正类定义（好评率 ≥ 0.8 记为正类），不是判档阈值；
+> - ③ 422 参数校验报错文案全部中文化：`参数错误：` + 中文字段标签 + 中文原因，多条用中文分号 `；` 连接（如 `参数错误：游戏编号必须是整数`），不再出现英文 Pydantic 描述。
 
 ## 1. 概述
 
@@ -57,18 +62,18 @@
 | `404` | 游戏不存在 | `appid` 不在 `games` 表（详情、相似推荐、评论口碑、评论样本、预测） | `游戏 999999999 不存在` |
 | `404` | 接口不存在 | 访问未匹配的路由（全局 `StarletteHTTPException` 处理器兜底） | `接口不存在：GET /api/nope` |
 | `405` | 方法不允许 | 路由存在但 HTTP 方法不对（如 `PUT /api/health`、`POST /api/games`） | `方法不允许：PUT /api/health` |
-| `422` | 参数错误 | 路径/查询参数类型不对（如 `appid=abc`、`top=abc`、`diversify=abc`）；请求体字段校验失败（`top` 不在 1–100、`min_positive_rate` 不在 0–1、`price_min/price_max < 0`、`price_min > price_max`、缺少请求体）；`top-games` 的 `by` 非法；`games` 的 `sort`/`order` 非法、`min_price/max_price` 为负数或非有限值（`inf`）、`q/tag/developer/publisher` 含 NUL 字符、`min_price > max_price`、`min_score` 不在 0–1、`min_metacritic` 不在 0–100；偏好推荐 `tags` 非空数组但全部为空白字符串、价格/好评率为 `inf`/`NaN` | `参数错误：appid: Input should be a valid integer, unable to parse string as an integer`；`by 只能是 reviews / positive_rate / ccu`；`sort 只能是 reviews / positive_rate / price / release_year / ccu`；`min_score 取值范围为 0–1（好评率下限）`；`min_metacritic 取值范围为 0–100（媒体评分下限）` |
+| `422` | 参数错误 | 路径/查询参数类型不对（如 `appid=abc`、`top=abc`、`diversify=abc`）；请求体字段校验失败（`top` 不在 1–100、`min_positive_rate` 不在 0–1、`price_min/price_max < 0`、`price_min > price_max`、缺少请求体）；`top-games` 的 `by` 非法；`games` 的 `sort`/`order` 非法、`min_price/max_price` 为负数或非有限值（`inf`）、`q/tag/developer/publisher` 含 NUL 字符、`min_price > max_price`、`min_score` 不在 0–1、`min_metacritic` 不在 0–100；偏好推荐 `tags` 非空数组但全部为空白字符串、价格/好评率为 `inf`/`NaN` | `参数错误：游戏编号必须是整数`；`参数错误：返回条数 top 必须是整数`；`参数错误：返回条数 top 不能大于 100`；`参数错误：价格下限 price_min 不能大于价格上限 price_max`；`参数错误：仅免费（free_only=true）时，价格下限 price_min 必须为 0 或不传`；`参数错误：最低好评率 min_positive_rate 不能大于 1.0`；`参数错误：请求体必须是合法的 JSON`；`排序字段 sort 只能是 reviews / positive_rate / price / release_year / ccu`；`统计维度 by 只能是 reviews / positive_rate / ccu` |
 | `500` | 模块未就绪 | 动态 import `src.recommend` / `src.analysis` / `src.model` 失败 | `推荐模块未就绪：<异常>`、`分析模块未就绪：<异常>`、`模型模块未就绪：<异常>` |
 | `500` | 模型未训练 | `data/processed/model_positive_rate.joblib` 不存在（`FileNotFoundError`） | `模型未训练：<异常>` |
 | `500` | 服务内部错误（兜底） | 任意未捕获异常（全局 `Exception` 处理器兜底，仅返回异常类名，服务端记日志） | `服务内部错误：RuntimeError` |
 
-**422 说明**：FastAPI 默认的 `{"detail": [...]}` 已由全局 `RequestValidationError` 处理器改写为统一返回包，`message` 为 `参数错误：<字段>: <原因>`（多个错误用 `; ` 连接）；业务侧手动校验的 422 直接返回 `fail(422, "<中文说明>")`。实测：
+**422 说明**：FastAPI 默认的 `{"detail": [...]}` 已由全局 `RequestValidationError` 处理器改写为统一返回包，HTTP 仍为 422、包仍为 `{code, message, data: null}`；`message` 为 `参数错误：` + 若干「中文字段标签 + 中文原因」（多个错误用中文分号 `；` 连接，如 `参数错误：返回条数 top 不能大于 100；最低好评率 min_positive_rate 不能大于 1.0`），字段标签如 `appid` → 游戏编号、`top` → 返回条数 top、`price_min` → 价格下限 price_min、`min_positive_rate` → 最低好评率 min_positive_rate、`free_only` → 仅免费开关 free_only；请求体不是合法 JSON 时为 `参数错误：请求体必须是合法的 JSON`；v3.6 起文案全部中文化，不再出现英文描述。业务侧手动校验的 422 直接返回 `fail(422, "<中文说明>")`（不带 `参数错误：` 前缀，如 `排序字段 sort 只能是 …`）。实测：
 
 ```json
-{"code": 422, "message": "参数错误：top: Input should be less than or equal to 100", "data": null}
-{"code": 422, "message": "参数错误：appid: Input should be a valid integer, unable to parse string as an integer", "data": null}
-{"code": 422, "message": "sort 只能是 reviews / positive_rate / price / release_year / ccu", "data": null}
-{"code": 422, "message": "参数错误：Value error, price_min 不能大于 price_max", "data": null}
+{"code": 422, "message": "参数错误：游戏编号必须是整数", "data": null}
+{"code": 422, "message": "参数错误：返回条数 top 不能大于 100", "data": null}
+{"code": 422, "message": "参数错误：仅免费（free_only=true）时，价格下限 price_min 必须为 0 或不传", "data": null}
+{"code": 422, "message": "最低价格 min_price 不能大于最高价格 max_price", "data": null}
 ```
 
 **405 / 500 兜底说明**：`StarletteHTTPException` 处理器负责 404/405 等框架级错误，`Exception` 处理器负责未捕获异常（返回 500 并记录日志）；原有的 `fail(404/422/500)` 业务错误保持不变。
@@ -82,7 +87,7 @@
 | `GET /api/games` 的 `page` | ≥ 1 | `<1` 取 1；超过总页数（含 `page` 极大导致 `OFFSET` 超出 SQLite INTEGER 范围）返回 200、`items=[]`、`total` 正确（v3.5 修复，此前极大 `page` 会 500） |
 | `GET /api/games` 的 `page_size` | 1–100 | 截断到 1 或 100 |
 | `GET /api/recommend/similar/{appid}` 的 `top` | 1–50 | 截断 |
-| `GET /api/analytics/tags` 的 `top` | 1–100 | 截断 |
+| `GET /api/analytics/tags` 的 `top` | 1–500 | 截断；全库 462 个标签，`top=500` 可一次取全（返回全部 462 条；`top=0`/`top=-3` 收敛为 1 条，默认 20） |
 | `GET /api/analytics/genre` 的 `top` | 1–50 | 截断 |
 | `GET /api/analytics/top-games` 的 `top` | 1–50 | 截断 |
 | `GET /api/analytics/reviews/games` 的 `limit` | 1–100 | 截断 |
@@ -115,10 +120,10 @@
 
 **其他调用约定**（v3.5 复核补充）：
 - 同名 query 参数重复时（如 `?page=2&page=1`）取**最后一个值**（Starlette 默认行为），调用方不应重复传参；
-- `order` 大小写不敏感（`ASC` 按 `asc` 处理）；`page`/`page_size`/`n`/`top`（similar）越界静默收敛，偏好推荐 `top` 越界返回 422；
+- `order` 大小写不敏感（`ASC` 按 `asc` 处理）；`page`/`page_size`/`n`/`top`（similar、genre、top-games）/`limit` 越界静默收敛（其中 `/api/analytics/tags` 的 `top` 收敛区间为 1–500），偏好推荐 `top` 越界返回 422；
 - `POST /api/recommend/preference` 请求体中未声明的多余字段被忽略（Pydantic 默认 `extra=ignore`），请求体未设大小上限（部署时建议在网关层限制）；
 - `HEAD` 未为 GET 路由注册，返回 405 统一错误包；尾斜杠（如 `/api/health/`）由框架返回 307 重定向；
-- 422 校验失败 `message` 为 `参数错误：<字段>: <原因>`，其中 `<原因>` 沿用 Pydantic 英文描述（如 `Input should be a valid integer`）。
+- 422 校验失败 `message` 为 `参数错误：` + 中文字段标签 + 中文原因，其中 `<原因>` 为中文描述（如 `参数错误：游戏编号必须是整数`、`参数错误：返回条数 top 必须是整数`），多条错误用中文分号 `；` 连接；v3.6 起不再出现英文 Pydantic 描述。
 
 ## 2. 路由总览
 
@@ -130,7 +135,7 @@
 | 4 | GET | `/api/recommend/similar/{appid}` | 相似推荐（可选多样性重排） | 路径 `appid`，`top=10`，`diversify=false` |
 | 5 | POST | `/api/recommend/preference` | 偏好推荐 | JSON 请求体 |
 | 6 | GET | `/api/analytics/overview` | 市场总览 | — |
-| 7 | GET | `/api/analytics/tags` | 热门标签 | `top=20` |
+| 7 | GET | `/api/analytics/tags` | 热门标签 | `top=20`（1–500） |
 | 8 | GET | `/api/analytics/price` | 价格带分布 | — |
 | 9 | GET | `/api/analytics/year` | 按发行年份统计 | — |
 | 10 | GET | `/api/analytics/genre` | 按品类统计 | `top=10` |
@@ -339,16 +344,16 @@
 | `genres` | str | 逗号分隔品类 |
 | `reviews_total` | int | `positive + negative` |
 
-错误：`page/page_size` 非整数 → 422（统一返回包）；参数校验失败实测：
+错误：`page/page_size` 非整数 → 422（统一返回包）；参数校验失败实测（v3.6 中文化；`games` 查询参数校验为业务侧手动校验，不带 `参数错误：` 前缀）：
 
 ```json
-{"code": 422, "message": "sort 只能是 reviews / positive_rate / price / release_year / ccu", "data": null}
-{"code": 422, "message": "order 只能是 asc / desc", "data": null}
-{"code": 422, "message": "min_price 必须为有限非负数（≥0）", "data": null}
-{"code": 422, "message": "max_price 必须为有限非负数（≥0）", "data": null}
-{"code": 422, "message": "min_price 不能大于 max_price", "data": null}
-{"code": 422, "message": "min_score 取值范围为 0–1（好评率下限）", "data": null}
-{"code": 422, "message": "min_metacritic 取值范围为 0–100（媒体评分下限）", "data": null}
+{"code": 422, "message": "排序字段 sort 只能是 reviews / positive_rate / price / release_year / ccu", "data": null}
+{"code": 422, "message": "排序方向 order 只能是 asc / desc", "data": null}
+{"code": 422, "message": "最低价格 min_price 必须是非负数", "data": null}
+{"code": 422, "message": "最高价格 max_price 必须是非负数", "data": null}
+{"code": 422, "message": "最低价格 min_price 不能大于最高价格 max_price", "data": null}
+{"code": 422, "message": "最低好评率 min_score 取值范围为 0–1", "data": null}
+{"code": 422, "message": "最低媒体评分 min_metacritic 取值范围为 0–100", "data": null}
 ```
 
 ### 4.2 `GET /api/games/{appid}` 游戏详情
@@ -484,7 +489,7 @@
 | `items[].reason` | str | **v2.0 变更**：有共同标签时为 `共同标签：A、B、C`（取 `shared_tags`，顿号分隔）；无共同标签时为 `标签相似度较低` |
 | `items[].positive_rate` / `price` / `release_year` / `genres` | float\|null / float / int\|null / str | 候选游戏摘要 |
 
-错误：不存在 → 404 `游戏 999999999 不存在`；`top=abc`、`diversify=abc` → 422；模块 import 失败 → 500 `推荐模块未就绪：…`。
+错误：不存在 → 404 `游戏 999999999 不存在`；`top=abc`、`diversify=abc` → 422（v3.6 文案中文化，如 `参数错误：返回条数 top 必须是整数`、`参数错误：多样性重排开关 diversify 必须是 true 或 false`）；模块 import 失败 → 500 `推荐模块未就绪：…`。
 
 ### 5.2 `POST /api/recommend/preference` 偏好推荐
 
@@ -500,8 +505,8 @@
 | `top` | int | `20` | 1–100 | 返回条数，越界 → 422 |
 
 > 参数冲突/边界校验：
-> - v3.4：`free_only=true` 且 `price_min>0` 时返回 422 `参数错误：Value error, free_only=true 时 price_min 必须为 0 或不传`（此前会静默返回 0 条）；`free_only=true` 配 `price_min=0` 或不传则正常。
-> - v3.5：`price_min`/`price_max`/`min_positive_rate` 为 `inf`/`NaN`（如 JSON `1e400`）返回 422；`tags` 为非空数组但全部是空白字符串（如 `[""]`、`["", "  "]`）返回 422 `tags 不能全为空字符串（不需要按标签筛选时请不传 tags 或传空数组）`；`tags=[]` 仍表示不过滤，混合有效标签时忽略空串。
+> - v3.4：`free_only=true` 且 `price_min>0` 时返回 422 `参数错误：仅免费（free_only=true）时，价格下限 price_min 必须为 0 或不传`（此前会静默返回 0 条，v3.6 文案中文化）；`free_only=true` 配 `price_min=0` 或不传则正常。
+> - v3.5：`price_min`/`price_max`/`min_positive_rate` 为 `inf`/`NaN`（如 JSON `1e400`）返回 422；`tags` 为非空数组但全部是空白字符串（如 `[""]`、`["", "  "]`）返回 422 `标签 tags 不能全为空白字符串（不按标签筛选时请不传 tags 或传空数组）`；`tags=[]` 仍表示不过滤，混合有效标签时忽略空串。
 
 打分：`score = 0.5 × (命中标签数 / 传入标签数) + 0.3 × positive_rate + 0.2 × log10(owners_mid+1)/log10(max_owners_mid+1)`；`tags` 为空时标签项为 0。排序：`score` 降序、`reviews_total` 降序、`appid` 升序。`total_candidates` 为通过硬过滤的候选总数（截断前）。v2.0 起每个 item 返回 `score_breakdown`，三项为**加权后贡献**，满足 `tag_match + positive_rate + owners ≈ score`（各项先 round 4 再加和，允许 ±0.0001 误差）。
 
@@ -565,7 +570,18 @@
 
 > 注：当前库中 5000 款游戏的 `owners_mid` 均非空且 ≥ 10000，故实测只出现 `约 X 万玩家拥有`；`约 500 玩家拥有` 与 `拥有量未知` 为代码支持的边界文案。
 
-错误：`top=500` → 422 `参数错误：top: Input should be less than or equal to 100`；`min_positive_rate=2` → 422 `参数错误：min_positive_rate: Input should be less than or equal to 1`；`price_min=-1` → 422；`price_min > price_max` → **v3.0 新增 422** `{"code": 422, "message": "参数错误：Value error, price_min 不能大于 price_max", "data": null}`；请求体缺失 → 422；模块未就绪 → 500。
+错误（v3.6 文案中文化，逐字实测）：
+
+```json
+{"code": 422, "message": "参数错误：返回条数 top 不能大于 100", "data": null}
+{"code": 422, "message": "参数错误：返回条数 top 不能小于 1", "data": null}
+{"code": 422, "message": "参数错误：价格下限 price_min 不能大于价格上限 price_max", "data": null}
+{"code": 422, "message": "参数错误：仅免费（free_only=true）时，价格下限 price_min 必须为 0 或不传", "data": null}
+{"code": 422, "message": "参数错误：最低好评率 min_positive_rate 不能大于 1.0", "data": null}
+{"code": 422, "message": "参数错误：请求体必须是合法的 JSON", "data": null}
+```
+
+`top=101` → 422 `参数错误：返回条数 top 不能大于 100`；`top=0` → 422 `参数错误：返回条数 top 不能小于 1`；`min_positive_rate=1.5` → 422 `参数错误：最低好评率 min_positive_rate 不能大于 1.0`；`price_min=30, price_max=10` → 422 `参数错误：价格下限 price_min 不能大于价格上限 price_max`（**v3.0 新增 422**）；`free_only=true, price_min=5` → 422 `参数错误：仅免费（free_only=true）时，价格下限 price_min 必须为 0 或不传`；请求体非 JSON → 422 `参数错误：请求体必须是合法的 JSON`；`price_min=-1` → 422；请求体缺失 → 422；模块未就绪 → 500。
 
 ---
 
@@ -608,9 +624,11 @@
 
 | 参数 | 位置 | 类型 | 默认 | 说明 |
 |---|---|---|---|---|
-| `top` | query | int | `20` | 返回条数，截断到 1–100 |
+| `top` | query | int | `20` | 返回条数，静默收敛到 1–500（全库共 462 个标签，`top=500` 返回全部 462 条、可一次取全）；非整数 → 422 `参数错误：返回条数 top 必须是整数` |
 
 排序：`games` 降序、`tag` 升序。`tag_count` 全为 1，因此以“覆盖游戏数”衡量热度。
+
+> v3.6：`top` 上限由 100 放开到 500（静默收敛区间 **1–500**）。实测：`top=500` 返回 462 条（全量）；`top=100` 仍返回 100 条；`top=0`、`top=-3` 收敛为 1 条；默认 `top=20` 不变。OpenAPI 描述为「按游戏数降序返回热门标签及对应平均好评率，`top` 静默收敛到 1–500（全库 462 个标签，`top=500` 可一次取全）。」
 
 请求：`GET /api/analytics/tags?top=3`
 
@@ -780,10 +798,10 @@
 }
 ```
 
-错误：`GET /api/analytics/top-games?by=bad` →
+错误：`GET /api/analytics/top-games?by=bad` →（v3.6 文案中文化）
 
 ```json
-{"code": 422, "message": "by 只能是 reviews / positive_rate / ccu", "data": null}
+{"code": 422, "message": "统计维度 by 只能是 reviews / positive_rate / ccu", "data": null}
 ```
 
 ### 6.8 `GET /api/analytics/metacritic` 媒体评分 vs 玩家好评率
@@ -1059,7 +1077,7 @@
 
 > 解读提示：`sentiment_distribution` 是真实标签口径；`avg_sentiment_score` 是 VADER 文本情感口径，两者可能不一致（如反讽/玩梗）；`vader_agreement` 给出全局一致率作参考（约 74%–75%）；`topics` 仅基于差评文本聚类，反映差评关注点而非全部评论；`length_distribution` 显示长评更偏差评，属抽样偏差，见 `docs/需求底稿.md` §10。
 
-错误：缺 `appid` → 422；`appid=abc` → 422 `参数错误：appid: Input should be a valid integer, unable to parse string as an integer`；`appid=999999999` → 404 `游戏 999999999 不存在`。
+错误：缺 `appid` → 422；`appid=abc` → 422 `参数错误：游戏编号必须是整数`；`appid=999999999` → 404 `游戏 999999999 不存在`。
 
 ### 7.2 `GET /api/analytics/reviews/games` 有评论的游戏列表
 
@@ -1093,7 +1111,7 @@
 | `reviews` | int | `reviews` 表中的评论条数 |
 | `positive_rate` | float\|null | `games.positive_rate`（全量好评率） |
 
-错误：`limit=abc` → 422；无（不依赖 `review_summary`，D1 未跑也可用）。
+错误：`limit=abc` → 422（v3.6 如 `参数错误：返回条数 limit 必须是整数`）；无（不依赖 `review_summary`，D1 未跑也可用）。
 
 ### 7.3 `GET /api/analytics/reviews/samples` 代表性评论样本
 
@@ -1156,6 +1174,8 @@
 
 **v2.0 新增 `pre_release`**：仅使用**发售前可得信息**（价格/类型/标签/发行年份/成就/平台/分类/语言数/年龄分级 + 开发商历史口碑等）训练的 LightGBM 模型（`data/processed/model_pre_release.joblib`），与全特征模型并列返回、互不影响。全特征模型文件缺失 → 500 `模型未训练：…`；仅发售前模型文件缺失时 `pre_release` 为 `null`（不报 500）。
 
+**v3.6 新增 `decision_threshold`**：顶层与 `pre_release` 对象里各返回一个，恒为 `0.5`，是 `predicted_class` / `label` 的**判档阈值**（`probability >= decision_threshold` → `predicted_class=1`、`label="高口碑"`，否则 `0` / `"一般"`）；`threshold` 仍恒为 `0.8`，是**正类定义**（训练目标 `y = 1 if positive_rate >= 0.8 else 0`，即好评率 ≥ 0.8 记为正类），**不是** `predicted_class` 的判定阈值。OpenAPI 路由描述为「返回全特征模型预测的好评率档位（probability/label/feature_importance/decision_threshold）及发售前模型预测 pre_release；threshold 0.8 为正类定义（好评率≥0.8），predicted_class 按 decision_threshold 0.5 判定。」
+
 请求：`GET /api/predict/105600`
 
 ```json
@@ -1163,7 +1183,7 @@
   "code": 0, "message": "ok",
   "data": {
     "appid": 105600, "name": "Terraria",
-    "probability": 0.9944, "threshold": 0.8, "label": "高口碑", "predicted_class": 1,
+    "probability": 0.9944, "threshold": 0.8, "decision_threshold": 0.5, "label": "高口碑", "predicted_class": 1,
     "feature_importance": [
       {"feature": "average_forever", "importance": 0.4591},
       {"feature": "ccu_log", "importance": 0.1099},
@@ -1178,25 +1198,26 @@
     ],
     "pre_release": {
       "appid": 105600, "name": "Terraria",
-      "probability": 0.9677, "threshold": 0.8, "label": "高口碑", "predicted_class": 1
+      "probability": 0.9677, "threshold": 0.8, "decision_threshold": 0.5, "label": "高口碑", "predicted_class": 1
     }
   }
 }
 ```
 
-另一例：`GET /api/predict/730` → 全特征 `probability: 0.8933, label: "高口碑", predicted_class: 1`；`pre_release: {"appid": 730, "name": "Counter-Strike 2", "probability": 0.9604, "threshold": 0.8, "label": "高口碑", "predicted_class": 1}`（`feature_importance` 为全局重要性前 10，对所有游戏相同）。
+另一例：`GET /api/predict/730` → 全特征 `probability: 0.8933, threshold: 0.8, decision_threshold: 0.5, label: "高口碑", predicted_class: 1`；`pre_release: {"appid": 730, "name": "Counter-Strike 2", "probability": 0.9604, "threshold": 0.8, "decision_threshold": 0.5, "label": "高口碑", "predicted_class": 1}`（`feature_importance` 为全局重要性前 10，对所有游戏相同）。
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
 | `appid` / `name` | int / str | 游戏 |
 | `probability` | float | 全特征模型预测为“高口碑”（`positive_rate ≥ 0.8`）的概率，0–1，round 4 |
-| `threshold` | float | 正类阈值，恒为 `0.8`（对应好评率 80%） |
-| `label` | str | `probability >= 0.5` → `"高口碑"`，否则 `"一般"` |
-| `predicted_class` | int | `1`（高口碑）/ `0`（一般） |
+| `threshold` | float | 正类定义阈值，恒为 `0.8`（好评率 ≥ 0.8 记为正类，对应 80%）；**不是** `predicted_class` 的判定阈值 |
+| `decision_threshold` | float | **v3.6 新增**：判档阈值，恒为 `0.5`；`predicted_class` 按 `probability >= decision_threshold` 判定，`label` 随之（`probability >= 0.5` → `"高口碑"`，否则 `"一般"`）；`pre_release` 中同名字段含义相同 |
+| `label` | str | `probability >= decision_threshold`（0.5）→ `"高口碑"`，否则 `"一般"` |
+| `predicted_class` | int | `1`（高口碑，`probability >= decision_threshold`）/ `0`（一般） |
 | `feature_importance` | list | 模型全局特征重要性前 10：`{"feature": str, "importance": float}`（归一化和为 1，降序；对同一模型所有游戏相同） |
-| `pre_release` | object\|null | **v2.0 新增**：发售前模型预测结果，字段 `appid`/`name`/`probability`/`threshold`/`label`/`predicted_class`（含义同上，但只依赖发售前特征；不含 `feature_importance`）；模型文件缺失时为 `null` |
+| `pre_release` | object\|null | **v2.0 新增**：发售前模型预测结果，字段 `appid`/`name`/`probability`/`threshold`/`decision_threshold`/`label`/`predicted_class`（含义同上，但只依赖发售前特征；不含 `feature_importance`；`decision_threshold` 为 v3.6 新增）；模型文件缺失时为 `null` |
 
-错误：`appid` 不存在 → 404 `游戏 999999999 不存在`；`appid=abc` → 422；模型文件缺失 → 500 `模型未训练：…`（先跑 `python -m src.model.train`）；模块未就绪 → 500 `模型模块未就绪：…`。
+错误：`appid` 不存在 → 404 `游戏 999999999 不存在`；`appid=abc` → 422 `参数错误：游戏编号必须是整数`；模型文件缺失 → 500 `模型未训练：…`（先跑 `python -m src.model.train`）；模块未就绪 → 500 `模型模块未就绪：…`。
 
 ---
 
@@ -1263,3 +1284,4 @@ print(body["data"]["total_games"], body["data"]["avg_positive_rate"])
 | 2026-12-24 | v3.3 | ① 修复超大 `appid`（超出 SQLite INTEGER 范围，如 `/api/games/99999999999999999999`）在详情/评论口碑/评论样本/预测 4 条路由抛 `OverflowError` 返回 500 的问题，现统一返回 404 `游戏 <appid> 不存在`；② 统一响应类 `UTF8JSONResponse`：所有成功/错误响应 `Content-Type` 均为 `application/json; charset=utf-8`（中文不转义）；③ `tests/test_api.py` 新增 7 个用例（超大 appid 参数化 6 个 + 响应头编码 1 个） |
 | 2026-12-24 | v3.4 | `POST /api/recommend/preference` 增加参数冲突校验：`free_only=true` 且 `price_min>0` 返回 422（此前静默空结果）；偏好推荐实现优化（全库快照缓存 + 两阶段打分，warm p50 85.65 → 14.53 ms，56 组参数输出逐字节一致）；`tests/test_api.py` 新增 1 个用例、`tests/test_modules.py` 新增 3 个用例，测试 175 passed（当时值） |
 | 2026-12-24 | v3.5 | ① 修复 `GET /api/games` 的 `page` 极大时 `OFFSET` 超出 SQLite INTEGER 范围导致 500 `OverflowError` 的问题：超出总页数（或 `OFFSET` 越界）直接返回 200、`items=[]`、`total` 正确；② `min_price`/`max_price` 非有限值（`inf`）与偏好推荐 `price_min`/`price_max`/`min_positive_rate` 的 `inf`/`NaN` 统一 422；③ 偏好推荐 `tags` 非空但全为空白字符串返回 422（`tags=[]` 仍不过滤）；④ `GET /api/games` 的 `q/tag/developer/publisher` 含 NUL 字符返回 422（此前 LIKE 被 NUL 截断退化为全库）；⑤ `/api/analytics/reviews/games` 列表按 db 签名进程内缓存（warm p50 32.81 → 1.57 ms，返回不变）；⑥ `GET /api/games` 列表与 `GET /api/predict/{appid}` 新增结果缓存（按 db / 模型文件签名失效、有界、返回深拷贝，404 不缓存）：warm p50 `games` 18.36 → 2.42 ms、`predict` 17.26 → 3.37 ms（cold 不变）；⑦ `docs/API性能.md` 按最新重测重生成（18/19 条 warm p50 <5ms；8 并发 QPS 124.1、p95 16.52 ms；同文档第 5 条说明同日运行波动）；⑧ `/api/analytics/reviews` 与 `/api/analytics/reviews/samples` 新增结果缓存（按 db 签名 + appid（+n）缓存、有界、深拷贝，404 不缓存；warm p50 7.17 → 2.00 ms、6.53 → 1.43 ms）；⑨ `tests/test_api.py` v3.5 累计新增 27 个用例（边界修复 15 + reviews/games 缓存 2 + games/predict 缓存 6 + reviews 与 samples 缓存 3 + 缓存 key 归一化 1），测试 **202 passed** |
+| 2026-12-25 | v3.6 | ① `GET /api/analytics/tags` 的 `top` 上限从 100 放开到 500：静默收敛区间变为 **1–500**，全库 462 个标签、`top=500` 返回 462 条（全量，可一次取全），`top=100` 仍返回 100，`top=0`/`top=-3` 返回 1 条，默认 20 不变；OpenAPI 描述更新为「按游戏数降序返回热门标签及对应平均好评率，`top` 静默收敛到 1–500（全库 462 个标签，`top=500` 可一次取全）。」；② `GET /api/predict/{appid}` 新增字段 `decision_threshold: 0.5`（顶层与 `pre_release` 各一个，位于 `threshold` 之后）：`predicted_class` 按 `probability >= decision_threshold` 判定、`label` 随之（高口碑/一般）；`threshold` 仍为 `0.8`（正类定义：好评率 ≥ 0.8 记为正类），不是判档阈值；`pre_release` 字段集合变为 `appid`/`name`/`probability`/`threshold`/`decision_threshold`/`label`/`predicted_class`；路由描述更新为「返回全特征模型预测的好评率档位（probability/label/feature_importance/decision_threshold）及发售前模型预测 pre_release；threshold 0.8 为正类定义（好评率≥0.8），predicted_class 按 decision_threshold 0.5 判定。」；③ 422 报错文案全部中文化：`参数错误：` + 若干「中文字段标签 + 中文原因」，多条用中文分号 `；` 连接（如 `参数错误：游戏编号必须是整数`、`参数错误：返回条数 top 必须是整数`、`参数错误：返回条数 top 不能大于 100`、`参数错误：价格下限 price_min 不能大于价格上限 price_max`、`参数错误：请求体必须是合法的 JSON`；`games` 查询参数业务侧校验 `排序字段 sort 只能是 reviews / positive_rate / price / release_year / ccu`、`最低价格 min_price 不能大于最高价格 max_price` 等），HTTP 仍 422、返回包仍 `{code, message, data: null}` |

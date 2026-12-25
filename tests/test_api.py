@@ -146,7 +146,9 @@ def test_game_detail_not_found_404():
 
 
 def test_game_detail_invalid_appid_422():
-    _assert_error(client.get("/api/games/abc"), 422, 422)
+    resp = client.get("/api/games/abc")
+    _assert_error(resp, 422, 422)
+    assert resp.json()["message"] == "参数错误：游戏编号必须是整数"
 
 
 # ---------------------------------------------------------------- 相似推荐
@@ -236,6 +238,24 @@ def test_preference_validation_422(payload):
     _assert_error(resp, 422, 422)
 
 
+@pytest.mark.parametrize(
+    "payload,expected",
+    [
+        ({"top": 101}, "参数错误：返回条数 top 不能大于 100"),
+        ({"top": 0}, "参数错误：返回条数 top 不能小于 1"),
+        ({"top": "abc"}, "参数错误：返回条数 top 必须是整数"),
+        ({"min_positive_rate": 1.5}, "参数错误：最低好评率 min_positive_rate 不能大于 1.0"),
+        ({"min_positive_rate": -0.1}, "参数错误：最低好评率 min_positive_rate 不能小于 0.0"),
+        ({"price_min": -1}, "参数错误：价格下限 price_min 不能小于 0.0"),
+        ({"price_max": -5}, "参数错误：价格上限 price_max 不能小于 0.0"),
+    ],
+)
+def test_preference_validation_422_message_cn(payload, expected):
+    resp = client.post("/api/recommend/preference", json=payload)
+    _assert_error(resp, 422, 422)
+    assert resp.json() == {"code": 422, "message": expected, "data": None}
+
+
 # ---------------------------------------------------------------- 市场分析
 def test_analytics_overview():
     data = _get_ok("/api/analytics/overview")
@@ -269,6 +289,36 @@ def test_analytics_tags():
 
     top5 = _get_ok("/api/analytics/tags?top=5")
     assert len(top5) == 5
+
+    # A-01：top 上限放开到 500，全库标签一次取全
+    total_tags = _db_query("SELECT COUNT(DISTINCT tag) FROM game_tags")[0][0]
+    assert total_tags == 462
+    full = _get_ok("/api/analytics/tags?top=500")
+    assert len(full) == 462 == total_tags
+    for it in full:
+        assert set(it.keys()) == {"tag", "games", "avg_positive_rate"}
+        assert isinstance(it["tag"], str) and it["tag"]
+        assert isinstance(it["games"], int) and it["games"] > 0
+    assert len({it["tag"] for it in full}) == 462
+    assert [(-it["games"], it["tag"]) for it in full] == sorted(
+        (-it["games"], it["tag"]) for it in full
+    )
+    assert full[:20] == data
+
+    top100 = _get_ok("/api/analytics/tags?top=100")
+    assert len(top100) == 100
+    assert top100 == full[:100]
+
+    # top 静默收敛到 1–500
+    for url in (
+        "/api/analytics/tags?top=0",
+        "/api/analytics/tags?top=-3",
+        "/api/analytics/tags?top=-999",
+    ):
+        one = _get_ok(url)
+        assert len(one) == 1, url
+        assert one[0] == full[0]
+    assert _get_ok("/api/analytics/tags?top=999") == full
 
 
 def test_analytics_price():
@@ -358,11 +408,13 @@ def test_analytics_top_games_all_modes():
 def test_analytics_top_games_invalid_by_422():
     resp = client.get("/api/analytics/top-games?by=bad")
     _assert_error(resp, 422, 422)
+    assert resp.json()["message"] == "统计维度 by 只能是 reviews / positive_rate / ccu"
 
 
 def test_analytics_top_games_invalid_top_422():
     resp = client.get("/api/analytics/top-games?top=abc")
     _assert_error(resp, 422, 422)
+    assert resp.json()["message"] == "参数错误：返回条数 top 必须是整数"
 
 
 # ---------------------------------------------------------------- 评论口碑
@@ -431,11 +483,15 @@ def test_analytics_reviews_not_found_404():
 
 
 def test_analytics_reviews_missing_appid_422():
-    _assert_error(client.get("/api/analytics/reviews"), 422, 422)
+    resp = client.get("/api/analytics/reviews")
+    _assert_error(resp, 422, 422)
+    assert resp.json()["message"] == "参数错误：游戏编号缺少必填项"
 
 
 def test_analytics_reviews_invalid_appid_422():
-    _assert_error(client.get("/api/analytics/reviews?appid=abc"), 422, 422)
+    resp = client.get("/api/analytics/reviews?appid=abc")
+    _assert_error(resp, 422, 422)
+    assert resp.json()["message"] == "参数错误：游戏编号必须是整数"
 
 
 def test_analytics_reviews_games():
@@ -481,8 +537,11 @@ def test_predict_ok():
     assert isinstance(data["probability"], (int, float))
     assert 0 <= data["probability"] <= 1
     assert data["threshold"] == 0.8
+    assert data["decision_threshold"] == 0.5
     assert data["predicted_class"] in (0, 1)
-    assert data["predicted_class"] == (1 if data["probability"] >= 0.5 else 0)
+    assert data["predicted_class"] == (
+        1 if data["probability"] >= data["decision_threshold"] else 0
+    )
     assert data["label"] == ("高口碑" if data["predicted_class"] == 1 else "一般")
     assert isinstance(data["feature_importance"], list)
     assert 0 < len(data["feature_importance"]) <= 10
@@ -499,6 +558,27 @@ def test_predict_ok():
     assert pre["predicted_class"] in (0, 1)
     assert pre["label"] in ("高口碑", "一般")
     assert pre["threshold"] == 0.8
+    assert pre["decision_threshold"] == 0.5
+    assert pre["predicted_class"] == (
+        1 if pre["probability"] >= pre["decision_threshold"] else 0
+    )
+    assert pre["label"] == ("高口碑" if pre["predicted_class"] == 1 else "一般")
+
+
+def test_predict_decision_threshold_contract_exact():
+    """A-03：阈值字段契约——threshold 仍 0.8，decision_threshold 恒 0.5，且位于 threshold 之后。"""
+    data = _get_ok("/api/predict/730")
+    assert data["threshold"] == 0.8
+    assert data["decision_threshold"] == 0.5
+    assert data["predicted_class"] == (1 if data["probability"] >= 0.5 else 0)
+    keys = list(data.keys())
+    assert keys.index("decision_threshold") == keys.index("threshold") + 1
+    pre = data["pre_release"]
+    assert pre["threshold"] == 0.8
+    assert pre["decision_threshold"] == 0.5
+    assert pre["predicted_class"] == (1 if pre["probability"] >= 0.5 else 0)
+    pre_keys = list(pre.keys())
+    assert pre_keys.index("decision_threshold") == pre_keys.index("threshold") + 1
 
 
 def test_predict_not_found_404():
@@ -506,7 +586,9 @@ def test_predict_not_found_404():
 
 
 def test_predict_invalid_appid_422():
-    _assert_error(client.get("/api/predict/abc"), 422, 422)
+    resp = client.get("/api/predict/abc")
+    _assert_error(resp, 422, 422)
+    assert resp.json()["message"] == "参数错误：游戏编号必须是整数"
 
 
 # ---------------------------------------------------------------- v2 新增：市场扩展
@@ -634,9 +716,13 @@ def test_game_detail_categories_list():
 
 def test_preference_price_range_422():
     resp = client.post(
-        "/api/recommend/preference", json={"price_min": 10, "price_max": 5}
+        "/api/recommend/preference", json={"price_min": 30, "price_max": 10}
     )
     _assert_error(resp, 422, 422)
+    assert (
+        resp.json()["message"]
+        == "参数错误：价格下限 price_min 不能大于价格上限 price_max"
+    )
 
 
 def test_unhandled_exception_500_envelope(monkeypatch):
@@ -809,6 +895,7 @@ def test_games_filter_min_metacritic():
 def test_games_min_metacritic_out_of_range_422(value):
     resp = client.get(f"/api/games?min_metacritic={value}")
     _assert_error(resp, 422, 422)
+    assert resp.json()["message"] == "最低媒体评分 min_metacritic 取值范围为 0–100"
 
 
 def test_games_filter_combined_with_sort():
@@ -873,7 +960,12 @@ def test_similar_diversify_false_same_as_default():
 
 
 def test_similar_diversify_invalid_bool_422():
-    _assert_error(client.get("/api/recommend/similar/730?diversify=abc"), 422, 422)
+    resp = client.get("/api/recommend/similar/730?diversify=abc")
+    _assert_error(resp, 422, 422)
+    assert (
+        resp.json()["message"]
+        == "参数错误：多样性重排开关 diversify 必须是 true 或 false"
+    )
 
 
 def test_similar_diversify_not_found_404():
@@ -907,10 +999,19 @@ def test_content_type_charset_utf8():
 def test_preference_free_only_conflicts_with_price_min_422():
     resp = client.post(
         "/api/recommend/preference",
-        json={"free_only": True, "price_min": 10},
+        json={"free_only": True, "price_min": 5},
     )
     _assert_error(resp, 422, 422)
-    assert "free_only" in resp.json()["message"]
+    assert resp.json()["message"] == (
+        "参数错误：仅免费（free_only=true）时，价格下限 price_min 必须为 0 或不传"
+    )
+
+    resp10 = client.post(
+        "/api/recommend/preference",
+        json={"free_only": True, "price_min": 10},
+    )
+    _assert_error(resp10, 422, 422)
+    assert "free_only" in resp10.json()["message"]
 
     ok_resp = client.post(
         "/api/recommend/preference",
@@ -1035,14 +1136,30 @@ def test_games_normal_pagination_still_works():
     assert set(ids1).isdisjoint(ids2)
 
 
-@pytest.mark.parametrize("url", ["/api/games?min_price=inf", "/api/games?max_price=inf"])
-def test_games_non_finite_price_422(url):
+@pytest.mark.parametrize(
+    "url,expected",
+    [
+        ("/api/games?min_price=inf", "最低价格 min_price 必须是非负数"),
+        ("/api/games?max_price=inf", "最高价格 max_price 必须是非负数"),
+        ("/api/games?min_price=-1", "最低价格 min_price 必须是非负数"),
+        ("/api/games?max_price=-5", "最高价格 max_price 必须是非负数"),
+    ],
+)
+def test_games_non_finite_price_422(url, expected):
     resp = client.get(url)
     _assert_error(resp, 422, 422)
     assert "price" in resp.json()["message"]
+    assert resp.json()["message"] == expected
 
 
 def test_preference_non_finite_price_422():
+    expected = {
+        "price_min": "参数错误：价格下限 price_min 必须是有限数字（不能为 NaN 或 inf）",
+        "price_max": "参数错误：价格上限 price_max 必须是有限数字（不能为 NaN 或 inf）",
+        "min_positive_rate": (
+            "参数错误：最低好评率 min_positive_rate 必须是有限数字（不能为 NaN 或 inf）"
+        ),
+    }
     for raw in (
         '{"price_min": 1e400}',
         '{"price_max": 1e400}',
@@ -1055,6 +1172,8 @@ def test_preference_non_finite_price_422():
             headers={"Content-Type": "application/json"},
         )
         _assert_error(resp, 422, 422)
+        field = next(k for k in expected if f'"{k}"' in raw)
+        assert resp.json()["message"] == expected[field], raw
 
 
 def test_preference_tags_all_blank_422():
@@ -1062,6 +1181,9 @@ def test_preference_tags_all_blank_422():
         resp = client.post("/api/recommend/preference", json=body)
         _assert_error(resp, 422, 422)
         assert "tags" in resp.json()["message"]
+        assert resp.json()["message"] == (
+            "参数错误：标签 tags 不能全为空白字符串（不按标签筛选时请不传 tags 或传空数组）"
+        )
 
     # 空数组仍表示不过滤；混合有效标签时忽略空串
     empty_tags = client.post("/api/recommend/preference", json={"tags": [], "top": 3})
@@ -1078,18 +1200,19 @@ def test_preference_tags_all_blank_422():
 
 
 @pytest.mark.parametrize(
-    "url",
+    "url,expected",
     [
-        "/api/games?q=%00",
-        "/api/games?developer=%00",
-        "/api/games?publisher=%00",
-        "/api/games?tag=%00",
+        ("/api/games?q=%00", "搜索词 q 不能包含空字符（NUL）"),
+        ("/api/games?developer=%00", "开发商 developer 不能包含空字符（NUL）"),
+        ("/api/games?publisher=%00", "发行商 publisher 不能包含空字符（NUL）"),
+        ("/api/games?tag=%00", "标签 tag 不能包含空字符（NUL）"),
     ],
 )
-def test_games_nul_char_422(url):
+def test_games_nul_char_422(url, expected):
     resp = client.get(url)
     _assert_error(resp, 422, 422)
     assert "NUL" in resp.json()["message"] or "空字符" in resp.json()["message"]
+    assert resp.json()["message"] == expected
 
 
 # ---------------------------------------------------------------- 第 5 轮：games 列表与 predict 结果缓存
@@ -1442,3 +1565,102 @@ def test_reviews_and_samples_cache_key_normalization():
     finally:
         main_mod._REVIEWS_DETAIL_CACHE.clear()
         main_mod._REVIEWS_SAMPLES_CACHE.clear()
+
+
+# ---------------------------------------------------------------- A-04：统一 422 中文报错
+@pytest.mark.parametrize(
+    "method,url,kwargs,expected",
+    [
+        ("get", "/api/games/abc", {}, "参数错误：游戏编号必须是整数"),
+        ("get", "/api/predict/abc", {}, "参数错误：游戏编号必须是整数"),
+        ("get", "/api/analytics/tags?top=abc", {}, "参数错误：返回条数 top 必须是整数"),
+        (
+            "post",
+            "/api/recommend/preference",
+            {"json": {"top": 101}},
+            "参数错误：返回条数 top 不能大于 100",
+        ),
+        (
+            "post",
+            "/api/recommend/preference",
+            {"json": {"price_min": 30, "price_max": 10}},
+            "参数错误：价格下限 price_min 不能大于价格上限 price_max",
+        ),
+        (
+            "post",
+            "/api/recommend/preference",
+            {"json": {"free_only": True, "price_min": 5}},
+            "参数错误：仅免费（free_only=true）时，价格下限 price_min 必须为 0 或不传",
+        ),
+        (
+            "get",
+            "/api/games?min_price=200&max_price=10",
+            {},
+            "最低价格 min_price 不能大于最高价格 max_price",
+        ),
+        (
+            "post",
+            "/api/recommend/preference",
+            {"json": {"tags": ["", "  "]}},
+            "参数错误：标签 tags 不能全为空白字符串（不按标签筛选时请不传 tags 或传空数组）",
+        ),
+        (
+            "get",
+            "/api/games?sort=unknown",
+            {},
+            "排序字段 sort 只能是 reviews / positive_rate / price / release_year / ccu",
+        ),
+        ("get", "/api/games?order=up", {}, "排序方向 order 只能是 asc / desc"),
+        ("get", "/api/games?min_score=2", {}, "最低好评率 min_score 取值范围为 0–1"),
+        (
+            "get",
+            "/api/games?min_metacritic=101",
+            {},
+            "最低媒体评分 min_metacritic 取值范围为 0–100",
+        ),
+        (
+            "get",
+            "/api/analytics/top-games?by=bad",
+            {},
+            "统计维度 by 只能是 reviews / positive_rate / ccu",
+        ),
+        (
+            "get",
+            "/api/games?q=%00",
+            {},
+            "搜索词 q 不能包含空字符（NUL）",
+        ),
+    ],
+)
+def test_validation_422_chinese_messages(method, url, kwargs, expected):
+    resp = getattr(client, method)(url, **kwargs)
+    _assert_error(resp, 422, 422)
+    assert resp.json() == {"code": 422, "message": expected, "data": None}
+
+
+def test_validation_422_multiple_errors_joined_with_cn_semicolon():
+    resp = client.get("/api/games?page=abc&page_size=xyz")
+    _assert_error(resp, 422, 422)
+    assert resp.json()["message"] == (
+        "参数错误：页码 page 必须是整数；每页条数 page_size 必须是整数"
+    )
+
+
+def test_validation_422_json_invalid_body():
+    resp = client.post(
+        "/api/recommend/preference",
+        content="{not-json",
+        headers={"Content-Type": "application/json"},
+    )
+    _assert_error(resp, 422, 422)
+    assert resp.json()["message"] == "参数错误：请求体必须是合法的 JSON"
+
+
+def test_validation_422_missing_body_and_missing_query():
+    missing_body = client.post("/api/recommend/preference")
+    _assert_error(missing_body, 422, 422)
+    assert missing_body.json()["message"] == "参数错误：请求体缺少必填项"
+
+    missing_query = client.get("/api/analytics/reviews")
+    _assert_error(missing_query, 422, 422)
+    assert missing_query.json()["message"] == "参数错误：游戏编号缺少必填项"

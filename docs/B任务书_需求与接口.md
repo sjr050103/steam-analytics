@@ -204,7 +204,7 @@
 
 // 错误示例（统一返回包，HTTP 状态码与 code 一致）
 GET /api/games/999999999 → 404 {"code":404,"message":"游戏 999999999 不存在","data":null}
-GET /api/recommend/similar/abc → 422 {"code":422,"message":"参数错误：appid: Input should be a valid integer, ...","data":null}
+GET /api/recommend/similar/abc → 422 {"code":422,"message":"参数错误：游戏编号必须是整数","data":null}
 GET /api/nope → 404 {"code":404,"message":"接口不存在：GET /api/nope","data":null}
 PUT /api/health → 405 {"code":405,"message":"方法不允许：PUT /api/health","data":null}
 （未捕获异常）→ 500 {"code":500,"message":"服务内部错误：TypeError","data":null}
