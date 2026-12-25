@@ -5,14 +5,14 @@
 
 **数据入库口径**：`data/steam.db` 与 `data/processed/` 已随 Git 入库 → 镜像直接 `COPY`，**不用 volume**；数据更新 = 重建 api 镜像。
 
-**v3.7 图片数据（`data/game_media.json`）**：`Dockerfile.api` 当前**尚未** COPY 该文件（约 2.9 MB）→ 容器内 `header_image` 一律 `null`、`screenshots` 为 `[]`（接口正常降级、不报错，页面封面/截图为占位）。要在 Docker 里启用封面/截图：在 `deploy/Dockerfile.api` 的 `COPY data/processed/ ./data/processed/` 之后补一行 `COPY data/game_media.json ./data/game_media.json`，再 `docker compose -f deploy/docker-compose.yml up -d --build api`（根 `.dockerignore` 不排除该文件，无需改动）。
+**v3.7 图片数据（`data/game_media.json`）**：`Dockerfile.api` 已 COPY 该文件（约 2.9 MB，`COPY data/game_media.json ./data/game_media.json`，位于 `data/processed/` 之后）→ 容器内 `header_image` / `screenshots` 正常返回（根 `.dockerignore` 不排除该文件，无需改动）。注意：A 机无 Docker 守护进程，**这一行未在 A 机重建镜像复测**；若该文件缺失，接口仍正常降级（`header_image=null`、`screenshots=[]`、不报错）。
 
 ## 文件
 
 | 文件 | 作用 |
 |---|---|
 | `../.dockerignore` | **在仓库根**（构建上下文根）：排除 `data/raw`（约 1.2GB）、`frontend/node_modules`、`tests`、`docs` 等；不能排除 `data/`、`*.db`、`deploy/` |
-| `Dockerfile.api` | `python:3.13-slim` → 装 `requirements.txt` → 拷 `src/`、`scripts/verify_env.py`、`data/steam.db`、`data/processed/` → `uvicorn src.api.main:app --host 0.0.0.0 --port 8000`；非 root（uid 10001）；healthcheck 看 `data.status == "up"`（**v3.7：未拷 `data/game_media.json`，图片字段在容器内降级为 `null` / `[]`，见上方说明**） |
+| `Dockerfile.api` | `python:3.13-slim` → 装 `requirements.txt` → 拷 `src/`、`scripts/verify_env.py`、`data/steam.db`、`data/processed/`、`data/game_media.json`（v3.7）→ `uvicorn src.api.main:app --host 0.0.0.0 --port 8000`；非 root（uid 10001）；healthcheck 看 `data.status == "up"`（v3.7：已拷 `data/game_media.json`，容器内封面/截图可用；A 机未重建镜像复测） |
 | `Dockerfile.web` | 阶段 1 `node:22-alpine`：`npm ci && npm run build`；阶段 2 `nginx:1.27-alpine` 托管 `dist/` |
 | `nginx.conf` | `/api/` → `http://api:8000`（路径原样透传，末尾不加斜杠）；`try_files ... /index.html` 支持 history 路由 |
 | `docker-compose.yml` | `api` + `web`；`web` 等 `api` 的 `service_healthy` 再起；**没有 volumes** |

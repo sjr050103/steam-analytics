@@ -158,7 +158,7 @@ docker compose -f deploy/docker-compose.yml up -d --build   # api(:8000) + web(:
 ```
 
 - `deploy/`：`Dockerfile.api`（python:3.13-slim + libgomp1 + 内置 `data/steam.db` 与 `data/processed/`，非 root，HEALTHCHECK）、`Dockerfile.web`（node:22-alpine 构建 → nginx:1.27-alpine 托管 + `/api` 反代）、`docker-compose.yml`（无 volume；数据更新 = 重建镜像）、`nginx.conf`、`README.md`、`.env.example`
-- 注（v3.7）：`Dockerfile.api` 目前只 COPY `data/steam.db` 与 `data/processed/`，**尚未拷 `data/game_media.json`** → 容器内 `header_image` 为 `null`、`screenshots` 为 `[]`（接口正常降级、不报错，封面/截图不显示）；要在 Docker 里启用，需在 `deploy/Dockerfile.api` 的 `COPY data/processed/ ./data/processed/` 后补一行 `COPY data/game_media.json ./data/game_media.json` 并重建 api 镜像（详见 `deploy/README.md`）
+- 注（v3.7）：`Dockerfile.api` 已 COPY `data/game_media.json`（`COPY data/game_media.json ./data/game_media.json`，位于 `data/processed/` 之后）→ 容器内封面/截图正常返回；A 机无 Docker 守护进程未重建镜像复测，若该文件缺失则降级为 `header_image=null`、`screenshots=[]`（接口不报错，详见 `deploy/README.md`）
 - 根 `.dockerignore`（构建上下文 = 仓库根）：排除 `data/raw`、`frontend/node_modules`、`tests`、`docs` 等；**不排** `data/`、`*.db`、`deploy/`
 - 验证状态（2026-12-25）：B 本机实跑通过（api healthy、web Up、`http://127.0.0.1:8080/api/health` code=0）；**A 机无 Docker 守护进程，容器未在 A 机复测**
 - 详见 `deploy/README.md`（含自检清单与常见问题）

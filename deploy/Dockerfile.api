@@ -34,6 +34,7 @@ COPY src/ ./src/
 COPY scripts/verify_env.py ./scripts/verify_env.py
 COPY data/steam.db ./data/steam.db
 COPY data/processed/ ./data/processed/
+COPY data/game_media.json ./data/game_media.json
 
 RUN useradd --create-home --uid 10001 appuser \
     && chown -R appuser:appuser /app
