@@ -5,7 +5,7 @@
 - 数据规模：**5,000 款游戏**（含 95,130 条游戏-标签关系、462 个标签；v3 补齐简介/官网/DLC 数/AI 披露）+ **50,000 条英文评论**（100 款游戏 × 500 条）+ **封面/截图索引 `data/game_media.json`**（v3.7：`header_image` 非空 4996 / 5000、缺 4 款，`screenshots` 5000 款全有、共 14,998 个 Steam CDN URL，不进 `steam.db`）
 - 模型：LightGBM 双模型——全特征模型（5 折 CV AUC 0.8137 / 留出 0.8247 / ECE 0.0373，解释现状）+ **发售前模型**（CV AUC 0.8048 / 时间外 0.7882 / ECE 0.0400，只用发售前可得信息）
 - 接口：FastAPI **19 条**路由，统一返回 `{code, message, data}`（含 404/405/422/500 统一错误包）；v3.7 起 5 条路由条目末尾带 `header_image`、详情另带 `screenshots`（Steam CDN 直链，不落库、不代理），详见 [`docs/API文档.md`](docs/API文档.md)
-- 测试：`pytest tests -q` → **341 passed**（约 48s；2026-12-25 重跑；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核共新增 129 条 → 331，v3.7 图片字段再新增 10 条 → 341；含真实 uvicorn e2e，1 条无关第三方 StarletteDeprecationWarning）；前端 UI 自动化 `npx playwright test` → **62 passed**（35 条原有 + 27 条新增验收用例，新增见 `tests/e2e/specs/07-acceptance.spec.js`；约 1.6 分钟；2026-12-25 B 修复批次1 合入 `a17b126` 后复验）；`scripts/validate.py` 30 项全 PASS
+- 测试：`pytest tests -q` → **343 passed**（约 52s；2026-12-26 重跑，含 A 侧 U13 同名同封面去重 + U19 评论样本 HTML 实体解码新增 2 条；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核共新增 129 条 → 331，v3.7 图片字段再新增 10 条 → 341，批次2 同日 A 侧再新增 2 条 → 343；含真实 uvicorn e2e，1 条无关第三方 StarletteDeprecationWarning）；前端 UI 自动化 `npx playwright test` → **80 passed**（35 条原有 + 27 条批次1验收 + 18 条批次2验收，新增见 `tests/e2e/specs/07-acceptance.spec.js` 与 `tests/e2e/specs/08-next-batch.spec.js`；约 1.6–3 分钟；2026-12-26 B 批次2 PR #6 合入 `84f53ff` 后复验）；`scripts/validate.py` 30 项全 PASS
 - 部署：`docker compose -f deploy/docker-compose.yml up -d --build` 一键起 api（:8000）+ web（:8080，nginx 反代 `/api`），无需挂载数据卷
 
 ## 环境
@@ -111,7 +111,7 @@ D:/anaconda3/python.exe -m src.api.main
 - 健康检查：`GET http://127.0.0.1:8000/api/health` → `{"code":0,"message":"ok","data":{"status":"up","version":"0.3.0","db_exists":true,"model_exists":true,"pre_release_model_exists":true,"reviews":50000}}`（db 或全特征模型缺失时 `status="degraded"`）
 - 错误包：业务错误、未匹配路由（404 `接口不存在：...`）、方法不允许（405）、未捕获异常（500，不暴露堆栈）统一返回 `{"code": <http_status>, "message": "...", "data": null}`。
 - 性能：分析类接口按 db 文件 mtime 做进程内缓存（命中 <1ms）；`top_tags` 冷启动约 90ms（实测 87–112ms，视机器负载；优化前约 410ms）；`/api/games` 列表结果（按 db 签名 + `data/game_media.json` 文件签名（v3.7））与 `/api/predict/{appid}` 推理结果（按 db / 模型文件签名）均做有界进程内缓存（命中深拷贝返回，warm p50 约 2.4ms / 3.4ms；未命中时约 22ms / 首次约 1.3s 加载两模型）；偏好推荐全库快照按 db 文件签名缓存，warm p50 约 13–28ms（优化前 85.65ms；绝对值随机器负载波动），首次请求约 180–440ms 建快照；`/api/analytics/reviews`、`reviews/games`、`reviews/samples` 均按 db 签名缓存，warm p50 约 1.4–2.0ms（加缓存前 6.5–32.8ms）。
-- 全部路由（19 条）、参数、响应示例与错误码见 [`docs/API文档.md`](docs/API文档.md)（v3.7，2026-12-25：5 条路由条目末尾新增 `header_image`、详情另增 `screenshots`（0–3 张，缺 4 款封面为 `null`，media 缺失降级为 `null`/`[]`）；含 v3.6 `/api/analytics/tags` 的 `top` 上限 500、`/api/predict/{appid}` 新增 `decision_threshold: 0.5`、422 `message` 全中文、`achievements`/`required_age` 字段口径）；`GET /api/recommend/similar/{appid}?diversify=true` 可选启用 MMR 多样性重排（默认关闭，λ=0.7）。
+- 全部路由（19 条）、参数、响应示例与错误码见 [`docs/API文档.md`](docs/API文档.md)（v3.7，2026-12-25：5 条路由条目末尾新增 `header_image`、详情另增 `screenshots`（0–3 张，缺 4 款封面为 `null`，media 缺失降级为 `null`/`[]`）；含 v3.6 `/api/analytics/tags` 的 `top` 上限 500、`/api/predict/{appid}` 新增 `decision_threshold: 0.5`、422 `message` 全中文、`achievements`/`required_age` 字段口径）；`GET /api/recommend/similar/{appid}?diversify=true` 可选启用 MMR 多样性重排（默认关闭，λ=0.7）；2026-12-26 批次2 起前端档位显示名为「特别好评档（好评率 ≥ 0.8）」/「未达特别好评档」、预测数字标「档位概率」（≠ 预测好评率，基准率 72.3% = 3,614/5,000），总览/游戏库/发行年份卡已加 Top 5,000 样本口径注脚。
 - 接口级性能实测见 [`docs/API性能.md`](docs/API性能.md)：19 条路由中 18 条 warm p50 < 5ms（最新一次运行 1.35–3.37ms）；唯一 ≥5ms 的是 `preference`（15.06ms）；8 并发 320 请求成功率 100%（QPS 124.1，p95 16.52ms；同日多次运行 QPS 49–126 有波动，单机单 worker，仅作参考）。
 
 ### 训练模型（双模型）
@@ -133,8 +133,8 @@ D:/anaconda3/python.exe -m src.model.train
 D:/anaconda3/python.exe -m pytest tests -q
 ```
 
-- 当前 **341 passed**（约 48s；2026-12-25 重跑；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核共新增 129 条 → 331，v3.7 图片字段再新增 10 条 → 341；1 条无关第三方 StarletteDeprecationWarning）；`tests/` 按职责分为六类：接口（TestClient 覆盖 19 条路由、`{code,message,data}` 结构、404/422/405/500 分支、games 新筛选、OpenAPI 元数据）、模块（`market` / `similar`（含 `diversify` 重排）/ `diversity` / `preference` / `predict` 的签名、字段、确定性、缓存与性能）、数据质量（用真实 `data/steam.db` 断言行数、无孤儿/重复、取值范围、v2/v3 字段与产物）、校验脚本（`test_validate.py`）、环境自检（`test_verify_env.py`）与端到端（`tests/e2e/test_e2e.py`：真实起 uvicorn 进程跑完 19 条路由 + 错误包 + 8 并发）。
-- 测试只读数据库，不写库；前端 UI 自动化（Playwright，**62 条** = 35 条原有 + 27 条新增验收用例 `tests/e2e/specs/07-acceptance.spec.js`）在 `tests/e2e/specs/`，由 B 维护（2026-12-25 B 修复批次1 合入 `a17b126`，A 侧只读复验 62 passed）。
+- 当前 **343 passed**（约 52s；2026-12-26 重跑，含 A 侧 U13/U19 新增 2 条；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核共新增 129 条 → 331，v3.7 图片字段再新增 10 条 → 341，批次2 同日 A 侧再新增 2 条 → 343；1 条无关第三方 StarletteDeprecationWarning）；`tests/` 按职责分为六类：接口（TestClient 覆盖 19 条路由、`{code,message,data}` 结构、404/422/405/500 分支、games 新筛选、OpenAPI 元数据）、模块（`market` / `similar`（含 `diversify` 重排）/ `diversity` / `preference` / `predict` 的签名、字段、确定性、缓存与性能）、数据质量（用真实 `data/steam.db` 断言行数、无孤儿/重复、取值范围、v2/v3 字段与产物）、校验脚本（`test_validate.py`）、环境自检（`test_verify_env.py`）与端到端（`tests/e2e/test_e2e.py`：真实起 uvicorn 进程跑完 19 条路由 + 错误包 + 8 并发）。
+- 测试只读数据库，不写库；前端 UI 自动化（Playwright，**80 条** = 35 条原有 + 27 条批次1验收用例 `tests/e2e/specs/07-acceptance.spec.js` + 18 条批次2验收用例 `tests/e2e/specs/08-next-batch.spec.js`）在 `tests/e2e/specs/`，由 B 维护（2026-12-25 B 修复批次1 合入 `a17b126` 后复验 62 passed；2026-12-26 B 批次2 PR #6 合入 `84f53ff` 后 A 侧只读复验 80 passed）。
 
 ### 跑看板与 UI 自动化（B 交付，2026-12-24 合入）
 
@@ -144,10 +144,10 @@ cd frontend
 npm ci
 npm run dev          # 开发服务；npm run build 产出 frontend/dist
 
-# UI 自动化（Playwright，62 条 = 35 条原有 + 27 条新增验收用例 07-acceptance.spec.js；自动拉起 8000 后端与 5173 前端；浏览器优先本机 Chrome，无 Chrome 自动回退 Edge）
+# UI 自动化（Playwright，80 条 = 35 条原有 + 27 条批次1验收用例 07-acceptance.spec.js + 18 条批次2验收用例 08-next-batch.spec.js；自动拉起 8000 后端与 5173 前端；浏览器优先本机 Chrome，无 Chrome 自动回退 Edge）
 cd tests/e2e
 npm ci
-npx playwright test  # 期望 62 passed（35 条原有 + 27 条新增验收用例，约 1.6 分钟）；可用 PYTHON / PLAYWRIGHT_CHANNEL 覆盖解释器与浏览器通道
+npx playwright test  # 期望 80 passed（35 条原有 + 27 条批次1验收 + 18 条批次2验收，约 1.6–3 分钟）；可用 PYTHON / PLAYWRIGHT_CHANNEL 覆盖解释器与浏览器通道
 ```
 
 ### 一键启动（Docker，B 交付，2026-12-24 合入）
@@ -234,7 +234,7 @@ steam-analytics/
 │  ├─ src/api/index.js                统一 API 封装（{code,message,data} 解包）
 │  └─ vite.config.js                  开发端口 5173，/api 代理 127.0.0.1:8000
 ├─ tests/                             接口、模块、数据质量、校验脚本自动化测试（pytest）
-│  └─ e2e/                            真实 uvicorn 端到端（Pytest：19 路由 + 错误包 + 并发）+ Playwright UI 自动化（specs/，62 条 = 35 条原有 + 27 条新增验收用例 07-acceptance.spec.js）
+│  └─ e2e/                            真实 uvicorn 端到端（Pytest：19 路由 + 错误包 + 并发）+ Playwright UI 自动化（specs/，80 条 = 35 条原有 + 27 条批次1验收用例 07-acceptance.spec.js + 18 条批次2验收用例 08-next-batch.spec.js）
 ├─ docs/                              文档（索引见 `docs/README.md`：需求底稿、接口契约、API 文档、模型评估、推荐评估、评论数据质量、实时性对比、B 交接/任务书/联动清单等）
 ├─ deploy/                            Docker 一键启动（B 交付）：Dockerfile.api / Dockerfile.web / nginx.conf / docker-compose.yml / README.md
 ├─ .dockerignore                      构建上下文排除项（仓库根；不排 data/、*.db、deploy/）

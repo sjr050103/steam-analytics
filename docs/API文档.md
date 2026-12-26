@@ -1,6 +1,6 @@
 # API 文档（v3.7）
 
-> 适用代码：`src/api/main.py`（FastAPI，19 条路由，服务 version `0.3.0`）｜ 更新日期：2026-12-25
+> 适用代码：`src/api/main.py`（FastAPI，19 条路由，服务 version `0.3.0`）｜ 更新日期：2026-12-26（v3.7；2026-12-26 两处口径/行为修正见 §10）
 > 数据：`data/steam.db`（games 5,000 / game_tags 95,130 / reviews 50,000 / review_summary 100）
 > 图片：`data/game_media.json`（v3.7 新增，约 2.9 MB；Steam CDN 封面/截图 URL 索引，**不落库、不进 `steam.db`**，见 §1.5）
 > 配套：`docs/接口契约.md`、`docs/需求底稿.md`、`README.md`
@@ -536,6 +536,8 @@
 | `diversify` | query | bool | `false` | **v3.2 新增**：`true` 时启用 MMR 多样性重排（先取候选池 `min(50, max(top*5, 50))` 款，再按 `0.7*相关性 − 0.3*最大标签 Jaccard` 贪心选 `top` 款）；非法布尔值 → 422 |
 
 算法：`game_tags` 的标签做 TF-IDF，游戏间余弦相似度为 `score`；排除自身；按 `score` 降序、`reviews_total` 降序、`appid` 升序。单次调用 < 1 秒（矩阵模块级缓存；`diversify=true` 实测额外约 4ms）。
+
+**同名同封面去重（2026-12-26）**：API 层在返回前对候选条目按「同名同封面」去重——名称忽略大小写与商标符，封面取 `data/game_media.json` 的 `header_image` 并忽略 `?t=` 版本参数后比较；与当前游戏同名同封面的条目（版本/DLC 条目）不再推荐，其余条目按原相似度顺序最多返回 `top` 条；`diversify=true` 同样生效。字段与返回结构不变。
 
 **多样性重排（v3.2，可选）**：`diversify=true` 时用 MMR（`src/recommend/diversity.py`）对候选池重排，冗余度 = 候选间标签集合 Jaccard，λ=0.7（离线评估达标值，见 `docs/推荐评估.md` §9）。全量 5000 款离线评估：Top10 列表内类型两两 Jaccard 均值 0.5124 → 0.4534（−11.51%），平均覆盖类型数 6.2052 → 6.8942，hit@10 0.9856 → 0.9910，genre_jaccard 0.5483 → 0.5223（相关性有小幅真实代价）；**逐游戏效果不保证**（例如 Terraria 105600 的 Top10 类型两两 Jaccard 0.6165 → 0.6469 反而略升，因其邻居本就集中在同一类型；标签数 ≤8 的冷启动游戏 genre_jaccard 降 0.0385，建议该场景不用）。默认关闭，关闭时结果与历史版本完全一致。
 
@@ -1226,6 +1228,8 @@
 
 选取规则：好评（`voted_up=1`）与差评（`voted_up=0`）分别独立选取；**优先**取 `review_text` 长度在 80–400 字符的短评（按 `review_id` 升序取前 n 条）；不足 n 条时回退为按文本长度升序、`review_id` 升序取前 n 条；返回文本最多截断到 500 字符。无评论的游戏返回 200 且 `positive` / `negative` 为空数组。
 
+**正文 HTML 实体解码（2026-12-26）**：`positive[].text` / `negative[].text` 返回前做 HTML 实体解码（如 `&amp;` → `&`）；字段与返回结构不变。
+
 请求：`GET /api/analytics/reviews/samples?appid=105600&n=2`
 
 ```json
@@ -1382,6 +1386,8 @@ print(body["data"]["total_games"], body["data"]["avg_positive_rate"])
 
 | 日期 | 版本 | 变更 |
 |---|---|---|
+| 2026-12-26 | （口径/行为修正） | `GET /api/recommend/similar`：同名同封面（忽略 `?t=` 版本参数）的条目去重后再截 `top`（与当前游戏同名同封面的版本/DLC 条目不再推荐；`diversify=true` 同样生效）；字段与返回结构不变。 |
+| 2026-12-26 | （口径/行为修正） | `GET /api/analytics/reviews/samples`：`positive[].text` / `negative[].text` 返回前做 HTML 实体解码（如 `&amp;` → `&`）；字段不变。 |
 | 2026-12-23 | v1.0 | 初版：14 条路由（health / games / similar / preference / overview / tags / price / year / genre / positive-rate / top-games / reviews / predict） |
 | 2026-12-23 | v1.1 | ① `/api/analytics/reviews` 新增 `length_distribution`（4 档），`trend` 恒为 `[]`（`date='all'` 不作趋势返回）；② 新增 `/api/analytics/reviews/games`（有评论的 30 款）；③ 422 统一为 `{code, message, data}` 返回包（全局 `RequestValidationError` 处理器）；共 15 条路由 |
 | 2026-12-24 | v2.0 | ① 新增 `GET /api/analytics/metacritic`（媒体评分 vs 好评率）与 `GET /api/analytics/publishers`（发行商集中度），共 17 条路由；② `games` 新增 8 列（metacritic/achievements/windows/mac/linux/categories/languages_count/required_age），详情自动返回；③ `/api/analytics/reviews` 新增 `positive_keywords`、`topics`（K=10）、`vader_agreement`；④ `/api/analytics/reviews/games` 扩至 100 款并新增 `limit`（1–100）；⑤ `/api/predict/{appid}` 新增 `pre_release` 发售前模型预测；⑥ 相似推荐新增 `shared_tags`、`reason` 文案改为顿号且无共同标签为“标签相似度较低”；⑦ 偏好推荐新增 `score_breakdown`；数据规模 reviews 50,000 条 / 100 款 |
