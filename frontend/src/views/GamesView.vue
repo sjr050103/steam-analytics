@@ -99,17 +99,17 @@
         </el-table-column>
         <el-table-column label="评论总数" width="110" align="right">
           <template #default="{ row }">
-            <span class="num">{{ compact(row.reviews_total) }}</span>
+            <NumText :text="compact(row.reviews_total)" />
           </template>
         </el-table-column>
         <el-table-column label="在线" width="90" align="right">
           <template #default="{ row }">
-            <span class="num dim">{{ compact(row.ccu) }}</span>
+            <span class="dim"><NumText :text="compact(row.ccu)" /></span>
           </template>
         </el-table-column>
         <el-table-column label="品类" min-width="150">
           <template #default="{ row }">
-            <span class="faint genres" :title="genreListZhText(row.genres)"><GenreList :raw="row.genres" /></span>
+            <span class="genres" :title="genreListZhText(row.genres)"><GenreList :raw="row.genres" /></span>
           </template>
         </el-table-column>
       </el-table>
@@ -142,6 +142,7 @@ import api from '../api'
 import { compact, num, pct, pctNum, usd } from '../utils/format'
 import { tagZhText, tagZh, genreListZhText } from '../utils/labels'
 import GenreList from '../components/GenreList.vue'
+import NumText from '../components/NumText.vue'
 
 const route = useRoute()
 const router = useRouter()

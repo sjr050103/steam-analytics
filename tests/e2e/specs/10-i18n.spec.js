@@ -90,7 +90,7 @@ test.describe('批次4 · 中译并排（I1–I6）+ 左右/残余（L1）', () 
     expect(found.richZh).toBe('#8a9dae')
   })
 
-  test('I7 双语颜色区分：标签芯片 / 下拉项里中文用浅色 .zh，与英文主色不同', async ({ page }) => {
+  test('I7 双语颜色区分：标签芯片英文 --ink 亮于中文 .zh；彩色芯片 .zh 同色系降透明', async ({ page }) => {
     await page.goto('/games/730')
     await expect(page.locator('.head .page-title')).toHaveText('Counter-Strike 2')
     const c = await page.locator('.tag-row .tag-chip .zh').first().evaluate((zh) => {
@@ -99,7 +99,15 @@ test.describe('批次4 · 中译并排（I1–I6）+ 左右/残余（L1）', () 
       return { en, cn }
     })
     expect(c.en).not.toBe(c.cn)
-    expect(c.cn).toBe('rgb(157, 177, 194)') // #9db1c2 浅色
+    expect(c.en).toBe('rgb(230, 238, 245)') // --ink 亮色（英文）
+    expect(c.cn).toBe('rgb(157, 177, 194)') // #9db1c2 浅色（中文）
+    // 彩色芯片里 .zh 与英文同色系、降透明度（不再是灰蓝）
+    const colored = await page.locator('.sim-card .tag-chip.cyan .zh').first().evaluate((zh) => ({
+      color: getComputedStyle(zh).color,
+      opacity: getComputedStyle(zh).opacity,
+    }))
+    expect(colored.color).toBe('rgb(91, 200, 245)')
+    expect(Number(colored.opacity)).toBeLessThan(1)
     // 下拉选项自定义内容也带 .zh（两种颜色）
     await page.goto('/games')
     await page.locator('.f-tag .el-select__wrapper').click()
@@ -107,6 +115,44 @@ test.describe('批次4 · 中译并排（I1–I6）+ 左右/残余（L1）', () 
     // 游戏库表格品类列也用 .zh 区分
     await page.keyboard.press('Escape')
     await expect(page.locator('.el-table__row .genres .zh').first()).toBeVisible()
+  })
+
+  test('I8 B5-1：详情页 #category_* 原始键只显示中文；普通类别仍「英文 中文」', async ({ page }) => {
+    await page.goto('/games/680420')
+    await expect(page.locator('.head .page-title')).toHaveText('OUTRIDERS')
+    const cat = page.locator('.cat-row')
+    await expect(cat).toContainText('对比度控制')
+    await expect(cat).toContainText('可自由掌控节奏')
+    await expect(cat).not.toContainText('#category_')
+    await expect(cat).not.toContainText('contrast_controls')
+    await expect(cat).not.toContainText('playable_at_your_own_pace')
+    await expect(cat).toContainText('Single-player 单人')
+    await expect(cat).toContainText('Steam Achievements 成就')
+
+    await page.goto('/games/730')
+    await expect(page.locator('.cat-row')).toContainText('Multi-player 多人')
+  })
+
+  test('I9 B5-2：.num 元素文本不含中文单位（全路由），单位文字不丢', async ({ page }) => {
+    const routes = ['/', '/games', '/games/730', '/preference', '/reviews']
+    for (const url of routes) {
+      await page.goto(url)
+      if (url === '/') await expect(page.locator('.kpi-value').first()).toHaveText('5,000')
+      else if (url === '/games') await expect(page.locator('.el-table__row').first()).toBeVisible()
+      else if (url === '/games/730') await expect(page.locator('.head .page-title')).toHaveText('Counter-Strike 2')
+      else if (url === '/preference') await expect(page.locator('.field-row .field-val')).toBeVisible()
+      else await expect(page.locator('.gauge-value')).toContainText('+0.527')
+      await page.waitForTimeout(150)
+      const bad = await page.locator('.num').evaluateAll((els) =>
+        els.map((e) => e.innerText || '').filter((t) => /[\u4e00-\u9fff]/.test(t))
+      )
+      expect(bad, `num with Chinese on ${url}: ${JSON.stringify(bad)}`).toEqual([])
+    }
+    // 显示文本不变：平均游玩时长仍带「小时」
+    await page.goto('/')
+    await expect(page.locator('.kpi-value').nth(4)).toContainText('小时')
+    await page.goto('/games/730')
+    await expect(page.locator('.stat').nth(3).locator('.stat-v')).toContainText('小时')
   })
 
   test('I6 批次3 残余：≠ 预测好评率 只出现 1 次；年份卡不再重复 Top 5,000；短词不进 .num', async ({ page }) => {
