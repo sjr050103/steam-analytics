@@ -3,7 +3,7 @@
     <div class="crumb">
       <router-link to="/games">← 游戏库</router-link>
       <span class="faint">/</span>
-      <span class="mono faint">appid {{ appid }}</span>
+      <span class="faint">{{ game?.name || '游戏详情' }}</span>
     </div>
 
     <el-alert v-if="error" type="error" :title="error" :closable="false" class="alert" />
@@ -43,7 +43,7 @@
         <div class="price-block">
           <div class="price-value num">{{ usd(game.price) }}</div>
           <div class="score-label">
-            <template v-if="game.price === 0">免费游戏</template>
+            <template v-if="game.price === 0">价格</template>
             <template v-else-if="game.discount > 0">原价 ${{ game.initial_price }} · 折扣 {{ game.discount }}%</template>
             <template v-else>当前售价</template>
           </div>
@@ -73,7 +73,7 @@
               @error="slideBroken[i] = true"
             />
             <div v-else class="media-banner--placeholder" :aria-label="s.alt">{{ (game.name || '?').slice(0, 1) }}</div>
-            <span class="carousel-tag mono">{{ s.tag }}</span>
+            <span class="carousel-tag">{{ s.tag }}</span>
           </div>
         </div>
 
@@ -106,7 +106,7 @@
       <div class="card stat">
         <div class="stat-k">玩家拥有量中值</div>
         <div class="stat-v num">{{ compact(game.owners_mid) }}</div>
-        <div class="stat-h">{{ compact(game.owners_min) }} – {{ compact(game.owners_max) }}</div>
+        <div class="stat-h">{{ compact(game.owners_min) }}–{{ compact(game.owners_max) }}</div>
       </div>
       <div class="card stat">
         <div class="stat-k">当前在线</div>
@@ -123,8 +123,8 @@
     <!-- 口碑预测（BUG-12）：调 /api/predict，展示综合/发售前两档「档位概率」 -->
     <div v-if="game && prediction" class="card pred-summary">
       <div class="pred-head">
-        <span class="pred-title">口碑预测（特别好评档）</span>
-        <span class="faint">LightGBM · 目标：好评率 ≥ 80% 记为特别好评档（好评率 ≥ 0.8）· 判定阈值 {{ prediction.decision_threshold ?? 0.5 }}（概率 ≥ 50% 判为特别好评档）· 基准率 72.3%（3,614/5,000 达标）</span>
+        <span class="pred-title">口碑预测 · 特别好评档</span>
+        <span class="faint">目标：好评率 ≥ 80% 记为正类；档位概率 ≥ 50% 判为特别好评档；基准率 72.3%（3,614/5,000）</span>
       </div>
       <div class="pred-row">
         <div class="pred-item">
@@ -137,17 +137,18 @@
           <b class="pred-v num">{{ pct(prediction.pre_release.probability) }}</b>
           <span class="tag-chip" :class="prediction.pre_release.predicted_class === 1 ? 'cyan' : 'amber'">{{ tierLabel(prediction.pre_release.label) }}</span>
         </div>
-        <router-link class="pred-link" :to="`/reviews?appid=${game.appid}`">{{ hasReview ? '查看评论口碑 →' : '去口碑与预测 →' }}</router-link>
+        <router-link v-if="hasReview" class="pred-link" :to="`/reviews?appid=${game.appid}`">查看评论口碑 →</router-link>
+        <span v-else class="pred-link pred-link--off">该游戏暂无评论样本</span>
       </div>
-      <div class="pred-note faint">档位概率 ≠ 预测好评率：它是「特别好评档（好评率 ≥ 0.8）」的概率，不是好评率数值。</div>
+      <div class="pred-note faint">档位概率 ≠ 预测好评率</div>
     </div>
 
     <!-- 扩展示意：v2/v3 字段 -->
     <div v-if="game" class="card extra card-extra">
-      <div class="extra-item"><span class="extra-k">DLC 数量</span><b class="num">{{ game.dlc_count ? game.dlc_count : '—' }}</b></div>
+      <div class="extra-item"><span class="extra-k">DLC 数量</span><b class="num">{{ game.dlc_count ?? '—' }}</b></div>
       <div class="extra-item"><span class="extra-k">成就</span><b class="num">{{ game.achievements ?? '—' }}</b></div>
       <div class="extra-item"><span class="extra-k">语言数</span><b class="num">{{ game.languages_count ?? '—' }}</b></div>
-      <div class="extra-item"><span class="extra-k">年龄分级</span><b class="num">{{ game.required_age ?? '—' }}</b></div>
+      <div class="extra-item"><span class="extra-k">年龄分级</span><b class="num">{{ game.required_age ? game.required_age : '未分级' }}</b></div>
       <div class="extra-item">
         <span class="extra-k">平台</span>
         <span class="platforms">
@@ -178,7 +179,7 @@
     <!-- 相似推荐 -->
     <div class="section-head" v-if="game">
       <h2>相似游戏 Top 10</h2>
-      <span class="faint">标签相似度余弦 · 排除自身 · score 为相似度</span>
+      <span class="faint">标签相似度（余弦）· 已排除自身 · 数值为相似度</span>
       <label class="diversify-switch">
         <span class="faint">更多样</span>
         <el-switch v-model="diversify" size="small" @change="loadSimilar" />
@@ -201,7 +202,7 @@
         <div class="sim-body">
           <div class="sim-name">{{ s.name }}</div>
           <div class="sim-meta">
-            <span class="mono">{{ usd(s.price) }}</span>
+            <span :class="s.price === 0 ? 'gain' : 'mono'">{{ usd(s.price) }}</span>
             <span class="faint">·</span>
             <span class="mono">{{ s.release_year || '—' }}</span>
             <span class="faint">·</span>
@@ -210,7 +211,7 @@
           <div class="tag-row" v-if="(s.shared_tags || s.common_tags || []).length">
             <span v-for="t in s.shared_tags || s.common_tags" :key="t" class="tag-chip cyan">{{ t }}</span>
           </div>
-          <div class="sim-reason">{{ s.reason }}</div>
+          <div class="sim-reason" v-if="!(s.shared_tags || s.common_tags || []).length">{{ s.reason }}</div>
         </div>
         <div class="sim-score">
           <div class="num score-num">{{ Number(s.score).toFixed(3) }}</div>
@@ -221,7 +222,7 @@
 
     <div v-if="game" class="quick-row">
       <router-link :to="`/preference`"><el-button plain size="small">去偏好推荐 →</el-button></router-link>
-      <router-link :to="`/reviews?appid=${game.appid}`"><el-button plain size="small" v-if="hasReview">看这款游戏的评论口碑 →</el-button></router-link>
+      <router-link v-if="hasReview" :to="`/reviews?appid=${game.appid}`"><el-button plain size="small">看这款游戏的评论口碑 →</el-button></router-link>
     </div>
   </div>
 </template>
@@ -262,8 +263,8 @@ let autoTimer = null
 const developerLine = computed(() => {
   const g = game.value
   if (!g) return ''
-  const d = (g.developer || '').trim()
-  const p = (g.publisher || '').trim()
+  const d = (g.developer || '').trim().replace(/,/g, '、')
+  const p = (g.publisher || '').trim().replace(/,/g, '、')
   if (d && p) return d === p ? `开发 / 发行 ${d}` : `开发 ${d} · 发行 ${p}`
   if (d) return `开发 ${d}`
   if (p) return `发行 ${p}`
@@ -276,7 +277,7 @@ const metaParts = computed(() => {
   const parts = []
   if (developerLine.value) parts.push({ text: developerLine.value })
   if (g.release_year) parts.push({ text: `${g.release_year} 年` })
-  if (g.genres) parts.push({ text: g.genres, mono: true })
+  if (g.genres) parts.push({ text: g.genres.replace(/,/g, ' · ') })
   if (g.metacritic) parts.push({ text: `媒体分 ${g.metacritic}`, chip: 'cyan', title: 'Metacritic 媒体评分' })
   if (g.uses_ai === 1) parts.push({ text: 'AI 使用披露', chip: 'amber', title: '开发商在 Steam 商店页披露使用 AI' })
   return parts
@@ -429,7 +430,7 @@ watch(
 .sk { border-radius: 6px; background: linear-gradient(90deg, rgba(154,184,208,0.10) 25%, rgba(154,184,208,0.20) 37%, rgba(154,184,208,0.10) 63%); background-size: 400% 100%; animation: sk-shine 1.4s ease infinite; }
 .sk-title { height: 30px; width: 46%; margin-bottom: 14px; }
 .sk-line { height: 14px; margin-bottom: 10px; }
-.sk-text { font-size: 12px; margin-top: 4px; }
+.sk-text { font-size: 13px; margin-top: 4px; }
 @keyframes sk-shine { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
 
 .sim-tip { margin: 8px 0 10px; padding: 6px 12px; border: 1px solid rgba(242, 185, 92, 0.4); border-radius: 6px; color: var(--amber); font-size: 13px; }
@@ -448,8 +449,8 @@ watch(
 .score-block, .price-block { text-align: right; }
 .score-value { font-size: 36px; font-weight: 700; color: var(--cyan); line-height: 1.1; }
 .price-value { font-size: 30px; font-weight: 600; color: var(--ink); line-height: 1.1; }
-.score-label { font-size: 12px; color: var(--ink-faint); margin-top: 4px; }
-.cat-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; align-items: center; font-size: 12px; }
+.score-label { font-size: 13px; color: var(--ink-faint); margin-top: 4px; }
+.cat-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; align-items: center; font-size: 13px; }
 
 .stat-grid {
   display: grid;
@@ -460,7 +461,7 @@ watch(
 .stat { padding: 12px 14px; }
 .stat-k { font-size: 13px; color: var(--ink-dim); }
 .stat-v { font-size: 23px; font-weight: 600; line-height: 1.5; }
-.stat-h { font-size: 12px; color: var(--ink-faint); }
+.stat-h { font-size: 13px; color: var(--ink-faint); }
 
 .card-extra { padding: 12px 16px; margin-bottom: 10px; }
 
@@ -511,7 +512,7 @@ watch(
   position: absolute;
   left: 12px;
   top: 10px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink);
   background: rgba(10, 18, 27, 0.68);
   padding: 2px 7px;
@@ -522,7 +523,7 @@ watch(
   position: absolute;
   right: 12px;
   top: 10px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-dim);
   background: rgba(10, 18, 27, 0.68);
   padding: 2px 7px;
@@ -575,13 +576,13 @@ watch(
 .pred-summary { padding: 12px 16px; margin-bottom: 10px; }
 .pred-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 8px; }
 .pred-title { font-size: 14px; font-weight: 600; }
-.pred-head .faint { font-size: 12px; }
+.pred-head .faint { font-size: 13px; }
 .pred-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; }
 .pred-item { display: inline-flex; align-items: baseline; gap: 8px; }
-.pred-k { font-size: 12px; color: var(--ink-dim); }
+.pred-k { font-size: 13px; color: var(--ink-dim); }
 .pred-v { font-size: 20px; font-weight: 700; color: var(--cyan); }
 .pred-link { margin-left: auto; font-size: 13px; }
-.pred-note { font-size: 12px; margin-top: 6px; }
+.pred-note { font-size: 13px; margin-top: 6px; }
 .extra { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; }
 .extra-item { display: inline-flex; align-items: baseline; gap: 8px; font-size: 13px; }
 .extra-k { color: var(--ink-dim); }
@@ -590,7 +591,7 @@ watch(
 .ext-link { font-size: 13px; }
 
 .about-title { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
-.about-title .faint { font-weight: 400; font-size: 12px; }
+.about-title .faint { font-weight: 400; font-size: 13px; }
 .about-text { font-size: 13px; color: var(--ink-dim); line-height: 1.7; white-space: pre-line; max-height: 78px; overflow: hidden; position: relative; }
 .about-text.open { max-height: none; }
 .about-toggle { margin-top: 4px; }
@@ -624,14 +625,14 @@ watch(
   transition: border-color 0.15s, background 0.15s;
 }
 .sim-card:hover { border-color: rgba(91, 200, 245, 0.5); background: rgba(19, 34, 47, 0.9); text-decoration: none; }
-.sim-rank { color: var(--ink-faint); font-size: 12px; padding-top: 2px; }
+.sim-rank { color: var(--ink-faint); font-size: 13px; padding-top: 2px; }
 .sim-body { flex: 1; min-width: 0; }
 .sim-name { font-weight: 600; font-size: 15px; }
-.sim-meta { display: flex; gap: 6px; font-size: 12px; margin: 2px 0 6px; }
+.sim-meta { display: flex; gap: 6px; font-size: 13px; margin: 2px 0 6px; }
 .sim-reason { font-size: 13px; color: var(--ink-dim); margin-top: 6px; }
 .sim-score { text-align: right; flex: none; }
 .score-num { color: var(--amber); font-size: 17px; font-weight: 600; }
-.score-cap { font-size: 12px; }
+.score-cap { font-size: 13px; }
 
 .quick-row { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
 

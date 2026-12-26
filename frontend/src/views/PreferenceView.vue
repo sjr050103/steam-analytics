@@ -5,7 +5,7 @@
         <div class="eyebrow">PREFERENCE RECOMMENDER · 03</div>
         <h1 class="page-title">偏好推荐</h1>
         <p class="page-sub">
-          选标签、给价格区间和最低好评率，按 <span class="mono">0.5×标签匹配 + 0.3×好评率 + 0.2×拥有量</span> 打分，返回 Top 20 并说明理由。
+          选标签、给价格区间和最低好评率，按 <span class="num">0.5×标签匹配 + 0.3×好评率 + 0.2×拥有量</span> 打分，返回 Top 20 并说明理由。
         </p>
       </div>
     </div>
@@ -46,7 +46,7 @@
         <div class="field">
           <div class="field-row">
             <label>最低好评率</label>
-            <span class="field-val mono">{{ form.minRatePct > 0 ? `≥ ${form.minRatePct}%` : '不限' }}</span>
+            <span class="field-val" :class="{ mono: form.minRatePct > 0 }">{{ form.minRatePct > 0 ? `≥ ${form.minRatePct}%` : '不限' }}</span>
           </div>
           <el-slider v-model="form.minRatePct" :min="0" :max="100" :step="5" :format-tooltip="(v) => `${v}%`" />
           <div class="field-hint">不设 = 不限；打开下方开关只看免费游戏。</div>
@@ -105,13 +105,13 @@
                 <router-link :to="`/games/${r.appid}`" class="rec-name">{{ r.name }}</router-link>
                 <span class="mono faint rec-id">{{ r.appid }}</span>
                 <span v-if="r.release_year" class="faint">· {{ r.release_year }}</span>
-                <span class="faint">· {{ r.genres }}</span>
+                <span class="faint">· {{ r.genres ? r.genres.replace(/,/g, ' · ') : '' }}</span>
               </div>
               <div class="rec-tags">
                 <span v-for="t in r.matched_tags" :key="t" class="tag-chip cyan">{{ t }}</span>
                 <span v-if="!r.matched_tags.length" class="tag-chip">无标签命中</span>
               </div>
-              <div class="rec-reason">{{ r.reason }}</div>
+              <div class="rec-reason">{{ reasonText(r) }}</div>
               <div class="rec-break" v-if="r.score_breakdown">
                 <div class="break-bar" :title="breakTitle(r.score_breakdown)">
                   <span class="b-tag" :style="{ width: barW(r.score_breakdown, 'tag_match') }"></span>
@@ -129,9 +129,9 @@
               <div class="rec-num num">{{ Number(r.score).toFixed(3) }}</div>
               <div class="rec-cap">综合得分</div>
               <div class="rec-facts">
-                <span class="mono">{{ usd(r.price) }}</span>
+                <span :class="r.price === 0 ? 'gain' : 'mono'">{{ usd(r.price) }}</span>
                 <span class="mono gain">{{ pct(r.positive_rate) }}</span>
-                <span class="mono dim">{{ compact(r.owners_mid) }} 玩家拥有</span>
+                <span class="dim">{{ compact(r.owners_mid) }} 玩家拥有</span>
               </div>
             </div>
           </div>
@@ -140,9 +140,9 @@
     </div>
 
     <div class="note-bar">
-      <span><b>打分</b>：score = 0.5×标签匹配 + 0.3×好评率 + 0.2×拥有量；三项加权贡献由接口 score_breakdown 给出，三段之和 ≈ score。</span>
-      <span><b>口径</b>：positive_rate 为全量好评率；owners_mid 是<b>玩家拥有量</b>（SteamSpy 区间估算中值），统一写「玩家拥有」；价格单位为美元（USD）。</span>
-      <span><b>注意</b>：tags 是 OR 关系；传入库内不存在的标签会导致该标签匹配不到；price_min &gt; price_max 返回 422。</span>
+      <span><b>打分</b>：综合得分 = 0.5 × 标签匹配 + 0.3 × 好评率 + 0.2 × 玩家拥有量；三项加权贡献见每张卡片的色条，合计 ≈ 综合得分。</span>
+      <span><b>口径</b>：标签匹配 = 命中标签数 ÷ 已选标签数（多选为「或」关系，命中任意一个即算）；好评率为全量好评率；玩家拥有量为 SteamSpy 区间估算中值，拥有量得分按 log₁₀(拥有量+1) ÷ log₁₀(库内最高拥有量+1) 折成 0–1。</span>
+      <span><b>注意</b>：标签选 1–5 个；最低价不能高于最高价；价格单位为美元（USD），0 为免费。</span>
     </div>
   </div>
 </template>
@@ -234,12 +234,30 @@ function readQueryToForm() {
   const mr = Number(s(q.min_rate))
   form.minRatePct = Number.isFinite(mr) && s(q.min_rate) !== '' ? Math.min(100, Math.max(0, mr)) : 0
   form.free_only = s(q.free_only) === '1' || s(q.free_only) === 'true'
-  const tp = Number(s(q.top))
-  form.top = Number.isInteger(tp) && tp >= 1 ? tp : 20
+  const rawTop = s(q.top)
+  const tp = Number(rawTop)
+  form.top = rawTop !== '' && Number.isInteger(tp) ? Math.min(100, Math.max(1, tp)) : 20
   return Object.keys(q).length > 0
 }
 
+// 结果卡理由：上面已有 matched_tags 药丸，reason 前缀「匹配标签：…；」重复 → 展示时去掉（P0-7）
+function reasonText(r) {
+  if (!r) return ''
+  const reason = r.reason || ''
+  return r.matched_tags && r.matched_tags.length ? reason.replace(/^匹配标签：[^；]*；/, '') : reason
+}
+
 async function submit() {
+  // 最低价 > 最高价：前端先拦下，不把后端 422 的字段名文案暴露给用户
+  if (
+    form.price_min !== null && form.price_min !== undefined &&
+    form.price_max !== null && form.price_max !== undefined &&
+    form.price_min > form.price_max
+  ) {
+    error.value = '最低价不能高于最高价'
+    result.value = null
+    return
+  }
   syncQuery()
   const my = ++submitSeq
   loading.value = true
@@ -311,7 +329,7 @@ onMounted(async () => {
 .field-val { font-size: 13px; color: var(--cyan); font-family: var(--mono); }
 .field.inline { display: flex; justify-content: space-between; align-items: center; }
 .field.inline > label { margin-bottom: 0; }
-.field-hint { font-size: 12px; color: var(--ink-faint); margin-top: 4px; line-height: 1.5; }
+.field-hint { font-size: 13px; color: var(--ink-faint); margin-top: 4px; line-height: 1.5; }
 .full { width: 100%; }
 .price-row { display: flex; align-items: center; gap: 6px; }
 .price-row .el-input-number { flex: 1; }
@@ -327,18 +345,18 @@ onMounted(async () => {
 .alert { margin-bottom: 10px; }
 
 .rec-card { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 8px; padding: 12px 16px; }
-.rec-rank { color: var(--ink-faint); font-size: 12px; padding-top: 3px; }
+.rec-rank { color: var(--ink-faint); font-size: 13px; padding-top: 3px; }
 .rec-body { flex: 1; min-width: 0; }
 .rec-top { font-size: 14px; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
 .rec-name { font-weight: 600; font-size: 16px; color: var(--ink); }
 .rec-name:hover { color: var(--cyan); text-decoration: none; }
-.rec-id { font-size: 12px; }
+.rec-id { font-size: 13px; }
 .rec-tags { display: flex; flex-wrap: wrap; gap: 5px; margin: 5px 0; }
 .rec-reason { font-size: 13px; color: var(--ink-dim); }
 .rec-side { text-align: right; flex: none; }
 .rec-num { color: var(--amber); font-size: 22px; font-weight: 600; line-height: 1.2; }
-.rec-cap { font-size: 12px; color: var(--ink-faint); }
-.rec-facts { display: flex; flex-direction: column; gap: 2px; font-size: 12px; margin-top: 6px; }
+.rec-cap { font-size: 13px; color: var(--ink-faint); }
+.rec-facts { display: flex; flex-direction: column; gap: 2px; font-size: 13px; margin-top: 6px; }
 
 .rec-break { margin-top: 8px; max-width: 420px; }
 .break-bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: rgba(154, 184, 208, 0.12); }
@@ -346,7 +364,7 @@ onMounted(async () => {
 .break-bar .b-tag { background: #5bc8f5; }
 .break-bar .b-rate { background: #f2b95c; }
 .break-bar .b-own { background: #a78bfa; }
-.break-legend { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; color: var(--ink-faint); margin-top: 4px; }
+.break-legend { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; color: var(--ink-faint); margin-top: 4px; }
 .break-legend .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; }
 .dot.tag { background: #5bc8f5; }
 .dot.rate { background: #f2b95c; }

@@ -78,7 +78,7 @@ a:hover { text-decoration: underline; }
   margin: 4px 0 2px;
   line-height: 1.25;
 }
-.page-sub { color: var(--ink-dim); font-size: 14px; max-width: 720px; }
+.page-sub { color: var(--ink-dim); font-size: 15px; max-width: 760px; }
 
 /* ---------- 卡片 ---------- */
 .card {
@@ -92,18 +92,21 @@ a:hover { text-decoration: underline; }
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   letter-spacing: 0.04em;
   color: var(--ink);
   margin-bottom: 10px;
 }
+.card-title > span { white-space: nowrap; }
 .card-title small {
   font-weight: 400;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-faint);
   letter-spacing: 0;
 }
+/* 锚点跳转不被 sticky 顶栏盖住（P1-4） */
+#insights, .section-head { scroll-margin-top: 70px; }
 
 /* ---------- 口径条 ---------- */
 .note-bar {

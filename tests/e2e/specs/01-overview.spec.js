@@ -16,6 +16,9 @@ test.describe('P1 市场总览', () => {
     const kpiText = await page.locator('.kpi-grid').innerText()
     expect(kpiText).toContain('5,000')
     expect(kpiText).toContain('462')
+    // P0-1 回归：标签-游戏关系条数来自 /api/analytics/tags 求和，不能是「— 条」
+    await expect(page.locator('.kpi-grid')).toContainText('标签-游戏关系 95,130 条')
+    await expect(page.locator('.kpi-grid')).not.toContainText('— 条')
 
     // 图表 canvas 渲染（标签 Top15 / 好评率分布 / 价格带 / 品类 / 年份 / 媒体评分 / 发行商 / AI / AI 年份）
     await expect(page.locator('.chart-box canvas')).toHaveCount(9)

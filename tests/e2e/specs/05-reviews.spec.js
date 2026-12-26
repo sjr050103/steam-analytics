@@ -39,7 +39,7 @@ test.describe('P4 口碑与预测', () => {
     await expect(page.locator('.pred-card').first().locator('.pred-value')).toContainText('%')
     await expect(page.locator('.pred-card').first().locator('.pred-label')).toContainText('特别好评档')
     await expect(page.locator('.pred-card').first().locator('.pred-threshold')).toContainText('好评率 ≥ 80%')
-    await expect(page.locator('.pred-card').first().locator('.pred-threshold')).toContainText('判定阈值 0.5')
+    await expect(page.locator('.pred-card').first().locator('.pred-threshold')).toContainText('档位概率 ≥ 50%')
     await expect(page.locator('.pred-card').nth(1)).toContainText('发售前预测')
     await expect(page.locator('.pred-card').nth(1).locator('.pred-value')).toContainText('%')
 
@@ -47,10 +47,14 @@ test.describe('P4 口碑与预测', () => {
     await expect(page.getByText('玩家怎么说')).toBeVisible()
     await expect(page.locator('.sample-item').first()).toBeVisible()
 
-    // 口径红线文案存在
+    // 口径红线（P0-3 后只留抽样与差异；措辞规范/一致率搬进折叠「口径说明」）
     await expect(page.locator('.redline')).toContainText('抽样 500 条')
-    await expect(page.locator('.redline')).toContainText('不写「刷评/水军」')
-    await expect(page.locator('.redline')).toContainText('74.0%')
+    await expect(page.locator('.redline')).toContainText('4.27')
+    await expect(page.locator('.redline')).not.toContainText('刷评')
+    const cal = page.locator('.caliber').first()
+    await cal.locator('summary').click()
+    await expect(cal).toContainText('不写「刷评 / 水军」')
+    await expect(cal).toContainText('74.0%')
   })
 
   test('切换游戏（PAYDAY 2，appid 218620）→ 情感与预测数据随之更新', async ({ page }) => {

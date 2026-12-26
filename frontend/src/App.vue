@@ -9,8 +9,8 @@
           <line x1="22" y1="22" x2="34" y2="10" stroke="#f2b95c" stroke-width="2" stroke-linecap="round" />
         </svg>
         <span class="brand-text">
-          <span class="brand-name">Steam 市场观测台</span>
-          <span class="brand-sub mono">5,000 款游戏 · 100 款口碑样本（50,000 条评论）· 2026-12-20 快照</span>
+          <span class="brand-name">Steam 游戏市场观测台</span>
+          <span class="brand-sub">5,000 款游戏 · 100 款口碑样本（50,000 条评论）· 2026-12-20 快照</span>
         </span>
       </router-link>
 
@@ -57,7 +57,7 @@
     </main>
 
     <footer class="foot">
-      <span class="mono">Steam 游戏市场分析与智能推荐系统</span>
+      <span>Steam 游戏市场观测台</span>
       <span>数据：FronkonGames 官方快照 + everyinfra 评论抽样 · 总体好评率一律为全量口径</span>
     </footer>
   </div>
@@ -162,7 +162,7 @@ onMounted(() => {
 .brand-mark { width: 28px; height: 28px; color: var(--cyan); flex: none; }
 .brand-text { display: flex; flex-direction: column; line-height: 1.25; }
 .brand-name { font-size: 16px; font-weight: 600; letter-spacing: 0.02em; }
-.brand-sub { font-size: 12px; color: var(--ink-faint); letter-spacing: 0.04em; }
+.brand-sub { font-size: 13px; color: var(--ink-dim); letter-spacing: 0.02em; }
 
 .nav { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
 .nav-link {
@@ -185,14 +185,14 @@ onMounted(() => {
 }
 .nav-idx { font-size: 12px; opacity: 0.7; }
 
-.zoom-ctl { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.zoom-ctl { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding-left: 12px; border-left: 1px solid var(--line); }
 .zoom-btn {
   width: 24px;
   height: 24px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--line-strong);
+  border: none;
   border-radius: 5px;
   background: transparent;
   color: var(--ink-dim);
@@ -200,12 +200,13 @@ onMounted(() => {
   line-height: 1;
   cursor: pointer;
   padding: 0;
+  opacity: 0.85;
 }
-.zoom-btn:hover { color: var(--cyan); border-color: rgba(91, 200, 245, 0.5); }
-.zoom-reset { width: auto; padding: 0 6px; font-size: 12px; font-family: var(--mono); }
-.zoom-range { width: 96px; accent-color: var(--cyan); cursor: pointer; }
+.zoom-btn:hover { color: var(--ink); background: rgba(154, 184, 208, 0.1); opacity: 1; }
+.zoom-reset { width: auto; padding: 0 6px; font-size: 12px; }
+.zoom-range { width: 84px; accent-color: var(--cyan); cursor: pointer; opacity: 0.8; }
 .zoom-label { font-size: 12px; color: var(--ink-dim); }
-.zoom-val { font-size: 12px; color: var(--ink); width: 40px; text-align: right; }
+.zoom-val { font-size: 12px; color: var(--ink-dim); width: 40px; text-align: right; }
 
 .main { flex: 1; }
 
@@ -216,8 +217,8 @@ onMounted(() => {
   flex-wrap: wrap;
   padding: 14px 28px 22px;
   border-top: 1px solid var(--line);
-  color: var(--ink-faint);
-  font-size: 12px;
+  color: var(--ink-dim);
+  font-size: 13px;
 }
 
 @media (max-width: 760px) {

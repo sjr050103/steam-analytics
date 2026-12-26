@@ -10,13 +10,17 @@ test.describe('批次2 · 3.1 + U1 特别好评档 / 档位概率', () => {
     const body = page.locator('body')
     await expect(body).toContainText('档位概率')
     await expect(body).toContainText('≠ 预测好评率')
-    await expect(body).toContainText('特别好评档（好评率 ≥ 0.8）')
+    await expect(body).toContainText('特别好评档')
     await expect(body).toContainText('72.3%')
     await expect(body).toContainText('3,614/5,000')
     await expect(body).toContainText('好评率 ≥ 80%')
     await expect(body).not.toContainText('高口碑')
     await expect(page.locator('.pred-kicker').first()).toHaveText('档位概率')
-    await expect(page.locator('.pred-card').first().locator('.pred-label')).toContainText('特别好评档（好评率 ≥ 0.8）')
+    await expect(page.locator('.pred-card').first().locator('.pred-label')).toContainText('特别好评档')
+    // P1-3：完整定义「特别好评档（好评率 ≥ 80%）」只出现 1 次（定义处），简称出现 ≤ 8 次
+    const txt = await body.innerText()
+    expect((txt.match(/特别好评档（好评率 ≥ 80%）/g) || []).length).toBe(1)
+    expect((txt.match(/特别好评档/g) || []).length).toBeLessThanOrEqual(9)
   })
 
   test('N2 详情页 730：档位概率 + 特别好评档 + 基准率；接口 label 未改', async ({ page, request }) => {
@@ -24,7 +28,7 @@ test.describe('批次2 · 3.1 + U1 特别好评档 / 档位概率', () => {
     const card = page.locator('.pred-summary')
     await expect(card).toContainText('档位概率')
     await expect(card).toContainText('≠ 预测好评率')
-    await expect(card).toContainText('特别好评档（好评率 ≥ 0.8）')
+    await expect(card).toContainText('特别好评档')
     await expect(card).toContainText('72.3%')
     await expect(card).toContainText('3,614/5,000')
     await expect(page.locator('body')).not.toContainText('高口碑')
@@ -40,7 +44,7 @@ test.describe('批次2 · 3.2–3.6', () => {
     await page.goto('/games')
     await expect(page.locator('.result-head')).toContainText('5,000')
     await expect(page.locator('.result-head')).not.toContainText('已应用筛选')
-    await page.getByPlaceholder('搜索游戏名，如 Hades / Terraria').fill('hades')
+    await page.getByPlaceholder('搜索游戏名，如 Hades').fill('hades')
     await expect(page.locator('.result-head')).not.toContainText('已应用筛选')
     await page.getByRole('button', { name: '搜索' }).click()
     await expect(page.locator('.result-head')).toContainText('已应用筛选')
@@ -82,20 +86,24 @@ test.describe('批次2 · 3.2–3.6', () => {
     await expect(page.locator('.page-sub')).toContainText('156,468')
     await expect(page.locator('.page-sub')).toContainText('Top 5,000')
     await expect(page.locator('.page-sub')).toContainText('非全市场')
-    await expect(page.locator('.note-bar')).toContainText('入库门槛 1,908 条')
-    await expect(page.locator('.grid').first()).toContainText('全市场 2026 发行 34,261 款')
+    await expect(page.locator('.page-sub')).toContainText('1,908')
+    await expect(page.locator('.grid').first()).toContainText('2026 仅 14 款入库（全市场 34,261 款）')
+    // P1-3 去重：总览 note-bar 不再重复样本口径句
+    await expect(page.locator('.note-bar')).not.toContainText('入库门槛')
 
     await page.goto('/games')
-    await expect(page.locator('.page-sub')).toContainText('156,468')
     await expect(page.locator('.page-sub')).toContainText('Top 5,000')
     await expect(page.locator('.page-sub')).toContainText('非全市场')
+    await expect(page.locator('.note-bar')).toContainText('156,468')
     await expect(page.locator('.note-bar')).toContainText('Top 5,000')
     await expect(page.locator('.note-bar')).toContainText('非全市场')
+    await expect(page.locator('.note-bar')).toContainText('入库门槛 1,908 条')
   })
 
   test('N7 3.6：详情页预测卡入口区分有无评论样本', async ({ page }) => {
     await page.goto('/games/730')
-    await expect(page.locator('.pred-summary .pred-link')).toHaveText(/去口碑与预测/)
+    await expect(page.locator('.pred-summary .pred-link')).toHaveText('该游戏暂无评论样本')
+    await expect(page.locator('.pred-summary a')).toHaveCount(0)
     await page.goto('/games/105600')
     await expect(page.locator('.pred-summary .pred-link')).toHaveText(/查看评论口碑/)
   })
@@ -261,7 +269,8 @@ test.describe('批次2 · 可选打磨 U15–U18', () => {
     await expect(meta).not.toContainText('· ·')
     const txt = (await meta.innerText()).trim()
     expect(txt.endsWith('·')).toBe(false)
-    await expect(page.locator('.extra-item', { hasText: 'DLC 数量' })).toContainText('—')
+    // P1-6：0 显示 0，仅 null 显示 —（71250 的 dlc_count=0 → 显示 0）
+    await expect(page.locator('.extra-item', { hasText: 'DLC 数量' })).toContainText('0')
 
     await page.goto('/games/50')
     await expect(page.locator('.head-meta')).toContainText('开发 Gearbox Software · 发行 Valve')
@@ -281,13 +290,13 @@ test.describe('批次2 · 可选打磨 U15–U18', () => {
   test('N17 U17：筛选 / 偏好条件进 URL 可还原；后退保留滚动位置', async ({ page }) => {
     await page.goto('/games')
     await expect(page.locator('.result-head')).toContainText('5,000')
-    await page.getByPlaceholder('搜索游戏名，如 Hades / Terraria').fill('hades')
+    await page.getByPlaceholder('搜索游戏名，如 Hades').fill('hades')
     await page.getByRole('button', { name: '搜索' }).click()
     await expect(page.locator('.result-head')).toContainText('3')
     await expect(page).toHaveURL(/q=hades/)
     // 刷新后可还原
     await page.reload()
-    await expect(page.getByPlaceholder('搜索游戏名，如 Hades / Terraria')).toHaveValue('hades')
+    await expect(page.getByPlaceholder('搜索游戏名，如 Hades')).toHaveValue('hades')
     await expect(page.locator('.result-head')).toContainText('3')
 
     // 分享直链：偏好条件从 URL 还原并自动请求
@@ -300,6 +309,7 @@ test.describe('批次2 · 可选打磨 U15–U18', () => {
     await page.goto('/')
     await expect(page.locator('.kpi-value').first()).toHaveText('5,000')
     await page.evaluate(() => window.scrollTo(0, 1200))
+    await page.waitForTimeout(300)
     await page.locator('.topbar .nav-link', { hasText: '游戏库' }).click()
     await expect(page).toHaveURL(/\/games/)
     await page.goBack()

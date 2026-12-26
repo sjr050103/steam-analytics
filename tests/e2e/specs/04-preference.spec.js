@@ -45,7 +45,7 @@ test.describe('P3 偏好推荐', () => {
     await page.goto('/preference')
     await page.getByRole('button', { name: '免费多人' }).click()
     await expect(page.locator('.rec-card').first()).toBeVisible()
-    const prices = await page.locator('.rec-card .rec-facts .mono:first-child').allInnerTexts()
+    const prices = await page.locator('.rec-card .rec-facts span:first-child').allInnerTexts()
     expect(prices.length).toBeGreaterThan(0)
     for (const p of prices.slice(0, 5)) expect(p).toContain('免费')
   })

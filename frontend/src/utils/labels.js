@@ -37,7 +37,9 @@ export function featureZh(feature) {
 }
 
 // 0.8 口径显示名映射（2026-12-25 拍板）：接口 label 仍返回「高口碑 / 一般」，前端只改显示名，不改模型/字段
-export const TIER_NAME = '特别好评档（好评率 ≥ 0.8）'
+// P1-3：称号用简称「特别好评档」；完整定义 TIER_DEF 只在定义处出现一次（口碑页 block-desc）
+export const TIER_NAME = '特别好评档'
+export const TIER_DEF = '特别好评档（好评率 ≥ 80%）'
 export const TIER_BASE_RATE = '基准率 72.3%（3,614/5,000 达标）'
 
 export function tierLabel(label) {

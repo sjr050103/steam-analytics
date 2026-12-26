@@ -88,7 +88,7 @@ test.describe('验收修复 批次1+2', () => {
       if (n === 1) await new Promise((r) => setTimeout(r, 1500))
       await route.continue()
     })
-    const q = page.getByPlaceholder('搜索游戏名，如 Hades / Terraria')
+    const q = page.getByPlaceholder('搜索游戏名，如 Hades')
     await q.fill('hades')
     await q.press('Enter')
     await q.fill('terraria')
@@ -159,17 +159,26 @@ test.describe('验收修复 批次1+2', () => {
     await expect(card).toContainText('89.3%')
     await expect(card).toContainText('96.0%')
     await expect(card).toContainText('特别好评档')
-    await expect(card).toContainText('判定阈值 0.5')
-    await expect(card.locator('a')).toHaveAttribute('href', '/reviews?appid=730')
-    // 预测卡和详情内容互不干扰
+    await expect(card).toContainText('档位概率 ≥ 50%')
+    await expect(card).toContainText('基准率 72.3%')
+    // P1-6：无评论样本的 730 不再给可点入口，显示「该游戏暂无评论样本」
+    await expect(card.locator('a')).toHaveCount(0)
+    await expect(card).toContainText('该游戏暂无评论样本')
     await expect(page.locator('.head .page-title')).toHaveText('Counter-Strike 2')
+
+    // 有样本的 105600 保留可点入口
+    await page.goto('/games/105600')
+    const link = page.locator('.pred-summary a')
+    await expect(link).toHaveText(/查看评论口碑/)
+    await expect(link).toHaveAttribute('href', '/reviews?appid=105600')
   })
 })
 
 test.describe('验收修复 批次3+4', () => {
-  test('BUG-08 免费游戏价格下方显示「免费游戏」，折扣游戏仍显示原价折扣', async ({ page }) => {
+  test('BUG-08 免费游戏价格下方不再显示「免费游戏 / 现价（美元）」，折扣游戏仍显示原价折扣', async ({ page }) => {
     await page.goto('/games/730')
-    await expect(page.locator('.price-block')).toContainText('免费游戏')
+    await expect(page.locator('.price-block')).toContainText('价格')
+    await expect(page.locator('.price-block')).not.toContainText('免费游戏')
     await expect(page.locator('.price-block')).not.toContainText('现价（美元）')
 
     await page.goto('/games/105600')
@@ -203,7 +212,6 @@ test.describe('验收修复 批次3+4', () => {
   test('BUG-11 一致率注 n 统一千分位 50,000', async ({ page }) => {
     await page.goto('/reviews')
     await expect(page.locator('.gauge-note')).toContainText('n=50,000')
-    await expect(page.locator('.redline')).toContainText('n=50,000')
     await expect(page.locator('.gauge-note')).not.toContainText('5.0 万')
     await expect(page.locator('body')).not.toContainText('n=50000')
   })
@@ -245,7 +253,7 @@ test.describe('验收修复 批次3+4', () => {
 
     // 回到游戏库 → 进 Terraria（有样本）→ 出现按钮
     await page.locator('.topbar .nav-link', { hasText: '游戏库' }).click()
-    await page.getByPlaceholder('搜索游戏名，如 Hades / Terraria').fill('terraria')
+    await page.getByPlaceholder('搜索游戏名，如 Hades').fill('terraria')
     await page.getByRole('button', { name: '搜索' }).click()
     await page.locator('.el-table__row').first().click()
     await expect(page.locator('.head .page-title')).toHaveText('Terraria')
@@ -286,7 +294,7 @@ test.describe('验收修复 批次3+4', () => {
 
   test('BUG-18 后退保留状态：游戏库筛选 + 偏好推荐结果', async ({ page }) => {
     await page.goto('/games')
-    await page.getByPlaceholder('搜索游戏名，如 Hades / Terraria').fill('hades')
+    await page.getByPlaceholder('搜索游戏名，如 Hades').fill('hades')
     await page.getByRole('button', { name: '搜索' }).click()
     await expect(page.locator('.result-head')).toContainText('3')
     await page.locator('.el-table__row').first().click()
@@ -294,7 +302,7 @@ test.describe('验收修复 批次3+4', () => {
     await page.goBack()
     // U17 起筛选条件会写进 URL query（q=hades），后退时 URL 带 query 属预期
     await expect(page).toHaveURL(/\/games\?q=hades$/)
-    await expect(page.getByPlaceholder('搜索游戏名，如 Hades / Terraria')).toHaveValue('hades')
+    await expect(page.getByPlaceholder('搜索游戏名，如 Hades')).toHaveValue('hades')
     await expect(page.locator('.result-head')).toContainText('3')
 
     await page.goto('/preference')

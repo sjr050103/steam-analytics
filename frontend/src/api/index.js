@@ -28,8 +28,8 @@ async function request(config) {
       ok: false,
       data: null,
       message: err?.message?.includes('timeout')
-        ? '请求超时：后端可能未启动（http://127.0.0.1:8000）'
-        : '无法连接后端：请确认 uvicorn 已在 8000 端口启动',
+        ? '请求超时，服务暂时没有响应，请稍后重试'
+        : '无法连接到服务，请稍后重试',
       code: -1,
     }
   }
