@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import html
 import re
 import sqlite3
 import sys
@@ -180,6 +181,38 @@ def test_similar_top_clamped_to_50():
 
 def test_similar_not_found_404():
     _assert_error(client.get("/api/recommend/similar/99999999"), 404, 404)
+
+
+def _similar_dedup_keys(items: list[dict]) -> list[tuple[str, str]]:
+    return [
+        (
+            " ".join(it["name"].casefold().replace("®", "").replace("™", "").split()),
+            (it.get("header_image") or "").split("?", 1)[0],
+        )
+        for it in items
+    ]
+
+
+def test_similar_dedup_same_name_and_cover():
+    """U13：同名同封面（含与当前游戏同名同封面的版本条目）只保留一条，返回 top 条不重复游戏。"""
+    data = _get_ok("/api/recommend/similar/311210?top=10")
+    assert len(data["items"]) == 10
+    keys = _similar_dedup_keys(data["items"])
+    assert len(keys) == len(set(keys))
+    # 与 311210 同名同封面的 388520 / 366842（Top1/Top2）不再出现
+    assert all(it["appid"] not in (311210, 388520, 366842) for it in data["items"])
+    assert all(it["name"] != "Call of Duty®: Black Ops III" for it in data["items"])
+    # diversify=true 同样去重、条数不减
+    diverse = _get_ok("/api/recommend/similar/311210?top=10&diversify=true")
+    assert len(diverse["items"]) == 10
+    diverse_keys = _similar_dedup_keys(diverse["items"])
+    assert len(diverse_keys) == len(set(diverse_keys))
+    # 常规游戏（730 / 105600）条数与唯一性不回退
+    for aid in (730, 105600):
+        d = _get_ok(f"/api/recommend/similar/{aid}?top=10")
+        assert len(d["items"]) == 10
+        ks = _similar_dedup_keys(d["items"])
+        assert len(ks) == len(set(ks))
 
 
 # ---------------------------------------------------------------- 偏好推荐
@@ -759,7 +792,21 @@ def test_analytics_reviews_samples():
                 (s["review_id"],),
             )
             assert len(row) == 1 and row[0][0] == (1 if up else 0)
-            assert row[0][1].startswith(s["text"])
+            assert html.unescape(row[0][1]).startswith(s["text"])
+
+
+def test_analytics_reviews_samples_unescape_html_entities():
+    """U19：评论样本正文已解码 HTML 实体（&amp; 等不再原样上屏）。"""
+    data = _get_ok("/api/analytics/reviews/samples?appid=200710&n=3")
+    texts = [s["text"] for s in data["positive"] + data["negative"]]
+    assert texts
+    assert any("Hack & Slash" in t for t in texts)
+    assert all("&amp;" not in t for t in texts)
+    entity_re = re.compile(r"&(amp|lt|gt|quot|#\d+|#x[0-9a-fA-F]+);")
+    for aid in (730, 105600, 200710):
+        d = _get_ok(f"/api/analytics/reviews/samples?appid={aid}&n=10")
+        for s in d["positive"] + d["negative"]:
+            assert not entity_re.search(s["text"]), s["text"][:80]
 
 
 def test_analytics_reviews_samples_n_clamped():

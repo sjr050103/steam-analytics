@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import ast
 import copy
+import html
 import json
 import logging
 import math
@@ -548,6 +549,8 @@ def game_detail(appid: int):
         "基于标签 TF-IDF 相似度推荐与指定游戏最相近的若干款游戏，`top` 静默收敛到 1–50。"
         "`diversify=true` 时先取更大候选池再做 MMR 多样性重排（冗余度=标签 Jaccard，λ=0.7），"
         "降低推荐列表内部题材重叠；默认关闭，关闭时与历史结果完全一致。"
+        "结果按「同名同封面」（名称忽略大小写/商标符，封面忽略 `?t=` 版本参数）去重，"
+        "与当前游戏同名同封面的条目不再推荐；去重后按原相似度顺序返回至多 `top` 条不重复游戏。"
         "每个 `items[i]` 含 `header_image`（v3.7）。"
     ),
 )
@@ -557,10 +560,17 @@ def recommend_similar(appid: int, top: int = 10, diversify: bool = False):
         from src.recommend import similar
     except Exception as exc:  # noqa: BLE001
         return fail(500, f"推荐模块未就绪：{exc}")
-    result = similar.similar_games(appid, top=top, diversify=diversify)
+    # 先多取候选（接口上限 50，与原有 MMR 候选池口径一致），附加封面后再去重并截到 top
+    result = similar.similar_games(appid, top=50, diversify=diversify)
     if result is None:
         return fail(404, f"游戏 {appid} 不存在")
-    return ok(_with_images_payload(result))
+    payload = _with_images_payload(result)
+    media = _game_media().get(str(appid))
+    own_cover = media.get("header_image") if isinstance(media, dict) else None
+    payload["items"] = _dedupe_similar_items(
+        payload.get("items") or [], payload.get("name"), own_cover, top
+    )
+    return ok(payload)
 
 
 @app.post(
@@ -819,6 +829,42 @@ def _with_images_payload(payload):
     if isinstance(payload, list):
         return _with_header_image(payload)
     return payload
+
+
+def _normalize_title_for_dedup(name: Any) -> str:
+    """相似推荐去重用的标题归一化：小写、去掉商标符、压缩空白（不改原字段）。"""
+    s = str(name or "").casefold()
+    for ch in "®™©":
+        s = s.replace(ch, "")
+    return " ".join(s.split())
+
+
+def _cover_key(header_image: Any) -> str:
+    """封面去重键：去掉 ?t= 版本参数后的 URL（空值返回空串）。"""
+    if not isinstance(header_image, str):
+        return ""
+    return header_image.strip().split("?", 1)[0].split("#", 1)[0]
+
+
+def _dedupe_similar_items(
+    items: list[dict], own_name: Any, own_cover: Any, limit: int
+) -> list[dict]:
+    """相似推荐去重：同名同封面（忽略封面 URL 的版本参数）只保留相似度最高的一条；
+    与当前游戏同名同封面的条目（不同包体/版本条目）不推荐；保持原顺序，最多保留 limit 条。"""
+    seen = {(_normalize_title_for_dedup(own_name), _cover_key(own_cover))}
+    out: list[dict] = []
+    for it in items:
+        key = (
+            _normalize_title_for_dedup(it.get("name")),
+            _cover_key(it.get("header_image")),
+        )
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(it)
+        if len(out) >= limit:
+            break
+    return out
 
 
 def _load_topics_meta() -> dict[int, dict]:
@@ -1087,7 +1133,7 @@ def analytics_reviews_games(limit: int = 100):
     "/api/analytics/reviews/samples",
     tags=["评论"],
     summary="代表性评论样本",
-    description="返回指定游戏的好评/差评各最多 n 条代表性文本样本（优先 80–400 字符），`n` 静默收敛到 1–10。",
+    description="返回指定游戏的好评/差评各最多 n 条代表性文本样本（优先 80–400 字符），`n` 静默收敛到 1–10。正文已做 HTML 实体解码（如 `&amp;` → `&`）。",
 )
 def analytics_reviews_samples(appid: int, n: int = 3):
     """代表性评论样本：好评/差评各最多 n 条（优先 80–400 字符的短评，便于页面展示）。
@@ -1131,7 +1177,7 @@ def analytics_reviews_samples(appid: int, n: int = 3):
             result[label] = [
                 {
                     "review_id": r["review_id"],
-                    "text": str(r["review_text"])[:500],
+                    "text": html.unescape(str(r["review_text"]))[:500],
                     "voted_up": bool(up),
                 }
                 for r in rows
