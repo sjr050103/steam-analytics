@@ -35,7 +35,7 @@ test.describe('三条核心流程（验收路径）', () => {
     await expect(page).toHaveURL(/\/reviews\?appid=105600/)
     await expect(page.locator('.picker-select')).toContainText('Terraria')
     await expect(page.locator('.gauge-value')).toContainText('+0.527')
-    await expect(page.locator('.pred-card').first().locator('.pred-label')).toContainText('高口碑')
+    await expect(page.locator('.pred-card').first().locator('.pred-label')).toContainText('特别好评档')
     await expect(page.locator('.pred-card')).toHaveCount(2)
   })
 

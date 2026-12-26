@@ -67,9 +67,15 @@
             <p class="block-desc">
               <template v-if="review">
                 <b>{{ review.name }}</b> · 好评 {{ review.sentiment_distribution.positive }} · 差评
-                {{ review.sentiment_distribution.negative }}（来自 reviews.voted_up，真实推荐票）
+                {{ review.sentiment_distribution.negative }}（来自玩家真实推荐票）
               </template>
             </p>
+            <CaliberNote>
+              <p>评论样本：100 款游戏各抽样 500 条（review_summary，date=all）；好评 / 差评来自 reviews.voted_up（1 = 推荐，0 = 不推荐）。</p>
+              <p>情感分：VADER 词典法（review_summary.sentiment_score），与玩家点赞严格一致率见下方，仅供辅助参考。</p>
+              <p>差评关键词：TF-IDF 提取（review_summary.negative_keywords），count 恒为 1，按数组顺序展示，不代表权重排序。</p>
+              <p>差评主题：NMF 聚类（K=10），分母是差评样本，不是全量评论占比。</p>
+            </CaliberNote>
           </div>
 
           <div class="mini-grid">
@@ -93,8 +99,7 @@
                 </div>
                 <div class="gauge-scale mono"><span>-1 负面</span><span>0</span><span>+1 正面</span></div>
                 <div class="gauge-note faint">
-                  来自 review_summary.sentiment_score；VADER 词典法与玩家点赞严格一致率
-                  {{ agreementText }}，<b class="warn">仅供参考</b>，不是差评率（差评口径永远是 voted_up=0）。
+                  VADER 词典法与玩家点赞的严格一致率 {{ agreementText }}，<b class="warn">仅供参考</b>；它不是差评率，差评口径以玩家是否推荐为准。
                 </div>
               </div>
             </div>
@@ -116,7 +121,7 @@
 
           <div class="mini full">
             <div class="mini-cap">
-              好评关键词 Top 10 <span class="faint">positive_keywords · 按权重顺序</span>
+              好评关键词 Top 10 <span class="faint">按权重顺序</span>
             </div>
             <div class="kw-list">
               <span v-for="(k, i) in review?.positive_keywords || []" :key="'pos-' + k + i" class="kw-chip pos">
@@ -128,8 +133,8 @@
 
           <div class="mini full">
             <div class="mini-cap">
-              差评关键词 Top 10（TF-IDF · 来自 review_summary.negative_keywords）
-              <span class="faint">count 恒为 1，按数组顺序展示，不代表权重排序</span>
+              差评关键词 Top 10
+              <span class="faint">按数组顺序展示，不代表权重排序</span>
             </div>
             <div class="kw-list">
               <span v-for="(k, i) in review?.top_keywords || []" :key="k.keyword + i" class="kw-chip">
@@ -141,35 +146,22 @@
 
           <div class="mini full">
             <div class="mini-cap">
-              差评主题占比（10 个主题 · NMF 聚类）
-              <span class="faint">按 share 降序 · 差评样本内占比</span>
+              差评主题占比（10 个主题）
+              <span class="faint">按占比降序 · 差评样本内占比</span>
             </div>
             <ChartBox v-if="hasTopics" :option="topicsOption" height="300px" />
             <div v-else class="trend-empty">
               <div class="trend-icon">∅</div>
               <div>
-                <div class="trend-title">该游戏差评样本不足 / 无差评主题</div>
-                <div class="faint trend-text">topics 各项 share 全为 0（不是缺数据），前端显示空态而非报错。</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="mini full">
-            <div class="mini-cap">评论量趋势 <span class="faint">trend 字段</span></div>
-            <div class="trend-empty">
-              <div class="trend-icon">∅</div>
-              <div>
-                <div class="trend-title">暂无时间维度数据</div>
-                <div class="faint trend-text">
-                  trend 恒为 []：评论数据无时间戳（timestamp 全为 NULL），无法按日/月聚合；时间趋势待有带时间戳的数据后再做。
-                </div>
+                <div class="trend-title">暂无差评主题</div>
+                <div class="faint trend-text">抽样 500 条评论里没有差评（或差评太少），暂无可分析的主题。</div>
               </div>
             </div>
           </div>
 
           <div class="redline">
             <b>口径红线</b>：本页评论模块为「抽样 500 条」口径；游戏总体好评率一律以全量 games.positive_rate 为准（上方选择器旁已标）。
-            抽样评论好评率与全量好评率平均绝对偏差 4.27pp（最大 Batman™: Arkham Knight −31.45pp）；长评样本中差评占比更高（&lt;50字 91.66% → 500字+ 79.28%），只描述差异、不推断因果；
+            抽样评论好评率与全量好评率平均绝对偏差 4.27 百分点（最大 Batman™: Arkham Knight −31.45 百分点）；长评样本中差评占比更高（&lt;50字 91.66% → 500字+ 79.28%），只描述差异、不推断因果；
             措辞只用「疑似复读/模板污染/样本偏差」，不写「刷评/水军」。情感分是 VADER 词典法，与玩家点赞严格一致率 74.0%（宽松 75.2%，n=50,000），仅供参考；主题是差评样本内聚类，不是全量评论占比。
           </div>
         </section>
@@ -178,17 +170,23 @@
         <section class="card block">
           <div class="block-head">
             <span class="eyebrow">PREDICTION</span>
-            <h2>好评率档位预测 <small>LightGBM · 全特征 CV AUC 0.8137 / 留出 0.8247</small></h2>
+            <h2>好评率档位预测 <small>LightGBM · 综合模型（全特征 76 维）+ 发售前模型（90 维）</small></h2>
             <p class="block-desc">
-              目标定义：positive_rate ≥ 0.8 记为正类「高口碑」；判定阈值 decision_threshold（0.5）：probability ≥ 0.5 判为「高口碑」。左为<b>综合预测</b>（含发售后指标：游玩时长 / 在线 / 拥有量 / 价格等，适合事后复盘）；右为<b>发售前预测</b>（仅价格 / 类型 / 标签 / 年份 / 成就 / 平台 / 开发商历史口碑等，适合回答「上线前能不能预判」）。
+              目标定义：好评率 ≥ 80% 记为「{{ TIER_NAME }}」（基准率 72.3%，3,614/5,000 达标）；判定阈值 0.5：档位概率 ≥ 50% 判为特别好评档。左为<b>综合预测</b>（含发售后指标：游玩时长 / 在线 / 拥有量 / 价格等，适合事后复盘）；右为<b>发售前预测</b>（仅价格 / 类型 / 标签 / 年份 / 成就 / 平台 / 开发商历史口碑等，适合回答「上线前能不能预判」）。
             </p>
+            <CaliberNote>
+              <p>模型：LightGBM 二分类。全特征 76 维：CV AUC 0.8137 / 留出 0.8247；发售前 90 维：CV AUC 0.8048 / 时间外 0.7882。</p>
+              <p>目标 y = 1 if positive_rate ≥ 0.8 else 0，正类 3,614 / 5,000（72.28%）；档位按 decision_threshold 0.5 判定，threshold 0.8 只是正类定义。</p>
+              <p>概率校准（严格留出）：Brier 0.1437 / ECE 0.0373；概率是模型估计，不是事实或承诺。</p>
+            </CaliberNote>
           </div>
 
           <div v-if="predict" class="pred-grid">
             <div class="pred-card">
               <div class="pred-tag">综合预测 <span class="faint">全特征 76 维</span></div>
+              <div class="pred-kicker">档位概率</div>
               <div class="pred-value num">{{ pct(predict.probability) }}</div>
-              <div class="pred-cap">预测为「高口碑」的概率</div>
+              <div class="pred-cap">预测为「{{ TIER_NAME }}」的概率；<b>档位概率 ≠ 预测好评率</b></div>
               <el-progress
                 :percentage="Math.round(predict.probability * 1000) / 10"
                 :stroke-width="10"
@@ -196,11 +194,11 @@
                 :color="predict.predicted_class === 1 ? '#5bc8f5' : '#f2b95c'"
               />
               <div class="pred-threshold faint mono">
-                目标定义：好评率 ≥ {{ predict.threshold }} 记正类 · 判定阈值 {{ predict.decision_threshold ?? 0.5 }}（概率 ≥ {{ predict.decision_threshold ?? 0.5 }} 判「高口碑」）
+                目标：好评率 ≥ 80% 记为正类 · 判定阈值 {{ predict.decision_threshold ?? 0.5 }}（概率 ≥ 50% 判为特别好评档）
               </div>
               <div class="pred-label">
                 <span class="tag-chip" :class="predict.predicted_class === 1 ? 'cyan' : 'amber'">
-                  {{ predict.label }}（predicted_class = {{ predict.predicted_class }}）
+                  {{ tierLabel(predict.label) }}（predicted_class = {{ predict.predicted_class }}）
                 </span>
               </div>
             </div>
@@ -208,10 +206,11 @@
             <div class="pred-card">
               <div class="pred-tag">发售前预测 <span class="faint">仅发售前可得信息 · 90 维</span></div>
               <template v-if="predict.pre_release">
+                <div class="pred-kicker">档位概率</div>
                 <div class="pred-value num" :class="{ pre: predict.pre_release.predicted_class !== predict.predicted_class }">
                   {{ pct(predict.pre_release.probability) }}
                 </div>
-                <div class="pred-cap">上榜前（无在线/游玩时长）预测为「高口碑」的概率</div>
+                <div class="pred-cap">发售前（无在线/游玩时长）预测为「{{ TIER_NAME }}」的概率</div>
                 <el-progress
                   :percentage="Math.round(predict.pre_release.probability * 1000) / 10"
                   :stroke-width="10"
@@ -219,11 +218,11 @@
                   :color="predict.pre_release.predicted_class === 1 ? '#5bc8f5' : '#f2b95c'"
                 />
                 <div class="pred-threshold faint mono">
-                  目标定义：好评率 ≥ {{ predict.pre_release.threshold }} 记正类 · 判定阈值 {{ predict.pre_release.decision_threshold ?? 0.5 }}（CV AUC 0.8048）
+                  目标：好评率 ≥ 80% 记为正类 · 判定阈值 {{ predict.pre_release.decision_threshold ?? 0.5 }}（概率 ≥ 50% 判为特别好评档）
                 </div>
                 <div class="pred-label">
                   <span class="tag-chip" :class="predict.pre_release.predicted_class === 1 ? 'cyan' : 'amber'">
-                    {{ predict.pre_release.label }}（predicted_class = {{ predict.pre_release.predicted_class }}）
+                    {{ tierLabel(predict.pre_release.label) }}（predicted_class = {{ predict.pre_release.predicted_class }}）
                   </span>
                 </div>
               </template>
@@ -236,7 +235,8 @@
 
           <div v-if="predict" class="pred-explain">
             两者输入特征不同，数值不同是正常现象，不是矛盾：发售前模型不知道上线后的在线人数与游玩时长；右侧为「上线前能预判到什么」的答案。
-            概率是模型估计，不是事实或承诺；档位 label 由后端给出，前端不按概率自行改档。
+            档位概率是模型估计，不是事实或承诺，也 ≠ 预测好评率（它是「特别好评档」的概率，不是好评率数值）；档位由后端给出，前端不按概率自行改档。
+            显示名「{{ TIER_NAME }}」为前端口径映射（接口 label 字段未改）；基准率 72.3%（3,614/5,000 达标）。
           </div>
 
           <div class="mini full">
@@ -257,7 +257,7 @@
         </div>
         <div class="sample-grid" v-if="samples">
           <div class="sample-col">
-            <div class="sample-title pos">好评样本（&gt;= n=3 · 共 {{ samples.positive_total }} 条）</div>
+            <div class="sample-title pos">好评样本（共 {{ samples.positive_total }} 条）</div>
             <div v-for="s in samples.positive" :key="s.review_id" class="sample-item">
               <span class="tag-chip green">好评</span>
               <span class="sample-text">{{ s.text }}</span>
@@ -265,7 +265,7 @@
             <div v-if="!samples.positive.length" class="faint">暂无好评样本</div>
           </div>
           <div class="sample-col">
-            <div class="sample-title neg">差评样本（&gt;= n=3 · 共 {{ samples.negative_total }} 条）</div>
+            <div class="sample-title neg">差评样本（共 {{ samples.negative_total }} 条）</div>
             <div v-for="s in samples.negative" :key="s.review_id" class="sample-item">
               <span class="tag-chip red">差评</span>
               <span class="sample-text">{{ s.text }}</span>
@@ -278,7 +278,7 @@
       </div>
 
       <div class="note-bar">
-        <span><b>抽样 vs 全量</b>：100 款游戏的抽样评论好评率与全量好评率平均绝对偏差 4.27pp（最大 Batman™: Arkham Knight −31.45pp），抽样好评率仅用于评论内部对比。</span>
+        <span><b>抽样 vs 全量</b>：100 款游戏的抽样评论好评率与全量好评率平均绝对偏差 4.27 百分点（最大 Batman™: Arkham Knight −31.45 百分点），抽样好评率仅用于评论内部对比。</span>
         <span><b>模板/重复</b>：原始评论中模板 15.75%、重复冗余行 14.95%，入库样本已剔除；只能写「疑似复读/样本偏差」。</span>
         <span><b>快照</b>：游戏数据为 2026-12-20 快照；评论样本 100 款 × 500 条。</span>
       </div>
@@ -291,9 +291,10 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '../api'
 import ChartBox from '../components/ChartBox.vue'
+import CaliberNote from '../components/CaliberNote.vue'
 import { palette, axisStyle, tooltipStyle, baseGrid, baseTextStyle } from '../charts/theme'
 import { compact, num, pct } from '../utils/format'
-import { featureZh } from '../utils/labels'
+import { featureZh, tierLabel, TIER_NAME } from '../utils/labels'
 
 const route = useRoute()
 const router = useRouter()
@@ -387,6 +388,19 @@ const sentimentOption = computed(() => {
   }
 })
 
+// U7：长度分布折线 tooltip 统一成百分比 1 位小数（不再出现 0.xxxx 裸小数）
+function lengthTooltip(params) {
+  if (!Array.isArray(params) || !params.length) return ''
+  const head = params[0].axisValueLabel || params[0].name || ''
+  const lines = params.map((p) => {
+    const v = p.value
+    const isRate = String(p.seriesName || '').includes('好评率')
+    const val = v === null || v === undefined ? '—' : isRate ? `${(Number(v) * 100).toFixed(1)}%` : `${Number(v)} 条`
+    return `${p.marker || ''}${p.seriesName}：${val}`
+  })
+  return `<b>${head}</b><br/>${lines.join('<br/>')}`
+}
+
 const lengthOption = computed(() => {
   const rows = review.value?.length_distribution || []
   const rates = rows.map((r) => r.positive_rate).filter((v) => v !== null && v !== undefined)
@@ -397,7 +411,7 @@ const lengthOption = computed(() => {
     // top 48 + 图例居中：右 y 轴名「好评率」在右上角，图例放 right:0 会和它叠字
     grid: { ...baseGrid, top: 48 },
     legend: { data: ['评论条数', '该档抽样好评率'], top: 0, left: 'center', textStyle: { color: palette.dim, fontSize: 12 } },
-    tooltip: { ...tooltipStyle('axis') },
+    tooltip: { ...tooltipStyle('axis'), formatter: lengthTooltip },
     xAxis: { type: 'category', data: rows.map((r) => r.bucket), ...axisStyle() },
     yAxis: [
       { type: 'value', name: '条', nameTextStyle: { color: palette.dim, padding: [0, 0, 0, -20] }, ...axisStyle() },
@@ -642,13 +656,13 @@ watch(
 .mini-grid .mini { margin-bottom: 0; }
 .mini-grid { margin-bottom: 10px; }
 .mini-cap { font-size: 13px; color: var(--ink-dim); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.mini-cap .faint { font-size: 11px; }
+.mini-cap .faint { font-size: 12px; }
 .mini.full { margin-bottom: 10px; }
 
 .sent-nums { display: flex; align-items: baseline; gap: 6px; font-size: 13px; margin: 2px 0 0; }
 .sent-nums .gain { color: var(--green); }
 .sent-nums .loss { color: var(--red); }
-.sent-total { margin-left: auto; font-size: 11px; }
+.sent-total { margin-left: auto; font-size: 12px; }
 
 .len-buckets { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-dim); margin: 4px 0 2px; }
 .len-bucket b { color: var(--ink); font-weight: 500; }
@@ -658,7 +672,7 @@ watch(
 .gauge-track { position: relative; height: 4px; border-radius: 2px; background: linear-gradient(90deg, rgba(242,112,106,.55), rgba(154,184,208,.3) 50%, rgba(111,208,140,.55)); margin: 10px 0 4px; }
 .gauge-mid { position: absolute; left: 50%; top: -3px; width: 1px; height: 10px; background: var(--line-strong); }
 .gauge-dot { position: absolute; top: -5px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--ink); border: 2px solid var(--cyan); box-sizing: border-box; }
-.gauge-scale { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-faint); }
+.gauge-scale { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-faint); }
 .gauge-note { font-size: 12px; margin-top: 8px; line-height: 1.5; }
 
 .kw-list { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 0 4px; }
@@ -675,7 +689,7 @@ watch(
 }
 .kw-chip.pos { border-color: rgba(111, 208, 140, 0.4); background: rgba(111, 208, 140, 0.06); }
 .kw-chip.pos .kw-idx { color: var(--green); }
-.kw-idx { font-size: 11px; color: var(--red); }
+.kw-idx { font-size: 12px; color: var(--red); }
 
 .trend-empty {
   display: flex;
@@ -703,11 +717,12 @@ watch(
 .pred-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
 .pred-card { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: rgba(10, 18, 27, 0.35); }
 .pred-tag { font-size: 13px; color: var(--ink-dim); margin-bottom: 2px; }
-.pred-tag .faint { font-size: 11px; }
+.pred-tag .faint { font-size: 12px; }
+.pred-kicker { font-size: 12px; color: var(--ink-dim); font-weight: 600; letter-spacing: 0.04em; margin-top: 2px; }
 .pred-value { font-size: 36px; font-weight: 700; color: var(--cyan); line-height: 1.15; }
 .pred-value.pre { color: var(--amber); }
 .pred-cap { font-size: 12px; color: var(--ink-faint); margin-bottom: 6px; }
-.pred-threshold { font-size: 11px; margin-top: 5px; }
+.pred-threshold { font-size: 12px; margin-top: 5px; }
 .pred-label { margin-top: 8px; }
 .pred-explain { font-size: 12px; color: var(--ink-dim); line-height: 1.7; margin-bottom: 10px; }
 

@@ -43,7 +43,7 @@ test.describe('P2 游戏库（搜索 / 筛选 / 分页）', () => {
     await page.getByPlaceholder('搜索游戏名，如 Hades / Terraria').fill('hades')
     await page.getByRole('button', { name: '搜索' }).click()
     await expect(page.locator('.result-head')).toContainText('3')
-    await page.getByRole('button', { name: '重置' }).click()
+    await page.locator('.filter-bar').getByRole('button', { name: '重置' }).click()
     await expect(page.locator('.result-head')).toContainText('5,000')
   })
 

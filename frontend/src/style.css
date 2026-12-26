@@ -8,7 +8,7 @@
   --line-strong: rgba(154, 184, 208, 0.3);
   --ink: #e6eef5;
   --ink-dim: #8a9dae;
-  --ink-faint: #5f7284;
+  --ink-faint: #7a8ea0; /* U6：提亮到对面板 5.15:1 / 对背景 5.56:1（≥ WCAG AA 4.5:1） */
   --cyan: #5bc8f5;
   --amber: #f2b95c;
   --red: #f2706a;

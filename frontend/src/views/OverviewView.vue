@@ -5,7 +5,8 @@
         <div class="eyebrow">MARKET OVERVIEW · 01</div>
         <h1 class="page-title">Steam 游戏市场观测台</h1>
         <p class="page-sub">
-          5,000 款游戏、462 个标签、7 个价格带的分布一览。所有好评率为全量口径（games.positive_rate），数据快照 2026-12-20。
+          {{ overview ? num(overview.total_games) : '—' }} 款游戏、{{ overview ? num(overview.total_tags) : '—' }} 个标签、7 个价格带的分布一览。所有好评率为全量口径（games.positive_rate），数据快照 2026-12-20。
+          样本口径：全市场 156,468 款 → 按评论数取 Top 5,000（入库门槛 1,908 条），非全市场。
         </p>
       </div>
       <router-link to="/games">
@@ -40,9 +41,16 @@
       <div class="card span-7">
         <div class="card-title">
           <span>热门标签 Top 15</span>
-          <small>覆盖游戏数 · 柱顶为平均好评率</small>
+          <small>覆盖游戏数 · 柱右端数值为平均好评率</small>
         </div>
-        <ChartBox :option="tagOption" height="360px" />
+        <ChartBox
+          :option="tagOption"
+          height="360px"
+          :loading="chartLoading.tags"
+          :error="chartError.tags"
+          :empty="!chartLoading.tags && !chartError.tags && tags.length === 0"
+          @retry="loadTags"
+        />
       </div>
 
       <div class="card span-5">
@@ -50,7 +58,14 @@
           <span>好评率分布</span>
           <small>5 档 · 区间计数</small>
         </div>
-        <ChartBox :option="rateOption" height="360px" />
+        <ChartBox
+          :option="rateOption"
+          height="360px"
+          :loading="chartLoading.rate"
+          :error="chartError.rate"
+          :empty="!chartLoading.rate && !chartError.rate && rate.length === 0"
+          @retry="loadRate"
+        />
       </div>
 
       <div class="card span-7">
@@ -58,7 +73,14 @@
           <span>价格带分布</span>
           <small>7 档固定顺序 · 柱=游戏数，折线=平均好评率</small>
         </div>
-        <ChartBox :option="priceOption" height="320px" />
+        <ChartBox
+          :option="priceOption"
+          height="320px"
+          :loading="chartLoading.price"
+          :error="chartError.price"
+          :empty="!chartLoading.price && !chartError.price && price.length === 0"
+          @retry="loadPrice"
+        />
       </div>
 
       <div class="card span-5">
@@ -72,9 +94,16 @@
       <div class="card span-7">
         <div class="card-title">
           <span>发行年份趋势</span>
-          <small>1997–2026 · 柱=游戏数，折线=平均好评率</small>
+          <small>1997–2026 · 柱=游戏数，折线=平均好评率 · 样本口径：评论数 Top 5,000；2026 仅 14 款入库（全市场 2026 发行 34,261 款）</small>
         </div>
-        <ChartBox :option="yearOption" height="300px" />
+        <ChartBox
+          :option="yearOption"
+          height="300px"
+          :loading="chartLoading.year"
+          :error="chartError.year"
+          :empty="!chartLoading.year && !chartError.year && year.length === 0"
+          @retry="loadYear"
+        />
       </div>
 
       <div class="card span-5">
@@ -85,6 +114,11 @@
             <el-radio-button value="positive_rate">按好评率</el-radio-button>
             <el-radio-button value="ccu">按在线</el-radio-button>
           </el-radio-group>
+        </div>
+        <div v-if="topLoading" class="rank-state faint">榜单加载中…</div>
+        <div v-if="topError" class="rank-state">
+          <span>榜单加载失败：{{ topError }}</span>
+          <button type="button" class="rank-retry" @click="loadTop">重试</button>
         </div>
         <ul class="rank-list">
           <li v-for="(g, i) in topGames" :key="g.appid">
@@ -121,24 +155,32 @@
       <div class="card span-7">
         <div class="card-title">
           <span>媒体评分 vs 玩家口碑</span>
-          <small>Metacritic 5 档 · 仅 1930 款有媒体分的游戏（38.6%）</small>
+          <small v-if="metacritic">Metacritic 5 档 · 仅 {{ num(metacritic.n) }} 款有媒体分的游戏（{{ pct(metacritic.coverage_rate) }}）</small>
+          <small v-else>Metacritic 5 档</small>
         </div>
         <div class="mc-kpis" v-if="metacritic">
           <div class="mc-kpi"><span>样本</span><b class="num">{{ num(metacritic.n) }}</b></div>
           <div class="mc-kpi"><span>Pearson</span><b class="num">{{ metacritic.pearson }}</b></div>
           <div class="mc-kpi"><span>Spearman</span><b class="num">{{ metacritic.spearman }}</b></div>
-          <div class="mc-kpi"><span>平均绝对差</span><b class="num">{{ metacritic.mean_abs_diff_pp }}pp</b></div>
+          <div class="mc-kpi"><span>平均绝对差</span><b class="num">{{ metacritic.mean_abs_diff_pp }} 百分点</b></div>
         </div>
-        <ChartBox :option="metacriticOption" height="280px" />
+        <ChartBox
+          :option="metacriticOption"
+          height="280px"
+          :loading="chartLoading.metacritic"
+          :error="chartError.metacritic"
+          :empty="!chartLoading.metacritic && !chartError.metacritic && !(metacritic && metacritic.buckets && metacritic.buckets.length)"
+          @retry="loadMetacritic"
+        />
         <div class="mini-note">
-          媒体分越高、玩家好评率越高（正相关），但仅覆盖有 Metacritic 分数的 1930 款游戏，<b>不代表全市场</b>。
+          媒体分越高、玩家好评率越高（正相关）<template v-if="metacritic">，但仅覆盖有 Metacritic 分数的 {{ num(metacritic.n) }} 款游戏</template>，<b>不代表全市场</b>。
         </div>
         <div class="divergence" v-if="metacritic">
-          <div class="div-title">玩家 vs 媒体分歧 Top 10 <span class="faint">diff_pp = 玩家好评率×100 − 媒体分</span></div>
+          <div class="div-title">玩家 vs 媒体分歧 Top 10 <span class="faint">差值 = 玩家好评率×100 − 媒体分（单位：百分点）</span></div>
           <div class="div-row" v-for="d in metacritic.top_divergences" :key="d.appid">
             <router-link :to="`/games/${d.appid}`" class="div-name">{{ d.name }}</router-link>
             <span class="mono faint">媒体 {{ d.metacritic }}</span>
-            <span class="mono" :class="d.diff_pp >= 0 ? 'gain' : 'loss'">{{ d.diff_pp >= 0 ? '+' : '' }}{{ d.diff_pp }}pp</span>
+            <span class="mono" :class="d.diff_pp >= 0 ? 'gain' : 'loss'">{{ d.diff_pp >= 0 ? '+' : '' }}{{ d.diff_pp }} 百分点</span>
           </div>
         </div>
       </div>
@@ -151,21 +193,30 @@
         <div class="mc-kpis" v-if="publishers">
           <div class="mc-kpi"><span>发行商</span><b class="num">{{ num(publishers.total_publishers) }}</b></div>
           <div class="mc-kpi"><span>总评论</span><b class="num">{{ compact(publishers.total_reviews) }}</b></div>
-          <div class="mc-kpi"><span>CR5</span><b class="num">{{ pct(publishers.cr5) }}</b></div>
-          <div class="mc-kpi"><span>CR10</span><b class="num">{{ pct(publishers.cr10) }}</b></div>
-          <div class="mc-kpi"><span>CR20</span><b class="num">{{ pct(publishers.cr20) }}</b></div>
-          <div class="mc-kpi"><span>HHI</span><b class="num">{{ publishers.hhi }}</b></div>
+          <div class="mc-kpi"><span title="CR5：评论量前 5 名发行商的份额合计">CR5</span><b class="num">{{ pct(publishers.cr5) }}</b></div>
+          <div class="mc-kpi"><span title="CR10：评论量前 10 名发行商的份额合计">CR10</span><b class="num">{{ pct(publishers.cr10) }}</b></div>
+          <div class="mc-kpi"><span title="CR20：评论量前 20 名发行商的份额合计">CR20</span><b class="num">{{ pct(publishers.cr20) }}</b></div>
+          <div class="mc-kpi"><span title="HHI：份额平方和×10000，越低越分散（<1500 属低集中度）">HHI</span><b class="num">{{ publishers.hhi }}</b></div>
         </div>
-        <ChartBox :option="publishersOption" height="300px" />
-        <div class="mini-note">
-          HHI 228.2 &lt; 1500 属<b>低集中度</b>，不是垄断；Valve 一家占 12.5%，前 20 占 41.8%。
+        <ChartBox
+          :option="publishersOption"
+          height="300px"
+          :loading="chartLoading.publishers"
+          :error="chartError.publishers"
+          :empty="!chartLoading.publishers && !chartError.publishers && !(publishers && publishers.top_publishers && publishers.top_publishers.length)"
+          @retry="loadPublishers"
+        />
+        <div class="mini-note" v-if="publishers">
+          HHI {{ publishers.hhi }} &lt; 1500 属<b>低集中度</b>，不是垄断；{{ publishers.top_publishers?.[0]?.publisher }} 一家占 {{ pct(publishers.top_publishers?.[0]?.share) }}，前 20 占 {{ pct(publishers.cr20) }}。
+          <span class="dim">CR5 / CR10 / CR20 = 评论量前 5 / 10 / 20 名发行商的份额合计。</span>
         </div>
       </div>
 
       <div class="card span-5">
         <div class="card-title">
           <span>AI 使用披露</span>
-          <small>Steam 商店页 uses_ai=1 · 109 / 5000 = 2.18%</small>
+          <small v-if="ai">Steam 商店页 AI 披露 · {{ ai.ai_disclosure.disclosed }} / {{ ai.ai_disclosure.total_games }} = {{ pct(ai.ai_disclosure.share) }}</small>
+          <small v-else>Steam 商店页 AI 披露</small>
         </div>
         <div class="mc-kpis" v-if="ai">
           <div class="mc-kpi"><span>披露</span><b class="num">{{ ai.ai_disclosure.disclosed }}</b></div>
@@ -173,23 +224,39 @@
           <div class="mc-kpi"><span>披露组平均好评率</span><b class="num">{{ pct(ai.ai_disclosure.review_rate.disclosed.avg_positive_rate) }}</b></div>
           <div class="mc-kpi"><span>未披露组</span><b class="num">{{ pct(ai.ai_disclosure.review_rate.not_disclosed.avg_positive_rate) }}</b></div>
         </div>
-        <ChartBox :option="aiOption" height="280px" />
-        <div class="mini-note">
-          披露组平均好评率略低（0.8066 vs 0.8437），但品类结构、均价不同，<b>只能描述相关，不能写成「AI 导致好评率低」</b>；2025 年 n=194、2026 年 n=14 样本少。
+        <ChartBox
+          :option="aiOption"
+          height="280px"
+          :loading="chartLoading.ai"
+          :error="chartError.ai"
+          :empty="!chartLoading.ai && !chartError.ai && !ai"
+          @retry="loadAi"
+        />
+        <div class="mini-note" v-if="ai">
+          披露组平均好评率 {{ pct(ai.ai_disclosure.review_rate.disclosed.avg_positive_rate) }} vs 未披露组 {{ pct(ai.ai_disclosure.review_rate.not_disclosed.avg_positive_rate) }}，但品类结构、均价不同，<b>只能描述相关，不能写成「AI 导致好评率低」</b><template v-if="aiYearNote">；{{ aiYearNote }} 样本少</template>。
         </div>
       </div>
 
       <div class="card span-7">
         <div class="card-title">
           <span>AI 披露 × 逐年 / 品类</span>
-          <small>披露率 = disclosed / games · 2026 年仅 14 款样本</small>
+          <small v-if="ai && aiLastYear">披露率 = 披露数 / 当年游戏数 · {{ aiLastYear.year }} 年仅 {{ aiLastYear.games }} 款样本</small>
+          <small v-else>披露率 = 披露数 / 当年游戏数</small>
         </div>
-        <ChartBox :option="aiYearOption" height="300px" />
+        <ChartBox
+          :option="aiYearOption"
+          height="300px"
+          :loading="chartLoading.ai"
+          :error="chartError.ai"
+          :empty="!chartLoading.ai && !chartError.ai && !ai"
+          @retry="loadAi"
+        />
       </div>
     </section>
 
     <div class="note-bar">
-      <span><b>口径</b>：好评率 = positive / (positive + negative)，无评论为空；价格单位为美元，0 为免费。</span>
+      <span><b>样本口径</b>：全市场 156,468 款 → 按评论数取前 5,000（入库门槛 1,908 条），非全市场；2026 全市场发行 34,261 款、样本入库 14 款。</span>
+      <span><b>口径</b>：好评率 = positive / (positive + negative)，无评论为空；价格单位为美元（USD），0 为免费。</span>
       <span><b>标签</b>：库内无精确「Roguelike」，请用 Rogue-like / Action Roguelike 等真实标签。</span>
       <span><b>时间</b>：游戏数据为 2026-12-20 快照，价格与在线人数会随时间变化。</span>
     </div>
@@ -218,6 +285,40 @@ const publishers = ref(null)
 const ai = ref(null)
 const brokenCovers = reactive({})
 
+// U10：7 个子接口各自独立的加载 / 失败态（单卡失败不影响其他卡与结论）
+const chartLoading = reactive({ tags: true, price: true, rate: true, year: true, metacritic: true, publishers: true, ai: true })
+const chartError = reactive({ tags: '', price: '', rate: '', year: '', metacritic: '', publishers: '', ai: '' })
+const topLoading = ref(false)
+const topError = ref('')
+let topSeq = 0
+// 标签-游戏关系条数 = 462 个标签各自覆盖游戏数之和（来自 /api/analytics/tags 接口，不写死）
+const tagRelationCount = computed(() => tags.value.reduce((s, t) => s + (Number(t.games) || 0), 0))
+
+const aiYearNote = computed(() => {
+  const by = ai.value?.ai_disclosure?.by_year || []
+  const tail = by.filter((r) => r.year >= 2024)
+  if (!tail.length) return ''
+  return tail.map((r) => `${r.year} 年 n=${r.games}`).join('、')
+})
+const aiLastYear = computed(() => {
+  const by = ai.value?.ai_disclosure?.by_year || []
+  return by.length ? by[by.length - 1] : null
+})
+
+// U7：折线 tooltip 统一成百分比 1 位小数（不再出现 0.8523 裸小数）
+function pctMixTooltip(params) {
+  if (!Array.isArray(params) || !params.length) return ''
+  const head = params[0].axisValueLabel || params[0].name || ''
+  const lines = params.map((p) => {
+    const v = p.value
+    const val = v === null || v === undefined ? '—' : String(p.seriesName || '').includes('好评率')
+      ? `${(Number(v) * 100).toFixed(1)}%`
+      : Number(v).toLocaleString('zh-CN')
+    return `${p.marker || ''}${p.seriesName}：${val}`
+  })
+  return `<b>${head}</b><br/>${lines.join('<br/>')}`
+}
+
 // 首屏核心发现（BUG-17）：3–4 句短结论，数字全部从已加载的接口数据取，不写死
 const findings = computed(() => {
   const o = overview.value
@@ -227,7 +328,7 @@ const findings = computed(() => {
   const pub = publishers.value
   if (pub && pub.top_publishers && pub.top_publishers.length) {
     const top = pub.top_publishers[0]
-    list.push(`Valve 评论份额 <b>${pct(top.share)}</b>、CR5 <b>${pct(pub.cr5)}</b>、HHI <b>${pub.hhi}</b>（低集中度，非垄断）`)
+    list.push(`${top.publisher} 评论份额 <b>${pct(top.share)}</b>、CR5 <b>${pct(pub.cr5)}</b>、HHI <b>${pub.hhi}</b>（低集中度，非垄断）`)
   }
   const mc = metacritic.value
   if (mc) {
@@ -423,9 +524,9 @@ const kpis = computed(() => {
   const freeRatio = o.total_games ? o.free_games / o.total_games : 0
   return [
     { label: '游戏总数', value: num(o.total_games), hint: `${o.year_min}–${o.year_max} 年发行` },
-    { label: '标签总数', value: num(o.total_tags), hint: '标签-游戏关系 95,130 条' },
+    { label: '标签总数', value: num(o.total_tags), hint: `标签-游戏关系 ${num(tagRelationCount)} 条` },
     { label: '平均好评率', value: pct(o.avg_positive_rate), hint: '全量口径 · 加权前均值' },
-    { label: '平均价格', value: `$${Number(o.avg_price).toFixed(2)}`, hint: `免费 ${num(o.free_games)} 款 · 付费 ${num(o.paid_games)} 款` },
+    { label: '平均价格（USD）', value: `$${Number(o.avg_price).toFixed(2)}`, hint: `免费 ${num(o.free_games)} 款 · 付费 ${num(o.paid_games)} 款` },
     { label: '平均游玩时长', value: hours(o.avg_playtime_minutes), hint: 'average_forever 均值' },
     { label: '免费游戏占比', value: pct(freeRatio), hint: `${num(o.free_games)} / ${num(o.total_games)}` },
   ]
@@ -510,7 +611,7 @@ const priceOption = computed(() => {
     // top 48 + 图例居中：右 y 轴名「好评率」在右上角，图例再放 right:0 会和它叠字
     grid: { ...baseGrid, top: 48 },
     legend: { data: ['游戏数', '平均好评率'], top: 0, left: 'center', textStyle: { color: palette.dim, fontSize: 12 } },
-    tooltip: { ...tooltipStyle('axis') },
+    tooltip: { ...tooltipStyle('axis'), formatter: pctMixTooltip },
     xAxis: { type: 'category', data: rows.map((r) => r.band), ...axisStyle() },
     yAxis: [
       { type: 'value', name: '款', nameTextStyle: { color: palette.dim, padding: [0, 0, 0, -20] }, ...axisStyle() },
@@ -586,7 +687,7 @@ const yearOption = computed(() => {
     // 同价格带图：图例居中，避开右上角 y 轴名「好评率」
     grid: { ...baseGrid, top: 48 },
     legend: { data: ['游戏数', '平均好评率'], top: 0, left: 'center', textStyle: { color: palette.dim, fontSize: 12 } },
-    tooltip: { ...tooltipStyle('axis') },
+    tooltip: { ...tooltipStyle('axis'), formatter: pctMixTooltip },
     xAxis: { type: 'category', data: rows.map((r) => r.year), axisLabel: { color: palette.dim, fontSize: 11 }, ...axisStyle() },
     yAxis: [
       { type: 'value', name: '款', nameTextStyle: { color: palette.dim, padding: [0, 0, 0, -20] }, ...axisStyle() },
@@ -632,39 +733,133 @@ const yearOption = computed(() => {
   }
 })
 
+function errMsg(r) {
+  return (r && r.message ? r.message : '请求失败').replace(/^参数错误：/, '')
+}
+
+async function loadTags() {
+  chartLoading.tags = true
+  chartError.tags = ''
+  const r = await api.tags(500)
+  chartLoading.tags = false
+  if (!r.ok) {
+    chartError.tags = errMsg(r)
+    return
+  }
+  tags.value = r.data
+}
+
+async function loadPrice() {
+  chartLoading.price = true
+  chartError.price = ''
+  const r = await api.price()
+  chartLoading.price = false
+  if (!r.ok) {
+    chartError.price = errMsg(r)
+    return
+  }
+  price.value = r.data
+}
+
+async function loadRate() {
+  chartLoading.rate = true
+  chartError.rate = ''
+  const r = await api.positiveRate()
+  chartLoading.rate = false
+  if (!r.ok) {
+    chartError.rate = errMsg(r)
+    return
+  }
+  rate.value = r.data
+}
+
+async function loadYear() {
+  chartLoading.year = true
+  chartError.year = ''
+  const r = await api.year()
+  chartLoading.year = false
+  if (!r.ok) {
+    chartError.year = errMsg(r)
+    return
+  }
+  year.value = r.data
+}
+
+async function loadMetacritic() {
+  chartLoading.metacritic = true
+  chartError.metacritic = ''
+  const r = await api.metacritic()
+  chartLoading.metacritic = false
+  if (!r.ok) {
+    chartError.metacritic = errMsg(r)
+    return
+  }
+  metacritic.value = r.data
+}
+
+async function loadPublishers() {
+  chartLoading.publishers = true
+  chartError.publishers = ''
+  const r = await api.publishers()
+  chartLoading.publishers = false
+  if (!r.ok) {
+    chartError.publishers = errMsg(r)
+    return
+  }
+  publishers.value = r.data
+}
+
+async function loadAi() {
+  chartLoading.ai = true
+  chartError.ai = ''
+  const r = await api.aiInsight()
+  chartLoading.ai = false
+  if (!r.ok) {
+    chartError.ai = errMsg(r)
+    return
+  }
+  ai.value = r.data
+}
+
+const CHART_KEYS = ['tags', 'price', 'rate', 'year', 'metacritic', 'publishers', 'ai']
+
 async function load() {
   loading.value = true
   error.value = ''
-  const [o, t, pr, rt, y, mc, pub, a] = await Promise.all([
-    api.overview(),
-    api.tags(15),
-    api.price(),
-    api.positiveRate(),
-    api.year(),
-    api.metacritic(),
-    api.publishers(),
-    api.aiInsight(),
-  ])
+  const o = await api.overview()
   if (!o.ok) {
-    error.value = o.message
+    error.value = errMsg(o)
     loading.value = false
+    CHART_KEYS.forEach((k) => {
+      chartLoading[k] = false
+    })
     return
   }
   overview.value = o.data
-  tags.value = t.ok ? t.data : []
-  price.value = pr.ok ? pr.data : []
-  rate.value = rt.ok ? rt.data : []
-  year.value = y.ok ? y.data : []
-  metacritic.value = mc.ok ? mc.data : null
-  publishers.value = pub.ok ? pub.data : null
-  ai.value = a.ok ? a.data : null
-  await loadTop()
   loading.value = false
+  // 其余 7 个子接口各自独立加载：任一失败只影响自己那张卡（U10）
+  loadTags()
+  loadPrice()
+  loadRate()
+  loadYear()
+  loadMetacritic()
+  loadPublishers()
+  loadAi()
+  loadTop()
 }
 
 async function loadTop() {
+  const my = ++topSeq
+  topLoading.value = true
+  topError.value = ''
   const r = await api.topGames(10, topBy.value)
-  topGames.value = r.ok ? r.data : []
+  if (my !== topSeq) return
+  topLoading.value = false
+  if (!r.ok) {
+    topError.value = errMsg(r)
+    return
+  }
+  topGames.value = r.data
 }
 
 onMounted(load)
@@ -681,8 +876,8 @@ onMounted(load)
 }
 .kpi { padding: 12px 14px; }
 .kpi-label { font-size: 13px; color: var(--ink-dim); letter-spacing: 0.03em; }
-.kpi-value { font-size: 24px; font-weight: 600; color: var(--ink); line-height: 1.35; margin: 2px 0; }
-.kpi-hint { font-size: 12px; color: var(--ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi-value { font-size: 24px; font-weight: 600; color: var(--ink); line-height: 1.35; margin: 2px 0; white-space: nowrap; }
+.kpi-hint { font-size: 12px; color: var(--ink-dim); white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.5; }
 
 .findings { padding: 12px 16px; margin-bottom: 12px; }
 .findings-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; gap: 10px; }
@@ -708,7 +903,7 @@ onMounted(load)
   font-size: 13px;
 }
 .rank-list li:last-child { border-bottom: none; }
-.rank-idx { color: var(--ink-faint); font-size: 11px; width: 20px; flex: none; }
+.rank-idx { color: var(--ink-faint); font-size: 12px; width: 20px; flex: none; }
 .rank-cover {
   width: 42px;
   height: 20px;
@@ -722,11 +917,14 @@ onMounted(load)
   justify-content: center;
   color: var(--ink-faint);
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
 }
 .rank-name { color: var(--ink); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rank-name:hover { color: var(--cyan); text-decoration: none; }
 .rank-meta { color: var(--amber); font-size: 12px; flex: none; }
+.rank-state { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--ink-dim); margin-bottom: 6px; }
+.rank-retry { border: 1px solid var(--line-strong); background: transparent; color: var(--ink); border-radius: 5px; padding: 1px 8px; font-size: 12px; cursor: pointer; }
+.rank-retry:hover { color: var(--cyan); border-color: rgba(91, 200, 245, 0.55); }
 
 .section-head { display: flex; justify-content: space-between; align-items: baseline; margin: 22px 0 10px; gap: 10px; flex-wrap: wrap; }
 .section-head h2 { font-size: 18px; margin: 0; font-weight: 600; }
@@ -738,7 +936,7 @@ onMounted(load)
 .mini-note b { color: var(--amber); font-weight: 500; }
 .divergence { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; }
 .div-title { font-size: 13px; color: var(--ink-dim); margin-bottom: 4px; }
-.div-title .faint { font-size: 11px; }
+.div-title .faint { font-size: 12px; }
 .div-row { display: flex; align-items: baseline; gap: 10px; padding: 3px 0; font-size: 13px; }
 .div-name { flex: 1; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .div-name:hover { color: var(--cyan); text-decoration: none; }
