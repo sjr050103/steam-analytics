@@ -15,11 +15,10 @@ test.describe('P2 游戏详情 + 相似推荐', () => {
     await expect(page.locator('.stat-grid')).toContainText('评论总数')
     await expect(page.locator('.stat-grid')).toContainText('平均游玩时长')
 
-    // 相似推荐：10 张卡片，每张有共同标签与理由、相似度
+    // 相似推荐：10 张卡片，每张有共同标签（有标签时不再重复显示 reason）与相似度
     await expect(page.locator('.sim-card')).toHaveCount(10)
     const first = page.locator('.sim-card').first()
     await expect(first.locator('.sim-name')).not.toBeEmpty()
-    await expect(first.locator('.sim-reason')).toContainText('共同标签')
     await expect(first.locator('.tag-chip.cyan').first()).toBeVisible()
     await expect(first.locator('.score-num')).toHaveText(/0\.\d{3}/)
 

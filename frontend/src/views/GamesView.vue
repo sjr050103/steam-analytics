@@ -4,7 +4,7 @@
       <div>
         <div class="eyebrow">GAME LIBRARY · 02</div>
         <h1 class="page-title">游戏库</h1>
-        <p class="page-sub">在 5,000 款游戏里按关键词、标签、价格和好评率筛选；点击任意一行进入详情与相似推荐。样本口径：全市场 156,468 款 → 按评论数取 Top 5,000（入库门槛 1,908 条），非全市场。</p>
+        <p class="page-sub">共 5,000 款（按评论数取 Top 5,000，非全市场）：按关键词、标签、价格和好评率筛选；点击任意一行进入详情与相似推荐。</p>
       </div>
     </div>
 
@@ -12,7 +12,7 @@
     <div class="card filter-bar">
       <el-input
         v-model="filters.q"
-        placeholder="搜索游戏名，如 Hades / Terraria"
+        placeholder="搜索游戏名，如 Hades"
         clearable
         class="f-q"
         @keyup.enter="search(1)"
@@ -79,7 +79,7 @@
         <el-table-column label="发行年份" prop="release_year" width="90" align="center" />
         <el-table-column label="价格（USD）" width="110" align="right">
           <template #default="{ row }">
-            <span class="mono" :class="{ free: row.price === 0 }">{{ usd(row.price) }}</span>
+            <span :class="row.price === 0 ? 'free' : 'mono'">{{ usd(row.price) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="好评率" width="170">
@@ -97,17 +97,17 @@
         </el-table-column>
         <el-table-column label="评论总数" width="110" align="right">
           <template #default="{ row }">
-            <span class="mono">{{ compact(row.reviews_total) }}</span>
+            <span class="num">{{ compact(row.reviews_total) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="在线" width="90" align="right">
           <template #default="{ row }">
-            <span class="mono dim">{{ compact(row.ccu) }}</span>
+            <span class="num dim">{{ compact(row.ccu) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="品类" min-width="150">
           <template #default="{ row }">
-            <span class="faint genres">{{ row.genres }}</span>
+            <span class="faint genres" :title="row.genres">{{ row.genres }}</span>
           </template>
         </el-table-column>
       </el-table>
@@ -252,6 +252,12 @@ async function search(p = 1) {
     total.value = 0
     return
   }
+  // 页码超出总页数（如手改 URL ?page=2 但只有 3 条）→ 回落到第 1 页
+  const totalPages = Math.max(1, Math.ceil(r.data.total / pageSize))
+  if (p > totalPages && p > 1) {
+    page.value = 1
+    return search(1)
+  }
   items.value = r.data.items
   total.value = r.data.total
 }
@@ -292,9 +298,9 @@ onMounted(() => {
   padding: 12px 14px;
   margin-bottom: 12px;
 }
-.f-q { width: 220px; }
+.f-q { width: 260px; }
 .f-num { width: 120px; }
-.f-score { width: 130px; }
+.f-score { width: 200px; }
 .f-tag { width: 200px; }
 .f-dash { color: var(--ink-faint); }
 
@@ -320,9 +326,9 @@ onMounted(() => {
 .table :deep(.el-table__row) { cursor: pointer; }
 
 .name { color: var(--ink); font-weight: 500; }
-.appid { margin-left: 8px; font-size: 12px; }
+.appid { margin-left: 8px; font-size: 13px; }
 .free { color: var(--green); }
-.genres { font-size: 12px; }
+.genres { font-size: 13px; }
 
 .game-cell { display: flex; align-items: center; gap: 10px; }
 .game-cell-text { display: flex; align-items: baseline; min-width: 0; }
@@ -352,7 +358,7 @@ onMounted(() => {
 .table-scroll { width: 100%; overflow-x: auto; }
 .table { min-width: 1000px; }
 .table :deep(.cell) { white-space: normal; word-break: break-word; }
-.genres { white-space: normal; word-break: break-word; }
+.genres { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .pager { display: flex; justify-content: flex-end; padding-top: 10px; }
 </style>

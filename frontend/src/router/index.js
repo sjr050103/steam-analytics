@@ -41,7 +41,7 @@ const router = createRouter({
 })
 
 router.afterEach((to) => {
-  document.title = `${to.meta.title || '看板'} · Steam 市场观测台`
+  document.title = `${to.meta.title || '看板'} · Steam 游戏市场观测台`
 })
 
 export default router

@@ -16,7 +16,7 @@ function onToggle(e) {
 </script>
 
 <style scoped>
-.caliber { margin-top: 6px; font-size: 12px; color: var(--ink-dim); }
+.caliber { margin-top: 6px; font-size: 13px; color: var(--ink-dim); }
 .caliber > summary { cursor: pointer; color: var(--ink-dim); user-select: none; }
 .caliber > summary:hover { color: var(--cyan); }
 .caliber-body { margin-top: 6px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 6px; line-height: 1.7; }

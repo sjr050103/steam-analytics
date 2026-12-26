@@ -12,7 +12,7 @@ test.describe('P2 游戏库（搜索 / 筛选 / 分页）', () => {
 
   test('关键词搜索 hades → 出现 Hades 并在首行', async ({ page }) => {
     await page.goto('/games')
-    await page.getByPlaceholder('搜索游戏名，如 Hades / Terraria').fill('hades')
+    await page.getByPlaceholder('搜索游戏名，如 Hades').fill('hades')
     await page.getByRole('button', { name: '搜索' }).click()
     await expect(page.locator('.result-head')).toContainText('3')
     await expect(page.locator('.el-table__row').first()).toContainText('Hades')
@@ -22,7 +22,7 @@ test.describe('P2 游戏库（搜索 / 筛选 / 分页）', () => {
 
   test('无结果时显示空态文案', async ({ page }) => {
     await page.goto('/games')
-    await page.getByPlaceholder('搜索游戏名，如 Hades / Terraria').fill('zzzz-no-such-game')
+    await page.getByPlaceholder('搜索游戏名，如 Hades').fill('zzzz-no-such-game')
     await page.getByRole('button', { name: '搜索' }).click()
     await expect(page.locator('.result-head')).toContainText('0')
     await expect(page.getByText('没有符合条件的游戏')).toBeVisible()
@@ -40,7 +40,7 @@ test.describe('P2 游戏库（搜索 / 筛选 / 分页）', () => {
 
   test('重置后回到全量', async ({ page }) => {
     await page.goto('/games')
-    await page.getByPlaceholder('搜索游戏名，如 Hades / Terraria').fill('hades')
+    await page.getByPlaceholder('搜索游戏名，如 Hades').fill('hades')
     await page.getByRole('button', { name: '搜索' }).click()
     await expect(page.locator('.result-head')).toContainText('3')
     await page.locator('.filter-bar').getByRole('button', { name: '重置' }).click()

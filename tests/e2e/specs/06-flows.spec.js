@@ -10,9 +10,8 @@ test.describe('三条核心流程（验收路径）', () => {
     await expect(page).toHaveURL(/\/games\/730$/)
     await expect(page.locator('.head .page-title')).toHaveText('Counter-Strike 2')
 
-    // 详情：相似 Top10 + 共同标签 + 理由
+    // 详情：相似 Top10 + 共同标签（有 shared_tags 时不再重复显示 reason）
     await expect(page.locator('.sim-card')).toHaveCount(10)
-    await expect(page.locator('.sim-card').first().locator('.sim-reason')).toContainText('共同标签')
     await expect(page.locator('.sim-card').first().locator('.tag-chip.cyan').first()).toBeVisible()
   })
 
