@@ -477,6 +477,8 @@ watch(
   overflow: hidden;
   border-radius: 8px;
   background: #12212e;
+  /* 居中对齐：轮播框在卡片内水平居中 */
+  margin: 0 auto;
 }
 .carousel-track {
   display: flex;

@@ -360,6 +360,14 @@ test.describe('v3.7 插图 + 页面缩放条', () => {
     await expect(page.locator('.carousel-tag').first()).toHaveText('封面')
     await expect(page.locator('.carousel-count')).toHaveText('1 / 4')
     await expect(page.locator('.carousel-dot')).toHaveCount(4)
+    // 轮播框在卡片内水平居中（左右留白相等）
+    const offCenter = await page.locator('.carousel-viewport').evaluate((vp) => {
+      const card = vp.closest('.media-card')
+      const v = vp.getBoundingClientRect()
+      const c = card.getBoundingClientRect()
+      return Math.abs((v.left - c.left) - (c.right - v.right))
+    })
+    expect(offCenter).toBeLessThanOrEqual(2)
 
     await page.getByRole('button', { name: '下一张' }).click()
     await expect(page.locator('.carousel-count')).toHaveText('2 / 4')
