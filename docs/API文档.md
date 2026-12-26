@@ -619,14 +619,14 @@
       {"appid": 413150, "name": "Stardew Valley", "score": 0.7219,
        "score_breakdown": {"tag_match": 0.25, "positive_rate": 0.2953, "owners": 0.1766},
        "matched_tags": ["Indie"],
-       "reason": "匹配标签：Indie；好评率 98%；约 3500 万玩家拥有",
+       "reason": "匹配标签：Indie；好评率 98.4%；约 3500 万玩家拥有",
        "positive_rate": 0.9844, "price": 8.99, "release_year": 2016,
        "genres": "Indie,RPG,Simulation", "owners_mid": 35000000,
        "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/413150/header.jpg?t=1754692865"},
       {"appid": 431960, "name": "Wallpaper Engine", "score": 0.7207,
        "score_breakdown": {"tag_match": 0.25, "positive_rate": 0.2941, "owners": 0.1766},
        "matched_tags": ["Indie"],
-       "reason": "匹配标签：Indie；好评率 98%；约 3500 万玩家拥有",
+       "reason": "匹配标签：Indie；好评率 98.0%；约 3500 万玩家拥有",
        "positive_rate": 0.9804, "price": 3.99, "release_year": 2018,
        "genres": "Casual,Indie,Animation & Modeling,Design & Illustration,Photo Editing,Utilities",
        "owners_mid": 35000000,
@@ -646,7 +646,7 @@
   "data": {"total_candidates": 5000, "items": [
     {"appid": 550, "name": "Left 4 Dead 2", "score": 0.477,
      "score_breakdown": {"tag_match": 0.0, "positive_rate": 0.2926, "owners": 0.1843},
-     "matched_tags": [], "reason": "好评率 98%；约 7500 万玩家拥有",
+     "matched_tags": [], "reason": "好评率 97.5%；约 7500 万玩家拥有",
      "positive_rate": 0.9754, "price": 1.99, "release_year": 2009, "genres": "Action",
      "owners_mid": 75000000,
      "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/550/header.jpg?t=1745368562"}
@@ -660,7 +660,7 @@
 | `items[].score` | float | 0–1 打分，降序 |
 | `items[].score_breakdown` | `{"tag_match": float, "positive_rate": float, "owners": float}` | **v2.0 新增**：三项加权贡献（`0.5×tag_ratio` / `0.3×positive_rate` / `0.2×owners_norm`），和 ≈ `score` |
 | `items[].matched_tags` | list[str] | 命中的标签（空数组表示无标签命中） |
-| `items[].reason` | str | 中文理由：`匹配标签：A / B；好评率 98%；约 3500 万玩家拥有`（无命中标签时省略第一段）。**v3.0 文案修正**：`owners_mid` 是拥有量不是销量——`owners_mid >= 10000` 时为 `约 X 万玩家拥有`（如 `约 3500 万玩家拥有`），`< 10000` 时为 `约 500 玩家拥有`，为 `null` 时为 `拥有量未知`；`positive_rate` 为 `null` 时为 `好评率暂无` |
+| `items[].reason` | str | 中文理由：`匹配标签：A / B；好评率 98.0%；约 3500 万玩家拥有`（无命中标签时省略第一段）。**v3.0 文案修正**：`owners_mid` 是拥有量不是销量。**2026-12-26 批次3 起**：好评率固定 1 位小数（`0.9844 → 98.4%`）；拥有量 `>= 1 亿` 用“约 X 亿玩家拥有”（如 `约 1.5 亿玩家拥有`），`>= 1 万` 用 `约 X 万玩家拥有`（去尾零，如 `约 7500 万玩家拥有`），`< 10000` 为 `约 500 玩家拥有`；`null` 分别为 `好评率暂无` / `拥有量未知` |
 | `items[].owners_mid` | int\|null | 拥有量区间中值（SteamSpy 估算拥有者数） |
 | `items[].header_image` | str\|null | **v3.7 新增**：候选游戏 Steam 封面 URL（CDN 直链，来自 `data/game_media.json`，见 §1.5）；缺失为 `null`；位于条目末尾，旧字段与顺序不变 |
 

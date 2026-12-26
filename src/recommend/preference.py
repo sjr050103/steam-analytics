@@ -75,18 +75,20 @@ def _resolve_db_path(db_path) -> Path:
 
 
 def _format_positive_rate(positive_rate) -> str:
-    """好评率文案，如 0.98 -> '好评率 98%'。"""
+    """好评率文案，如 0.98 -> '好评率 98.0%'（1 位小数，与页面 pct() 口径一致）。"""
     if positive_rate is None:
         return "好评率暂无"
-    pct = int(round(float(positive_rate) * 100))
-    return f"好评率 {pct}%"
+    return f"好评率 {float(positive_rate) * 100:.1f}%"
 
 
 def _format_owners(owners_mid) -> str:
-    """拥有量文案，如 35000 -> '约 3.5 万玩家拥有'。"""
+    """拥有量文案：>=1 亿用「亿」，>=1 万用「万」，均去尾零，如 150000000 -> '约 1.5 亿玩家拥有'。"""
     if owners_mid is None:
         return "拥有量未知"
     owners = int(owners_mid)
+    if owners >= 100_000_000:
+        yi = f"{owners / 100_000_000:.2f}".rstrip("0").rstrip(".")
+        return f"约 {yi} 亿玩家拥有"
     if owners >= 10000:
         wan = f"{owners / 10000:.1f}".rstrip("0").rstrip(".")
         return f"约 {wan} 万玩家拥有"
