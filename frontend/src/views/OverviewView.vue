@@ -104,7 +104,7 @@
           :empty="!chartLoading.year && !chartError.year && year.length === 0"
           @retry="loadYear"
         />
-        <div class="mini-note">2026 仅 14 款入库（全市场 34,261 款）；样本为按评论数取的 Top 5,000。</div>
+        <div class="mini-note">2026 仅 14 款入库（全市场 34,261 款）。</div>
       </div>
 
       <div class="card span-5">
@@ -269,6 +269,7 @@ import api from '../api'
 import ChartBox from '../components/ChartBox.vue'
 import { palette, axisStyle, tooltipStyle, baseGrid, baseTextStyle } from '../charts/theme'
 import { compact, hours, num, pct } from '../utils/format'
+import { tagZhText, tagZh, genreZhText, genreZh } from '../utils/labels'
 
 const loading = ref(true)
 const error = ref('')
@@ -549,14 +550,30 @@ const tagOption = computed(() => {
       ...tooltipStyle('axis'),
       formatter: (p) => {
         const r = rows[p[0].dataIndex]
-        return `<b>${r.tag}</b><br/>覆盖游戏：${num(r.games)} 款<br/>平均好评率：${pct(r.avg_positive_rate)}`
+        return `<b>${tagZhText(r.tag)}</b><br/>覆盖游戏：${num(r.games)} 款<br/>平均好评率：${pct(r.avg_positive_rate)}`
       },
     },
     xAxis: { type: 'value', ...axisStyle() },
     yAxis: {
       type: 'category',
-      data: rows.map((r) => r.tag),
-      ...axisStyle({ axisLabel: { color: palette.ink, fontSize: 12, width: 110, overflow: 'truncate' } }),
+      data: rows.map((r) => tagZhText(r.tag)),
+      // 英文主色（ink）+ 中文浅色（dim），两种文字有区分度
+      ...axisStyle({
+        axisLabel: {
+          width: 185,
+          overflow: 'truncate',
+          formatter: (v) => {
+            const r = rows.find((x) => tagZhText(x.tag) === v)
+            if (!r) return v
+            const z = tagZh(r.tag)
+            return z ? `{en|${r.tag}}{zh| ${z}}` : `{en|${r.tag}}`
+          },
+          rich: {
+            en: { color: palette.ink, fontSize: 12 },
+            zh: { color: palette.dim, fontSize: 12 },
+          },
+        },
+      }),
     },
     series: [
       {
@@ -672,8 +689,23 @@ const genreOption = computed(() => {
     xAxis: { type: 'value', ...axisStyle() },
     yAxis: {
       type: 'category',
-      data: rows.map((r) => r.genre),
-      ...axisStyle({ axisLabel: { color: palette.ink, fontSize: 12 } }),
+      data: rows.map((r) => genreZhText(r.genre)),
+      ...axisStyle({
+        axisLabel: {
+          width: 220,
+          overflow: 'truncate',
+          formatter: (v) => {
+            const r = rows.find((x) => genreZhText(x.genre) === v)
+            if (!r) return v
+            const z = genreZh(r.genre)
+            return z ? `{en|${r.genre}}{zh| ${z}}` : `{en|${r.genre}}`
+          },
+          rich: {
+            en: { color: palette.ink, fontSize: 12 },
+            zh: { color: palette.dim, fontSize: 12 },
+          },
+        },
+      }),
     },
     series: [
       {

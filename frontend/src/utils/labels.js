@@ -1,3 +1,5 @@
+import zhMap from './zh-map.json'
+
 // 特征重要性图的中文名映射（BUG-16）：
 // 命中直接用中文；未命中回退原始字段名（页面不丢信息）。
 // tooltip 统一显示「中文（原字段名）」。
@@ -46,4 +48,63 @@ export function tierLabel(label) {
   if (label === '高口碑') return TIER_NAME
   if (label === '一般') return '未达特别好评档'
   return label
+}
+
+// —— 标签 / 品类 / 类别 中文并排（界面显示「英文原词 中文」，接口值仍为英文，不做翻译/改写）——
+const TAG_ZH = zhMap.tags || {}
+const GENRE_ZH = zhMap.genres || {}
+const CATEGORY_ZH = zhMap.categories || {}
+
+// 中文与英文原词相同（如 2D / 3D / VR / MOBA / LGBTQ+）时不再重复显示
+function diffZh(en, zh) {
+  if (!zh) return ''
+  if (String(zh).trim().toLowerCase() === String(en).trim().toLowerCase()) return ''
+  return zh
+}
+
+export function tagZh(tag) {
+  return diffZh(tag, TAG_ZH[tag])
+}
+
+/** 标签双语：`Atmospheric 氛围`；无映射回退英文原词 */
+export function tagZhText(tag) {
+  const z = tagZh(tag)
+  return z ? `${tag} ${z}` : tag
+}
+
+export function genreZh(g) {
+  return diffZh(g, GENRE_ZH[g])
+}
+
+export function genreZhText(g) {
+  const z = genreZh(g)
+  return z ? `${g} ${z}` : g
+}
+
+/** 品类串（逗号分隔，如 `Action,Indie`）→ `Action 动作 · Indie 独立` */
+export function genreListZhText(raw) {
+  return String(raw || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map(genreZhText)
+    .join(' · ')
+}
+
+/** 拆成 [{en, zh}] 供模板分别上色：英文主色 + 中文 .zh 浅色 */
+export function genreSegments(raw) {
+  return String(raw || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((en) => ({ en, zh: genreZh(en) }))
+}
+
+export function categoryZh(c) {
+  return diffZh(c, CATEGORY_ZH[c])
+}
+
+export function categoryZhText(c) {
+  const z = categoryZh(c)
+  return z ? `${c} ${z}` : c
 }

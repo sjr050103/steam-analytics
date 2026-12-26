@@ -17,9 +17,9 @@ test.describe('批次2 · 3.1 + U1 特别好评档 / 档位概率', () => {
     await expect(body).not.toContainText('高口碑')
     await expect(page.locator('.pred-kicker').first()).toHaveText('档位概率')
     await expect(page.locator('.pred-card').first().locator('.pred-label')).toContainText('特别好评档')
-    // P1-3：完整定义「特别好评档（好评率 ≥ 80%）」只出现 1 次（定义处），简称出现 ≤ 8 次
+    // 批次4 残余 2：定义句改为「好评率 ≥ 80% 记为「特别好评档」」，完整定义串不再出现（≤1 次），简称 ≤9 次
     const txt = await body.innerText()
-    expect((txt.match(/特别好评档（好评率 ≥ 80%）/g) || []).length).toBe(1)
+    expect((txt.match(/特别好评档（好评率 ≥ 80%）/g) || []).length).toBeLessThanOrEqual(1)
     expect((txt.match(/特别好评档/g) || []).length).toBeLessThanOrEqual(9)
   })
 

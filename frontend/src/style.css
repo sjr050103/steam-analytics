@@ -141,6 +141,9 @@ a:hover { text-decoration: underline; }
 
 .tag-row { display: flex; flex-wrap: wrap; gap: 5px; }
 
+/* 英文原词后面的中文并排注释：比英文主色浅一档（#9db1c2），两种文字有区分度 */
+.zh { color: #9db1c2; font-weight: 400; }
+
 .gain { color: var(--green); }
 .loss { color: var(--red); }
 
