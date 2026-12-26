@@ -29,7 +29,9 @@
         <el-option label="≥ 90%" value="0.9" />
       </el-select>
       <el-select v-model="filters.tag" placeholder="标签（真实标签）" clearable filterable class="f-tag">
-        <el-option v-for="t in tagOptions" :key="t.tag" :label="`${t.tag}（${t.games}）`" :value="t.tag" />
+        <el-option v-for="t in tagOptions" :key="t.tag" :label="`${tagZhText(t.tag)}（${t.games}）`" :value="t.tag">
+          {{ t.tag }}<span v-if="tagZh(t.tag)" class="zh">{{ ' ' + tagZh(t.tag) }}</span>（{{ t.games }}）
+        </el-option>
       </el-select>
       <el-button type="primary" :loading="loading" @click="search(1)">搜索</el-button>
       <el-button plain @click="reset">重置</el-button>
@@ -107,7 +109,7 @@
         </el-table-column>
         <el-table-column label="品类" min-width="150">
           <template #default="{ row }">
-            <span class="faint genres" :title="row.genres">{{ row.genres }}</span>
+            <span class="faint genres" :title="genreListZhText(row.genres)"><GenreList :raw="row.genres" /></span>
           </template>
         </el-table-column>
       </el-table>
@@ -138,6 +140,8 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '../api'
 import { compact, num, pct, pctNum, usd } from '../utils/format'
+import { tagZhText, tagZh, genreListZhText } from '../utils/labels'
+import GenreList from '../components/GenreList.vue'
 
 const route = useRoute()
 const router = useRouter()

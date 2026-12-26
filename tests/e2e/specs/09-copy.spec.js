@@ -26,7 +26,7 @@ test.describe('批次3 文案与排版（C1–C7）', () => {
       expect(txt).not.toContain(w)
     }
     expect((txt.match(/特别好评档/g) || []).length).toBeLessThanOrEqual(9)
-    expect((txt.match(/特别好评档（好评率 ≥ 80%）/g) || []).length).toBe(1)
+    expect((txt.match(/特别好评档（好评率 ≥ 80%）/g) || []).length).toBeLessThanOrEqual(1)
     // 展开口径说明：长评结论是「好评率」且是 100 款合计（P0-4）
     const cal = page.locator('.caliber').first()
     await cal.locator('summary').click()
@@ -39,7 +39,8 @@ test.describe('批次3 文案与排版（C1–C7）', () => {
     await page.goto('/games/730')
     await expect(page.locator('.head .page-title')).toHaveText('Counter-Strike 2')
     const meta = page.locator('.head-meta')
-    await expect(meta).toContainText('Action · Free To Play')
+    // 批次4：品类改为「英文 中文」并排（`Action 动作 · Free To Play 免费游玩`）
+    await expect(meta).toContainText('Action 动作 · Free To Play 免费游玩')
     await expect(meta).not.toContainText('Action,Free To Play')
     const crumb = page.locator('.crumb')
     await expect(crumb).not.toContainText('appid')

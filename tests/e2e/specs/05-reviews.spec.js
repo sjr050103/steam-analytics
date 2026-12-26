@@ -18,10 +18,9 @@ test.describe('P4 口碑与预测', () => {
     // 情感分（VADER）: +0.527
     await expect(page.locator('.gauge-value')).toContainText('+0.527')
 
-    // 长度分布：4 档（.mini.full 第 1 个）
-    const miniAll = page.locator('.mini.full')
-    await expect(miniAll.first()).toContainText('<50字')
-    await expect(miniAll.first()).toContainText('500字+')
+    // 长度分布：4 档（独立卡片：.len-buckets + 长度图）
+    await expect(page.locator('.len-buckets')).toContainText('<50字')
+    await expect(page.locator('.len-buckets')).toContainText('500字+')
 
     // 好评关键词 10 个 + 差评关键词 10 个
     await expect(page.locator('.kw-chip.pos')).toHaveCount(10)

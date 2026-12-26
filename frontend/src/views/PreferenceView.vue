@@ -5,7 +5,7 @@
         <div class="eyebrow">PREFERENCE RECOMMENDER · 03</div>
         <h1 class="page-title">偏好推荐</h1>
         <p class="page-sub">
-          选标签、给价格区间和最低好评率，按 <span class="num">0.5×标签匹配 + 0.3×好评率 + 0.2×拥有量</span> 打分，返回 Top 20 并说明理由。
+          选标签、给价格区间和最低好评率，按 0.5×标签匹配 + 0.3×好评率 + 0.2×拥有量 打分，返回 Top 20 并说明理由。
         </p>
       </div>
     </div>
@@ -28,7 +28,9 @@
             placeholder="选择 1–5 个标签"
             class="full"
           >
-            <el-option v-for="t in tagOptions" :key="t.tag" :label="`${t.tag}（${t.games}）`" :value="t.tag" />
+            <el-option v-for="t in tagOptions" :key="t.tag" :label="`${tagZhText(t.tag)}（${t.games}）`" :value="t.tag">
+              {{ t.tag }}<span v-if="tagZh(t.tag)" class="zh">{{ ' ' + tagZh(t.tag) }}</span>（{{ t.games }}）
+            </el-option>
           </el-select>
           <div class="field-hint">最多选 5 个标签（OR 关系）；共 462 个真实标签，无精确「Roguelike」，请选 Rogue-like / Action Roguelike 等。</div>
           <div v-if="form.tags.length === 0" class="field-hint">未选标签：点「获取推荐」会回退到全站热门（不做标签匹配）。</div>
@@ -105,10 +107,10 @@
                 <router-link :to="`/games/${r.appid}`" class="rec-name">{{ r.name }}</router-link>
                 <span class="mono faint rec-id">{{ r.appid }}</span>
                 <span v-if="r.release_year" class="faint">· {{ r.release_year }}</span>
-                <span class="faint">· {{ r.genres ? r.genres.replace(/,/g, ' · ') : '' }}</span>
+                <span class="faint">· <GenreList v-if="r.genres" :raw="r.genres" /></span>
               </div>
               <div class="rec-tags">
-                <span v-for="t in r.matched_tags" :key="t" class="tag-chip cyan">{{ t }}</span>
+                <span v-for="t in r.matched_tags" :key="t" class="tag-chip cyan">{{ t }}<span v-if="tagZh(t)" class="zh">{{ ' ' + tagZh(t) }}</span></span>
                 <span v-if="!r.matched_tags.length" class="tag-chip">无标签命中</span>
               </div>
               <div class="rec-reason">{{ reasonText(r) }}</div>
@@ -152,6 +154,8 @@ import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '../api'
 import { compact, pct, usd } from '../utils/format'
+import { tagZh, tagZhText } from '../utils/labels'
+import GenreList from '../components/GenreList.vue'
 
 const route = useRoute()
 const router = useRouter()

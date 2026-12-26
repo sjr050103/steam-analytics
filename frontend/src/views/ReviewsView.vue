@@ -58,9 +58,9 @@
     </div>
 
     <template v-else>
-      <div class="split" v-loading="loading">
-        <!-- ============ 左：评论口碑 ============ -->
-        <section class="card block">
+      <div class="grid" v-loading="loading">
+        <!-- 行1左：评论口碑（情感分布 + 平均情感分） -->
+        <section class="card block span-7">
           <div class="block-head">
             <span class="eyebrow">REPUTATION</span>
             <h2>评论口碑 <small>抽样 500 条评论</small></h2>
@@ -105,81 +105,30 @@
               </div>
             </div>
           </div>
-
-          <div class="mini full">
-            <div class="mini-cap">
-              评论长度分布（4 档，按字符数）
-              <span class="faint">柱=条数 · 折线=该档抽样好评率</span>
-            </div>
-            <div class="len-buckets" v-if="review?.length_distribution?.length">
-              <span v-for="b in review.length_distribution" :key="b.bucket" class="len-bucket">
-                <b>{{ b.bucket }}</b> {{ b.reviews }} 条
-                <i class="faint">{{ b.positive_rate === null || b.positive_rate === undefined ? '—' : (b.positive_rate * 100).toFixed(1) + '%' }}</i>
-              </span>
-            </div>
-            <ChartBox :option="lengthOption" height="240px" data-chart="length" />
-          </div>
-
-          <div class="mini full">
-            <div class="mini-cap">
-              好评关键词 Top 10
-            </div>
-            <div class="kw-list">
-              <span v-for="(k, i) in review?.positive_keywords || []" :key="'pos-' + k + i" class="kw-chip pos">
-                <span class="kw-idx mono">{{ String(i + 1).padStart(2, '0') }}</span>{{ k }}
-              </span>
-              <span v-if="!review?.positive_keywords?.length" class="faint">暂无关键词</span>
-            </div>
-          </div>
-
-          <div class="mini full">
-            <div class="mini-cap">
-              差评关键词 Top 10
-              <span class="faint">按数组顺序展示</span>
-            </div>
-            <div class="kw-list">
-              <span v-for="(k, i) in review?.top_keywords || []" :key="k.keyword + i" class="kw-chip">
-                <span class="kw-idx mono">{{ String(i + 1).padStart(2, '0') }}</span>{{ k.keyword }}
-              </span>
-              <span v-if="!review?.top_keywords?.length" class="faint">暂无关键词</span>
-            </div>
-          </div>
-
-          <div class="mini full">
-            <div class="mini-cap">
-              差评主题占比（Top 10，仅显示有样本的主题）
-              <span class="faint">按占比降序 · 差评样本内占比</span>
-            </div>
-            <ChartBox v-if="hasTopics" :option="topicsOption" height="300px" />
-            <div v-else class="trend-empty">
-              <div class="trend-icon">∅</div>
-              <div>
-                <div class="trend-title">暂无差评主题</div>
-                <div class="faint trend-text">抽样 500 条评论里没有差评（或差评太少），暂无可分析的主题。</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="mini full">
-            <div class="mini-cap">
-              特征重要性 Top 10（综合模型 · Top 10 内归一）
-              <span class="faint">和为 1 · 对同一模型所有游戏相同</span>
-            </div>
-            <ChartBox :option="importanceOption" height="320px" data-chart="importance" />
-          </div>
-
-          <div class="redline">
-            <b>口径红线</b>：本页评论为抽样 500 条/款；抽样好评率与全量好评率平均差 4.27 百分点（最大 −31.45，Batman™: Arkham Knight）。只描述差异，不推断因果。
-          </div>
         </section>
 
-        <!-- ============ 右：好评率预测 ============ -->
-        <section class="card block">
+        <!-- 行1右：评论长度分布 -->
+        <section class="card block span-5">
+          <div class="block-head">
+            <span class="eyebrow">LENGTH</span>
+            <h2>评论长度分布 <small>4 档（按字符数）· 柱=条数 · 折线=该档抽样好评率</small></h2>
+          </div>
+          <div class="len-buckets" v-if="review?.length_distribution?.length">
+            <span v-for="b in review.length_distribution" :key="b.bucket" class="len-bucket">
+              <b>{{ b.bucket }}</b> {{ b.reviews }} 条
+              <i class="faint">{{ b.positive_rate === null || b.positive_rate === undefined ? '—' : (b.positive_rate * 100).toFixed(1) + '%' }}</i>
+            </span>
+          </div>
+          <ChartBox :option="lengthOption" height="240px" data-chart="length" />
+        </section>
+
+        <!-- 行2（整宽）：好评率档位预测 -->
+        <section class="card block span-12">
           <div class="block-head">
             <span class="eyebrow">PREDICTION</span>
             <h2>好评率档位预测 <small>LightGBM · 综合模型（全特征 76 维）+ 发售前模型（90 维）</small></h2>
             <p class="block-desc">
-              目标定义：「{{ TIER_DEF }}」= 好评率 ≥ 80% 记为正类（基准率 72.3%，3,614/5,000 达标）；判定阈值 0.5：档位概率 ≥ 50% 判为特别好评档。左为<b>综合预测</b>（含发售后指标：游玩时长 / 在线 / 拥有量 / 价格等，适合事后复盘）；右为<b>发售前预测</b>（仅价格 / 类型 / 标签 / 年份 / 成就 / 平台 / 开发商历史口碑等，适合回答「上线前能不能预判」）。
+              目标定义：好评率 ≥ 80% 记为「{{ TIER_NAME }}」（基准率 72.3%，3,614/5,000 达标）；判定阈值 0.5：档位概率 ≥ 50% 判为特别好评档。左为<b>综合预测</b>（含发售后指标：游玩时长 / 在线 / 拥有量 / 价格等，适合事后复盘）；右为<b>发售前预测</b>（仅价格 / 类型 / 标签 / 年份 / 成就 / 平台 / 开发商历史口碑等，适合回答「上线前能不能预判」）。
             </p>
             <CaliberNote>
               <p>模型：LightGBM 二分类。全特征 76 维：CV AUC 0.8137 / 留出 0.8247；发售前 90 维：CV AUC 0.8048 / 时间外 0.7882。</p>
@@ -193,7 +142,7 @@
               <div class="pred-tag">综合预测 <span class="faint">全特征 76 维</span></div>
               <div class="pred-kicker">档位概率</div>
               <div class="pred-value num">{{ pct(predict.probability) }}</div>
-              <div class="pred-cap">预测为「{{ TIER_NAME }}」的概率；<b>档位概率 ≠ 预测好评率</b></div>
+              <div class="pred-cap">预测为「{{ TIER_NAME }}」的概率</div>
               <el-progress
                 :percentage="Math.round(predict.probability * 1000) / 10"
                 :stroke-width="10"
@@ -244,6 +193,63 @@
             档位概率是模型估计，不是事实或承诺，也 ≠ 预测好评率。
           </div>
         </section>
+
+        <!-- 行3左：差评主题 -->
+        <section class="card block span-7">
+          <div class="block-head">
+            <span class="eyebrow">TOPICS</span>
+            <h2>差评主题占比 <small>Top 10 · 仅显示有样本的主题 · 按占比降序 · 差评样本内占比</small></h2>
+          </div>
+          <ChartBox v-if="hasTopics" :option="topicsOption" height="300px" />
+          <div v-else class="trend-empty">
+            <div class="trend-icon">∅</div>
+            <div>
+              <div class="trend-title">暂无差评主题</div>
+              <div class="faint trend-text">抽样 500 条评论里没有差评（或差评太少），暂无可分析的主题。</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 行3右：特征重要性 -->
+        <section class="card block span-5">
+          <div class="block-head">
+            <span class="eyebrow">FEATURES</span>
+            <h2>特征重要性 Top 10 <small>综合模型 · Top 10 内归一 · 和为 1 · 对同一模型所有游戏相同</small></h2>
+          </div>
+          <ChartBox :option="importanceOption" height="320px" data-chart="importance" />
+        </section>
+
+        <!-- 行4（整宽）：评论关键词 -->
+        <section class="card block span-12">
+          <div class="block-head">
+            <span class="eyebrow">KEYWORDS</span>
+            <h2>评论关键词 <small>好评 Top 10 · 差评 Top 10</small></h2>
+          </div>
+          <div class="kw-grid">
+            <div class="kw-panel">
+              <div class="kw-cap pos">好评 Top 10</div>
+              <div class="kw-list">
+                <span v-for="(k, i) in review?.positive_keywords || []" :key="'pos-' + k + i" class="kw-chip pos">
+                  <span class="kw-idx mono">{{ String(i + 1).padStart(2, '0') }}</span>{{ k }}
+                </span>
+                <span v-if="!review?.positive_keywords?.length" class="faint">暂无关键词</span>
+              </div>
+            </div>
+            <div class="kw-panel">
+              <div class="kw-cap neg">差评 Top 10 <span class="faint">按数组顺序展示</span></div>
+              <div class="kw-list">
+                <span v-for="(k, i) in review?.top_keywords || []" :key="k.keyword + i" class="kw-chip">
+                  <span class="kw-idx mono">{{ String(i + 1).padStart(2, '0') }}</span>{{ k.keyword }}
+                </span>
+                <span v-if="!review?.top_keywords?.length" class="faint">暂无关键词</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="card redline">
+        <b>口径红线</b>：本页评论为抽样 500 条/款；抽样好评率与全量好评率平均差 4.27 百分点（最大 −31.45，Batman™: Arkham Knight）。只描述差异，不推断因果。
       </div>
 
       <!-- 真实评论样本 -->
@@ -291,7 +297,7 @@ import ChartBox from '../components/ChartBox.vue'
 import CaliberNote from '../components/CaliberNote.vue'
 import { palette, axisStyle, tooltipStyle, baseGrid, baseTextStyle } from '../charts/theme'
 import { compact, num, pct } from '../utils/format'
-import { featureZh, tierLabel, TIER_NAME, TIER_DEF } from '../utils/labels'
+import { featureZh, tierLabel, TIER_NAME } from '../utils/labels'
 
 const route = useRoute()
 const router = useRouter()
@@ -629,12 +635,17 @@ watch(
 .alert { margin-bottom: 12px; }
 .warn { color: var(--amber); font-weight: 500; }
 
-.split {
+/* 12 列网格（与市场总览同一套版式：行内卡片等高、左右对齐） */
+.grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 12px;
-  align-items: start;
+  align-items: stretch;
 }
+.span-7 { grid-column: span 7; }
+.span-5 { grid-column: span 5; }
+.span-12 { grid-column: span 12; }
+.grid > .block { padding: 16px 18px; }
 
 .block { padding: 18px 20px; }
 .block-head { margin-bottom: 12px; }
@@ -673,6 +684,13 @@ watch(
 .gauge-note { font-size: 13px; margin-top: 8px; line-height: 1.5; }
 
 .kw-list { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 0 4px; }
+.kw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.kw-panel { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: rgba(10, 18, 27, 0.35); min-width: 0; }
+.kw-panel .kw-list { padding: 6px 0 0; }
+.kw-cap { font-size: 13px; color: var(--ink-dim); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.kw-cap.pos { color: var(--green); }
+.kw-cap.neg { color: var(--red); }
+.kw-cap .faint { font-size: 13px; }
 .kw-chip {
   display: inline-flex;
   align-items: baseline;
@@ -705,9 +723,8 @@ watch(
   font-size: 13px;
   color: var(--ink-faint);
   line-height: 1.7;
-  border-top: 1px dashed var(--line);
-  padding-top: 10px;
-  margin-top: 6px;
+  margin-top: 12px;
+  padding: 10px 16px;
 }
 .redline b { color: var(--amber); font-weight: 500; }
 
@@ -737,7 +754,7 @@ watch(
 .empty-title { font-weight: 600; margin-bottom: 4px; }
 
 @media (max-width: 1000px) {
-  .split { grid-template-columns: 1fr; }
+  .span-7, .span-5 { grid-column: span 12; }
   .pred-grid { grid-template-columns: 1fr; }
   .sample-grid { grid-template-columns: 1fr; }
 }

@@ -24,15 +24,15 @@
           <template v-for="(p, i) in metaParts" :key="i">
             <span v-if="i > 0" class="faint">·</span>
             <span v-if="p.chip" class="tag-chip" :class="p.chip" :title="p.title">{{ p.text }}</span>
-            <span v-else :class="{ mono: p.mono }">{{ p.text }}</span>
+            <span v-else :class="{ mono: p.mono }"><GenreList v-if="p.raw" :raw="p.raw" /><template v-else>{{ p.text }}</template></span>
           </template>
         </div>
         <div class="tag-row">
-          <span v-for="t in game.tags" :key="t" class="tag-chip">{{ t }}</span>
+          <span v-for="t in game.tags" :key="t" class="tag-chip">{{ t }}<span v-if="tagZh(t)" class="zh">{{ ' ' + tagZh(t) }}</span></span>
         </div>
         <div v-if="game.categories_list && game.categories_list.length" class="cat-row">
           <span class="faint">类别：</span>
-          <span v-for="c in game.categories_list" :key="c" class="tag-chip">{{ c }}</span>
+          <span v-for="c in game.categories_list" :key="c" class="tag-chip">{{ c }}<span v-if="categoryZh(c)" class="zh">{{ ' ' + categoryZh(c) }}</span></span>
         </div>
       </div>
       <div class="head-side">
@@ -41,7 +41,7 @@
           <div class="score-label">全量好评率</div>
         </div>
         <div class="price-block">
-          <div class="price-value num">{{ usd(game.price) }}</div>
+          <div class="price-value" :class="{ num: game.price !== 0 }">{{ usd(game.price) }}</div>
           <div class="score-label">
             <template v-if="game.price === 0">价格</template>
             <template v-else-if="game.discount > 0">原价 ${{ game.initial_price }} · 折扣 {{ game.discount }}%</template>
@@ -148,7 +148,7 @@
       <div class="extra-item"><span class="extra-k">DLC 数量</span><b class="num">{{ game.dlc_count ?? '—' }}</b></div>
       <div class="extra-item"><span class="extra-k">成就</span><b class="num">{{ game.achievements ?? '—' }}</b></div>
       <div class="extra-item"><span class="extra-k">语言数</span><b class="num">{{ game.languages_count ?? '—' }}</b></div>
-      <div class="extra-item"><span class="extra-k">年龄分级</span><b class="num">{{ game.required_age ? game.required_age : '未分级' }}</b></div>
+      <div class="extra-item"><span class="extra-k">年龄分级</span><b :class="{ num: !!game.required_age }">{{ game.required_age ? game.required_age : '未分级' }}</b></div>
       <div class="extra-item">
         <span class="extra-k">平台</span>
         <span class="platforms">
@@ -209,7 +209,7 @@
             <span class="mono gain">{{ pct(s.positive_rate) }}</span>
           </div>
           <div class="tag-row" v-if="(s.shared_tags || s.common_tags || []).length">
-            <span v-for="t in s.shared_tags || s.common_tags" :key="t" class="tag-chip cyan">{{ t }}</span>
+            <span v-for="t in s.shared_tags || s.common_tags" :key="t" class="tag-chip cyan">{{ t }}<span v-if="tagZh(t)" class="zh">{{ ' ' + tagZh(t) }}</span></span>
           </div>
           <div class="sim-reason" v-if="!(s.shared_tags || s.common_tags || []).length">{{ s.reason }}</div>
         </div>
@@ -232,7 +232,8 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import api from '../api'
 import { compact, hours, pct, usd } from '../utils/format'
-import { tierLabel } from '../utils/labels'
+import { tierLabel, tagZh, categoryZh } from '../utils/labels'
+import GenreList from '../components/GenreList.vue'
 
 const route = useRoute()
 const appid = ref(route.params.appid)
@@ -277,7 +278,7 @@ const metaParts = computed(() => {
   const parts = []
   if (developerLine.value) parts.push({ text: developerLine.value })
   if (g.release_year) parts.push({ text: `${g.release_year} 年` })
-  if (g.genres) parts.push({ text: g.genres.replace(/,/g, ' · ') })
+  if (g.genres) parts.push({ raw: g.genres })
   if (g.metacritic) parts.push({ text: `媒体分 ${g.metacritic}`, chip: 'cyan', title: 'Metacritic 媒体评分' })
   if (g.uses_ai === 1) parts.push({ text: 'AI 使用披露', chip: 'amber', title: '开发商在 Steam 商店页披露使用 AI' })
   return parts
