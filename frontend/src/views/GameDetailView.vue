@@ -32,7 +32,10 @@
         </div>
         <div v-if="game.categories_list && game.categories_list.length" class="cat-row">
           <span class="faint">类别：</span>
-          <span v-for="c in game.categories_list" :key="c" class="tag-chip">{{ c }}<span v-if="categoryZh(c)" class="zh">{{ ' ' + categoryZh(c) }}</span></span>
+          <span v-for="c in game.categories_list" :key="c" class="tag-chip">
+            <template v-if="c.startsWith('#category_')">{{ categoryZh(c) || c.replace('#category_', '').replace(/_/g, ' ') }}</template>
+            <template v-else>{{ c }}<span v-if="categoryZh(c)" class="zh">{{ ' ' + categoryZh(c) }}</span></template>
+          </span>
         </div>
       </div>
       <div class="head-side">
@@ -100,22 +103,22 @@
     <div v-if="game" class="stat-grid">
       <div class="card stat">
         <div class="stat-k">评论总数</div>
-        <div class="stat-v num">{{ compact(game.reviews_total) }}</div>
+        <div class="stat-v"><NumText :text="compact(game.reviews_total)" /></div>
         <div class="stat-h">好评 {{ compact(game.positive) }} · 差评 {{ compact(game.negative) }}</div>
       </div>
       <div class="card stat">
         <div class="stat-k">玩家拥有量中值</div>
-        <div class="stat-v num">{{ compact(game.owners_mid) }}</div>
+        <div class="stat-v"><NumText :text="compact(game.owners_mid)" /></div>
         <div class="stat-h">{{ compact(game.owners_min) }}–{{ compact(game.owners_max) }}</div>
       </div>
       <div class="card stat">
         <div class="stat-k">当前在线</div>
-        <div class="stat-v num">{{ compact(game.ccu) }}</div>
+        <div class="stat-v"><NumText :text="compact(game.ccu)" /></div>
         <div class="stat-h">2026-12-20 快照</div>
       </div>
       <div class="card stat">
         <div class="stat-k">平均游玩时长</div>
-        <div class="stat-v num">{{ hours(game.average_forever) }}</div>
+        <div class="stat-v"><NumText :text="hours(game.average_forever)" /></div>
         <div class="stat-h">中位 {{ hours(game.median_forever) }}</div>
       </div>
     </div>
@@ -234,6 +237,7 @@ import api from '../api'
 import { compact, hours, pct, usd } from '../utils/format'
 import { tierLabel, tagZh, categoryZh } from '../utils/labels'
 import GenreList from '../components/GenreList.vue'
+import NumText from '../components/NumText.vue'
 
 const route = useRoute()
 const appid = ref(route.params.appid)
@@ -377,11 +381,7 @@ async function load(aid) {
   resetSlideBroken()
   hasReview.value = false
 
-  const [g, s, p] = await Promise.all([
-    api.gameDetail(aid),
-    api.similar(aid, 10, diversify.value),
-    api.predict(aid),
-  ])
+  const g = await api.gameDetail(aid)
   if (my !== loadSeq) return
   loading.value = false
 
@@ -397,12 +397,19 @@ async function load(aid) {
   }
   game.value = g.data
 
-  if (s.ok) {
-    similar.value = s.data.items
-  } else {
-    simError.value = s.message
-  }
-  if (p.ok) prediction.value = p.data
+  // 相似推荐 / 预测各自异步加载：不阻塞详情首屏（predict 首次冷加载在 Windows 上可能 >10s）
+  api.similar(aid, 10, diversify.value).then((s) => {
+    if (my !== loadSeq) return
+    if (s.ok) {
+      similar.value = s.data.items
+      simError.value = ''
+    } else {
+      simError.value = s.message
+    }
+  })
+  api.predict(aid).then((p) => {
+    if (my === loadSeq && p.ok) prediction.value = p.data
+  })
 
   // 是否在 100 款有评论样本的游戏里（决定是否显示"看评论口碑"入口）
   const rg = await getReviewGames()

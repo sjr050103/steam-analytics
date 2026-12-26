@@ -131,18 +131,23 @@ a:hover { text-decoration: underline; }
   border: 1px solid var(--line-strong);
   font-size: 12px;
   line-height: 1.7;
-  color: var(--ink-dim);
+  color: var(--ink);
   white-space: nowrap;
 }
 .tag-chip.cyan { color: var(--cyan); border-color: rgba(91, 200, 245, 0.4); background: rgba(91, 200, 245, 0.07); }
 .tag-chip.amber { color: var(--amber); border-color: rgba(242, 185, 92, 0.4); background: rgba(242, 185, 92, 0.07); }
 .tag-chip.red { color: var(--red); border-color: rgba(242, 112, 106, 0.4); background: rgba(242, 112, 106, 0.07); }
 .tag-chip.green { color: var(--green); border-color: rgba(111, 208, 140, 0.4); background: rgba(111, 208, 140, 0.07); }
+/* 彩色芯片里的中文跟英文同色系、降透明度（不再是灰蓝）；默认芯片英文 --ink 亮于中文 #9db1c2 */
+.tag-chip.cyan .zh, .tag-chip.amber .zh, .tag-chip.red .zh, .tag-chip.green .zh { color: inherit; opacity: 0.68; }
 
 .tag-row { display: flex; flex-wrap: wrap; gap: 5px; }
 
-/* 英文原词后面的中文并排注释：比英文主色浅一档（#9db1c2），两种文字有区分度 */
-.zh { color: #9db1c2; font-weight: 400; }
+/* 英文原词后面的中文并排注释：浅一档（#9db1c2），与英文主色有区分度；左侧留 2px 间隙 */
+.zh { color: #9db1c2; font-weight: 400; margin-left: 2px; }
+
+/* 数字用等宽、中文单位用 sans（B5-2：.num 里不混中文） */
+.unit { font-family: var(--sans); }
 
 .gain { color: var(--green); }
 .loss { color: var(--red); }

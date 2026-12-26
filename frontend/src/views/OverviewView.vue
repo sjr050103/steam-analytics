@@ -20,7 +20,7 @@
     <section class="kpi-grid" v-loading="loading">
       <div class="kpi card" v-for="k in kpis" :key="k.label">
         <div class="kpi-label">{{ k.label }}</div>
-        <div class="kpi-value num">{{ k.value }}</div>
+        <div class="kpi-value"><NumText :text="k.value" /></div>
         <div class="kpi-hint">{{ k.hint }}</div>
       </div>
     </section>
@@ -136,10 +136,10 @@
             />
             <span v-else class="rank-cover rank-cover--placeholder" :aria-label="g.name">{{ (g.name || '?').slice(0, 1) }}</span>
             <router-link :to="`/games/${g.appid}`" class="rank-name">{{ g.name }}</router-link>
-            <span class="rank-meta num">
-              <template v-if="topBy === 'reviews'">{{ compact(g.reviews_total) }} 评</template>
-              <template v-else-if="topBy === 'positive_rate'">{{ pct(g.positive_rate) }}</template>
-              <template v-else>{{ compact(g.ccu) }} 在线</template>
+            <span class="rank-meta">
+              <template v-if="topBy === 'reviews'"><NumText :text="compact(g.reviews_total)" /> 评</template>
+              <template v-else-if="topBy === 'positive_rate'"><NumText :text="pct(g.positive_rate)" /></template>
+              <template v-else><NumText :text="compact(g.ccu)" /> 在线</template>
             </span>
           </li>
         </ul>
@@ -163,7 +163,7 @@
           <div class="mc-kpi"><span>样本</span><b class="num">{{ num(metacritic.n) }}</b></div>
           <div class="mc-kpi"><span>Pearson</span><b class="num">{{ metacritic.pearson }}</b></div>
           <div class="mc-kpi"><span>Spearman</span><b class="num">{{ metacritic.spearman }}</b></div>
-          <div class="mc-kpi"><span>平均绝对差</span><b class="num">{{ Number(metacritic.mean_abs_diff_pp).toFixed(2) }} 百分点</b></div>
+          <div class="mc-kpi"><span>平均绝对差</span><b class="num">{{ Number(metacritic.mean_abs_diff_pp).toFixed(2) }}</b> 百分点</div>
         </div>
         <ChartBox
           :option="metacriticOption"
@@ -193,7 +193,7 @@
         </div>
         <div class="mc-kpis mc-kpis--pub" v-if="publishers">
           <div class="mc-kpi"><span>发行商</span><b class="num">{{ num(publishers.total_publishers) }}</b></div>
-          <div class="mc-kpi"><span>总评论</span><b class="num">{{ compact(publishers.total_reviews) }}</b></div>
+          <div class="mc-kpi"><span>总评论</span><b><NumText :text="compact(publishers.total_reviews)" /></b></div>
           <div class="mc-kpi"><span title="CR5：评论量前 5 名发行商的份额合计">CR5</span><b class="num">{{ pct(publishers.cr5) }}</b></div>
           <div class="mc-kpi"><span title="CR10：评论量前 10 名发行商的份额合计">CR10</span><b class="num">{{ pct(publishers.cr10) }}</b></div>
           <div class="mc-kpi"><span title="CR20：评论量前 20 名发行商的份额合计">CR20</span><b class="num">{{ pct(publishers.cr20) }}</b></div>
@@ -267,6 +267,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import api from '../api'
 import ChartBox from '../components/ChartBox.vue'
+import NumText from '../components/NumText.vue'
 import { palette, axisStyle, tooltipStyle, baseGrid, baseTextStyle } from '../charts/theme'
 import { compact, hours, num, pct } from '../utils/format'
 import { tagZhText, tagZh, genreZhText, genreZh } from '../utils/labels'
