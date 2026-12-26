@@ -134,7 +134,7 @@ D:/anaconda3/python.exe -m pytest tests -q
 ```
 
 - 当前 **343 passed**（约 52s；2026-12-26 重跑，含 A 侧 U13/U19 新增 2 条；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核共新增 129 条 → 331，v3.7 图片字段再新增 10 条 → 341，批次2 同日 A 侧再新增 2 条 → 343；1 条无关第三方 StarletteDeprecationWarning）；`tests/` 按职责分为六类：接口（TestClient 覆盖 19 条路由、`{code,message,data}` 结构、404/422/405/500 分支、games 新筛选、OpenAPI 元数据）、模块（`market` / `similar`（含 `diversify` 重排）/ `diversity` / `preference` / `predict` 的签名、字段、确定性、缓存与性能）、数据质量（用真实 `data/steam.db` 断言行数、无孤儿/重复、取值范围、v2/v3 字段与产物）、校验脚本（`test_validate.py`）、环境自检（`test_verify_env.py`）与端到端（`tests/e2e/test_e2e.py`：真实起 uvicorn 进程跑完 19 条路由 + 错误包 + 8 并发）。
-- 测试只读数据库，不写库；前端 UI 自动化（Playwright，**95 条** = 35 条原有 + 27 条批次1验收用例 `tests/e2e/specs/07-acceptance.spec.js` + 18 条批次2验收用例 `tests/e2e/specs/08-next-batch.spec.js` + 7 条批次3文案/排版用例 `tests/e2e/specs/09-copy.spec.js` + 8 条批次4中英并排/版式用例 `tests/e2e/specs/10-i18n.spec.js`）在 `tests/e2e/specs/`，由 B 维护（2026-12-25 B 修复批次1 合入 `a17b126` 后复验 62 passed；2026-12-26 B 批次2 PR #6 合入 `84f53ff` 后 80 passed；2026-12-26 B 批次3 PR #7 合入 `411ea59` 后 A 侧只读复验 87 passed；2026-12-26 B 批次4 PR #8 合入 `81f85fe` 后 A 侧只读复验 95 passed）。
+- 测试只读数据库，不写库；前端 UI 自动化（Playwright，**97 条** = 35 条原有 + 27 条批次1验收用例 `tests/e2e/specs/07-acceptance.spec.js` + 18 条批次2验收用例 `tests/e2e/specs/08-next-batch.spec.js` + 7 条批次3文案/排版用例 `tests/e2e/specs/09-copy.spec.js` + 10 条批次4/5中英并排、版式与收尾用例 `tests/e2e/specs/10-i18n.spec.js`（I1–I9、L1））在 `tests/e2e/specs/`，由 B 维护（2026-12-25 B 修复批次1 合入 `a17b126` 后复验 62 passed；2026-12-26 B 批次2 PR #6 合入 `84f53ff` 后 80 passed；2026-12-26 B 批次3 PR #7 合入 `411ea59` 后 A 侧只读复验 87 passed；2026-12-26 B 批次4 PR #8 合入 `81f85fe` 后 A 侧只读复验 95 passed；2026-12-26 B 批次5 PR #10 合入 `a65a162` 后 A 侧只读复验 97 passed）。
 
 ### 跑看板与 UI 自动化（B 交付，2026-12-24 合入）
 
@@ -144,10 +144,10 @@ cd frontend
 npm ci
 npm run dev          # 开发服务；npm run build 产出 frontend/dist
 
-# UI 自动化（Playwright，95 条 = 35 条原有 + 27 条批次1验收用例 07-acceptance.spec.js + 18 条批次2验收用例 08-next-batch.spec.js + 7 条批次3用例 09-copy.spec.js + 8 条批次4用例 10-i18n.spec.js；自动拉起 8000 后端与 5173 前端；浏览器优先本机 Chrome，无 Chrome 自动回退 Edge）
+# UI 自动化（Playwright，97 条 = 35 条原有 + 27 条批次1验收用例 07-acceptance.spec.js + 18 条批次2验收用例 08-next-batch.spec.js + 7 条批次3用例 09-copy.spec.js + 10 条批次4/5用例 10-i18n.spec.js（I1–I9、L1）；自动拉起 8000 后端与 5173 前端；浏览器优先本机 Chrome，无 Chrome 自动回退 Edge）
 cd tests/e2e
 npm ci
-npx playwright test  # 期望 95 passed（35 条原有 + 27 条批次1验收 + 18 条批次2验收 + 7 条批次3 C1–C7 + 8 条批次4 I1–I7/L1，约 2–3 分钟）；可用 PYTHON / PLAYWRIGHT_CHANNEL 覆盖解释器与浏览器通道
+npx playwright test  # 期望 97 passed（35 条原有 + 27 条批次1验收 + 18 条批次2验收 + 7 条批次3 C1–C7 + 10 条批次4/5 I1–I9/L1，约 3 分钟）；可用 PYTHON / PLAYWRIGHT_CHANNEL 覆盖解释器与浏览器通道
 ```
 
 ### 一键启动（Docker，B 交付，2026-12-24 合入）
@@ -234,7 +234,7 @@ steam-analytics/
 │  ├─ src/api/index.js                统一 API 封装（{code,message,data} 解包）
 │  └─ vite.config.js                  开发端口 5173，/api 代理 127.0.0.1:8000
 ├─ tests/                             接口、模块、数据质量、校验脚本自动化测试（pytest）
-│  └─ e2e/                            真实 uvicorn 端到端（Pytest：19 路由 + 错误包 + 并发）+ Playwright UI 自动化（specs/，95 条 = 35 条原有 + 27 条批次1验收用例 07-acceptance.spec.js + 18 条批次2验收用例 08-next-batch.spec.js + 7 条批次3用例 09-copy.spec.js + 8 条批次4用例 10-i18n.spec.js）
+│  └─ e2e/                            真实 uvicorn 端到端（Pytest：19 路由 + 错误包 + 并发）+ Playwright UI 自动化（specs/，97 条 = 35 条原有 + 27 条批次1验收用例 07-acceptance.spec.js + 18 条批次2验收用例 08-next-batch.spec.js + 7 条批次3用例 09-copy.spec.js + 10 条批次4/5用例 10-i18n.spec.js（I1–I9、L1））
 ├─ docs/                              文档（索引见 `docs/README.md`：需求底稿、接口契约、API 文档、模型评估、推荐评估、评论数据质量、实时性对比、B 交接/任务书/联动清单等）
 ├─ deploy/                            Docker 一键启动（B 交付）：Dockerfile.api / Dockerfile.web / nginx.conf / docker-compose.yml / README.md
 ├─ .dockerignore                      构建上下文排除项（仓库根；不排 data/、*.db、deploy/）

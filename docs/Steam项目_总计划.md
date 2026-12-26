@@ -1,7 +1,8 @@
 # Steam 游戏市场分析与智能推荐系统 — 项目总计划
 
-> 版本：v2.2 ｜ 日期：2026-12-26 ｜ 成员：A（数据/算法/接口）、B（页面/部署/测试）
+> 版本：v2.3 ｜ 日期：2026-12-26 ｜ 成员：A（数据/算法/接口）、B（页面/部署/测试）
 > 用途：内部工作底稿，用于对齐流程、分工与时间；不是最终报告。最终先交代码和 PPT，报告周日后再补。
+> v2.3 说明（2026-12-26）：B 收尾打磨批次5 合入——PR #10（分支 `b/batch5-polish`，提交 `fb61e4f`，父 `fa04d92`）经 A 验收通过后以 merge commit `a65a162` 合入 main 并推送；7 文件（`frontend/src/` 6 + `tests/e2e/` 1），+114 / −35，仅 B 边界；内容：B5-1~B5-5（`#category_*` 只显中文、`NumText.vue`、芯片配色层级、4 译名、`.zh` 2px）+ 详情页 `similar`/`predict` 异步化；新增 I8/I9；e2e 95 → **97 passed**，pytest 仍 **343 passed**；A 侧实机截图读屏 + 延迟注入（详见 `docs/验收记录_B批次5_2026-12-26.md`）。
 > v2.2 说明（2026-12-26）：B 中英并排批次4 合入——PR #8（分支 `b/i18n-labels`，提交 `fdb24cf`，父 `84142a8`）经 A 验收通过后以 merge commit `81f85fe` 合入 main 并推送；13 文件（`frontend/src/` 9 + `tests/e2e/` 4），+976 / −106，仅 B 边界；内容：标签/品类/类别中英并排（`zh-map.json` 462/27/65 对库全覆盖）、口碑页 12 列网格、批次3 残余 6 条、`10-i18n.spec.js` I1–I7 + L1；e2e 87 → **95 passed**，pytest 仍 **343 passed**；A 侧实机逐页截图读屏（详见 `docs/验收记录_B批次4_2026-12-26.md`）。
 > v2.1 说明（2026-12-26）：B 文案与排版批次3 合入——PR #7（分支 `b/batch3-copy`，提交 `1fae196`，父 `f81a811`）经 A 验收通过后以 merge commit `411ea59` 合入 main 并推送；22 文件（`frontend/index.html` 1 + `frontend/src/` 12 + `tests/e2e/` 9），+383 / −204，仅 B 边界；内容为批次3 修正单 P0 8 条 + P1 六组 + `09-copy.spec.js` C1–C7；e2e 80 → **87 passed**，pytest 仍 **343 passed**；A 侧实机逐页截图读屏验收（详见 `docs/验收记录_B批次3_2026-12-26.md`）。
 > v2.0 说明（2026-12-26）：B 批次2 合入——PR #6（分支 `b/next-batch`，提交 `baa6d23`）经 A 验收通过后以 merge commit `84f53ff` 合入 main 并推送；17 文件（`frontend/src/` 11 文件 + `tests/e2e/` 6 文件），+992 / −181，仅 B 边界（未动 `src/`、`tests/*.py`、`docs/`、`data/`）。内容：交接单 §3.1–3.6 + UX PC 必改 U1/U2/U6/U7/U9/U10/U11/U12/U14 + 可选 U15–U18；新增 `frontend/src/components/CaliberNote.vue`（折叠口径说明）、`tests/e2e/specs/08-next-batch.spec.js`（18 条，N1–N18）。A 侧复验：`npm run build` ✓；Playwright e2e 62 → **80 passed**（约 1.6–3 分钟 = 35 条原有 + 27 条批次1验收 + 18 条批次2验收）；`pytest tests -q` **343 passed**（约 52s；含 A 侧同日 `5e6612f` U13 `/api/recommend/similar` 同名同封面去重 + U19 `/api/analytics/reviews/samples` 正文 `html.unescape` 新增 2 条）。前端显示口径（批次2 起）：接口 `label` 仍为「高口碑 / 一般」，前端显示名改为「特别好评档（好评率 ≥ 0.8）」/「未达特别好评档」，预测数字标「档位概率」并注明「档位概率 ≠ 预测好评率」，基准率 72.3%（3,614/5,000）；样本口径注脚已上总览/游戏库/发行年份卡。§3 / §6 的现状数同步为 343 / 80。
@@ -139,7 +140,7 @@
 - 模型有 5 折 AUC/F1；评论页能显示情感分布和差评关键词。
 - 周日 18:00 前提交代码和 PPT。
 
-**实际达成核对（2026-12-26 更新）**（`pytest tests -q` → **343 passed**（约 52s；2026-12-26 重跑，含 A 侧 U13/U19 新增 2 条；v1.3 当时为 202，A 侧 v3.6 四条口径 + 代码复核 + v3.7 图片字段共新增 139 条 → 341）；`npx playwright test` → **95 passed**（35 条原有 + 27 条批次1验收 + 18 条批次2验收 + 7 条批次3 C1–C7 + 8 条批次4 I1–I7/L1，约 2 分钟；2026-12-26 B 批次4 PR #8 合入 `81f85fe` 后复验）；`scripts/validate.py` → 30 项 PASS、warnings=0）：
+**实际达成核对（2026-12-26 更新）**（`pytest tests -q` → **343 passed**（约 52s；2026-12-26 重跑，含 A 侧 U13/U19 新增 2 条；v1.3 当时为 202，A 侧 v3.6 四条口径 + 代码复核 + v3.7 图片字段共新增 139 条 → 341）；`npx playwright test` → **97 passed**（35 条原有 + 27 条批次1验收 + 18 条批次2验收 + 7 条批次3 C1–C7 + 10 条批次4/5 I1–I9/L1，约 3 分钟；2026-12-26 B 批次5 PR #10 合入 `a65a162` 后复验）；`scripts/validate.py` → 30 项 PASS、warnings=0）：
 - 数据：`games` 5,000 行 / 31 列、`game_tags` 95,130 行、`reviews` 50,000 行（100 款 × 500 条）、`review_summary` 100 行。
 - 接口：19 条路由，版本 0.3.0，统一返回包 + 404/405/422/500 错误包。
 - 模型：全特征 76 维（5 折 CV AUC 0.8137 / 严格 holdout AUC 0.8247 / Brier 0.1437 / ECE 0.0373）；发售前 90 维（5 折 CV AUC 0.8048 / 时间外 ≤2022→≥2023 AUC 0.7882 / Brier 0.1623）。
@@ -167,6 +168,7 @@
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
+| v2.3 | 2026-12-26 | **B 批次5 合入**：PR #10（`b/batch5-polish`，`fb61e4f`，父 `fa04d92`）经 A 验收通过后以 merge commit `a65a162` 合入 main 并推送；7 文件（`frontend/src/` 6 + `tests/e2e/` 1），+114 / −35，仅 B 边界；内容：B5-1~B5-5 + 详情页 `similar`/`predict` 异步化；新增 I8/I9；e2e 95 → **97 passed**，pytest 343 passed；实机截图读屏 + 延迟注入（`docs/验收记录_B批次5_2026-12-26.md`） |
 | v2.2 | 2026-12-26 | **B 批次4 合入**：PR #8（`b/i18n-labels`，`fdb24cf`，父 `84142a8`）经 A 验收通过后以 merge commit `81f85fe` 合入 main 并推送；13 文件（`frontend/src/` 9 + `tests/e2e/` 4），+976 / −106，仅 B 边界；内容：标签/品类/类别中英并排（`zh-map.json` 462/27/65 对库全覆盖）、口碑页 12 列网格、批次3 残余 6 条、`10-i18n.spec.js` I1–I7 + L1；e2e 87 → **95 passed**，pytest 343 passed；实机逐页截图读屏（`docs/验收记录_B批次4_2026-12-26.md`） |
 | v2.1 | 2026-12-26 | **B 批次3 合入**：PR #7（`b/batch3-copy`，`1fae196`，父 `f81a811`）经 A 验收通过后以 merge commit `411ea59` 合入 main 并推送；22 文件（`frontend/index.html` 1 + `frontend/src/` 12 + `tests/e2e/` 9），+383 / −204，仅 B 边界；内容为批次3 修正单 P0 8 条 + P1 六组 + C1–C7；e2e 80 → **87 passed**，pytest 343 passed；实机逐页截图读屏验收（`docs/验收记录_B批次3_2026-12-26.md`） |
 | v2.0 | 2026-12-26 | **B 批次2 合入**：PR #6（`b/next-batch`，`baa6d23`）经 A 验收通过后以 merge commit `84f53ff` 合入 main 并推送；17 文件（`frontend/src/` 11 文件 + `tests/e2e/` 6 文件），+992 / −181，仅 B 边界（未动 `src/`、`tests/*.py`、`docs/`、`data/`）；内容为交接单 §3.1–3.6 + UX PC 必改 U1/U2/U6/U7/U9/U10/U11/U12/U14 + 可选 U15–U18，新增 `frontend/src/components/CaliberNote.vue`（折叠口径说明）与 `tests/e2e/specs/08-next-batch.spec.js`（18 条，N1–N18）；A 侧复验：`npm run build` ✓ / Playwright e2e **80 passed**（约 1.6–3 分钟 = 35 原有 + 27 批次1验收 + 18 批次2验收）/ `pytest tests -q` **343 passed**（约 52s；含 A 侧同日 `5e6612f` U13 `/api/recommend/similar` 同名同封面去重 + U19 `/api/analytics/reviews/samples` 正文 `html.unescape` 新增 2 条）；前端显示口径：接口 `label` 仍为「高口碑 / 一般」，前端显示名改为「特别好评档（好评率 ≥ 0.8）」/「未达特别好评档」、预测数字标「档位概率」（≠ 预测好评率，基准率 72.3% = 3,614/5,000），样本口径注脚已上总览/游戏库/发行年份卡；§3 文件所有权现状与 §6 达成核对同步 343 / 80 |

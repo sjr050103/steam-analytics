@@ -1,8 +1,9 @@
 # Steam 项目 — 代码协作与合并规范
 
-> 版本：v1.10 ｜ 日期：2026-12-26 ｜ 适用：A（数据/算法/接口）、B（页面/部署/测试）
+> 版本：v1.11 ｜ 日期：2026-12-26 ｜ 适用：A（数据/算法/接口）、B（页面/部署/测试）
 > 配套文档：`Steam项目_总计划.md`、`docs/README.md`
 > 原则：**统一仓库、各自分支、每晚 PR 合并、文件所有权分开；不互相传 zip 覆盖。**
+> v1.11 说明（2026-12-26）：B 收尾打磨批次5 合入——PR #10（分支 `b/batch5-polish`，提交 `fb61e4f`，父 `fa04d92`）经 A 验收通过后以 merge commit `a65a162` 合入 main 并推送；7 文件（`frontend/src/` 6 + `tests/e2e/` 1），+114 / −35，仅 B 边界（未动 `src/`、`data/`、`scripts/`、`tests/*.py`、`docs/`）。内容：B5-1 `#category_*` 类别只显中文；B5-2 新增 `NumText.vue`（`.num` 只包数字、中文单位走 sans，文本不变）；B5-3 `.tag-chip` 英文 `--ink` 亮于中文、彩芯 `.zh` 同色降透明；B5-4 4 个译名校准；B5-5 `.zh` 2px 间距；附：详情页 `load()` 改为 `gameDetail` 先渲染、`similar`/`predict` 异步回填（`loadSeq` 保护）；新增 I8/I9；e2e 95 → **97 passed**，pytest 仍 **343 passed**；实机截图读屏 + 延迟注入（详见 `docs/验收记录_B批次5_2026-12-26.md`）。
 > v1.10 说明（2026-12-26）：B 中英并排批次4 合入——PR #8（分支 `b/i18n-labels`，提交 `fdb24cf`，父 `84142a8`）经 A 验收通过后以 merge commit `81f85fe` 合入 main 并推送；13 文件（`frontend/src/` 9 + `tests/e2e/` 4），+976 / −106，仅 B 边界（未动 `src/`、`data/`、`scripts/`、`tests/*.py`、`docs/`）。内容：标签/品类/类别中英并排（新增 `zh-map.json` 462/27/65、`GenreList.vue`、`.zh` 浅色、图表 `rich` 双色；接口值不变）、口碑页 12 列网格重排、批次3 残余 6 条清理、新增 `10-i18n.spec.js` I1–I7 + L1；e2e 87 → **95 passed**，pytest 仍 **343 passed**；A 侧实机逐页截图读屏 + 库内全量对账（详见 `docs/验收记录_B批次4_2026-12-26.md`）。
 > v1.9 说明（2026-12-26）：B 文案与排版批次3 合入——PR #7（分支 `b/batch3-copy`，提交 `1fae196`，父 `f81a811`）经 A 验收通过后以 merge commit `411ea59` 合入 main 并推送；22 文件（`frontend/index.html` 1 + `frontend/src/` 12 + `tests/e2e/` 9），+383 / −204，仅 B 边界（未动 `src/`、`data/`、`scripts/`、`tests/*.py`、`docs/`）。内容为批次3 修正单 P0 8 条 + P1 六组 + 新增 `09-copy.spec.js` C1–C7；e2e 80 → **87 passed**，pytest 仍 **343 passed**；A 侧实机逐页截图读屏验收（详见 `docs/验收记录_B批次3_2026-12-26.md`）。
 > v1.8 说明（2026-12-26）：B 批次2 合入——PR #6（分支 `b/next-batch`，提交 `baa6d23`）经 A 验收通过后以 merge commit `84f53ff` 合入 main 并推送；17 文件（`frontend/src/` 11 文件 + `tests/e2e/` 6 文件），+992 / −181，仅 B 边界（未动 `src/`、`tests/*.py`、`docs/`、`data/`）。内容：交接单 §3.1–3.6 + UX PC 必改 U1/U2/U6/U7/U9/U10/U11/U12/U14 + 可选 U15–U18；新增 `frontend/src/components/CaliberNote.vue`（折叠口径说明）、`tests/e2e/specs/08-next-batch.spec.js`（18 条，N1–N18）。A 侧复验：`npm run build` ✓；Playwright e2e 62 → **80 passed**（约 1.6–3 分钟 = 35 条原有 + 27 条批次1验收 + 18 条批次2验收）；`pytest tests -q` **343 passed**（约 52s；含 A 侧同日 `5e6612f` U13 `/api/recommend/similar` 同名同封面去重 + U19 `/api/analytics/reviews/samples` 正文 `html.unescape` 新增 2 条）。前端显示口径（批次2 起）：接口 `label` 仍为「高口碑 / 一般」，前端显示名改为「特别好评档（好评率 ≥ 0.8）」/「未达特别好评档」，预测数字标「档位概率」并注明「档位概率 ≠ 预测好评率」，基准率 72.3%（3,614/5,000）；样本口径注脚已上总览/游戏库/发行年份卡。§2.2 / §4.4 的 pytest 与 e2e 现状数同步为 343 / 80。
@@ -104,7 +105,7 @@ docs/internal/
 | `src/analysis/`（市场指标） | A | 市场分析 SQL/函数（当前仅 `market.py`） |
 | 评论分析脚本 | B 口径、A 落地 | v3 实际位于 `scripts/analyze_reviews_baseline.py`、`review_topics.py`、`merge_review_topics.py`、`review_quality_report.py`（`src/analysis/reviews.py` 为规划名，当前不存在） |
 | `frontend/` | B | 4 页看板（Vue3 + ECharts）、API 封装（`src/api/index.js`）；规划名 `src/web/` 未使用，2026-12-24 已合入 main |
-| `tests/` | B | 接口测试、UI 自动化、数据质量测试（现状：2026-12-26 重跑 pytest 全量 **343 passed**（约 52s；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核 + v3.7 图片字段共新增 139 条 → 341，2026-12-26 A 侧 U13/U19 再新增 2 条 → 343）；Playwright UI 自动化 95 条（35 条原有 + 27 条批次1验收用例 `07-acceptance.spec.js` + 18 条批次2验收用例 `08-next-batch.spec.js` + 7 条批次3用例 `09-copy.spec.js` + 8 条批次4用例 `10-i18n.spec.js`；2026-12-25 B 修复批次1 合入 `a17b126` 后 62 条，2026-12-26 B 批次2 PR #6 合入 `84f53ff` 后 80 条，2026-12-26 B 批次3 PR #7 合入 `411ea59` 后 87 条，2026-12-26 B 批次4 PR #8 合入 `81f85fe` 后 95 条）在 `tests/e2e/specs/`，独立 npm 运行、不计入 pytest 数） |
+| `tests/` | B | 接口测试、UI 自动化、数据质量测试（现状：2026-12-26 重跑 pytest 全量 **343 passed**（约 52s；12-24 为 202，A 侧 v3.6 四条口径 + 代码复核 + v3.7 图片字段共新增 139 条 → 341，2026-12-26 A 侧 U13/U19 再新增 2 条 → 343）；Playwright UI 自动化 97 条（35 条原有 + 27 条批次1验收用例 `07-acceptance.spec.js` + 18 条批次2验收用例 `08-next-batch.spec.js` + 7 条批次3用例 `09-copy.spec.js` + 10 条批次4/5用例 `10-i18n.spec.js`（I1–I9、L1）；2026-12-25 B 修复批次1 合入 `a17b126` 后 62 条，2026-12-26 B 批次2 PR #6 合入 `84f53ff` 后 80 条，2026-12-26 B 批次3 PR #7 合入 `411ea59` 后 87 条，2026-12-26 B 批次4 PR #8 合入 `81f85fe` 后 95 条，2026-12-26 B 批次5 PR #10 合入 `a65a162` 后 97 条）在 `tests/e2e/specs/`，独立 npm 运行、不计入 pytest 数） |
 | `deploy/` | B | docker-compose、README 部署部分（2026-12-24 已合入：Dockerfile.api / Dockerfile.web / nginx.conf / docker-compose.yml / README.md / .env.example；B 机实跑 api healthy / web Up / `/api/health` code=0，A 机无 Docker 守护进程未复测） |
 | `docs/` | B 主，A 补技术章节 | 各自新建文件，不互相改 |
 | `src/api/main.py` | A | 公共入口（请求体模型与校验也写在 `main.py`，当前无单独 `schemas.py`），B 需要改先提需求 |
@@ -207,7 +208,7 @@ D:/anaconda3/python.exe scripts/verify_env.py
 D:/anaconda3/python.exe scripts/validate.py
 # 看板（Vue3，B 负责；已合入 frontend/，先起 API；/api 代理 127.0.0.1:8000）
 cd frontend && npm ci && npm run dev
-# UI 自动化（Playwright 95 条 = 35 条原有 + 27 条批次1验收用例 07-acceptance.spec.js + 18 条批次2验收用例 08-next-batch.spec.js + 7 条批次3用例 09-copy.spec.js + 8 条批次4用例 10-i18n.spec.js，约 2–3 分钟；自动拉起后端与前端；无 Chrome 自动回退 Edge）
+# UI 自动化（Playwright 97 条 = 35 条原有 + 27 条批次1验收用例 07-acceptance.spec.js + 18 条批次2验收用例 08-next-batch.spec.js + 7 条批次3用例 09-copy.spec.js + 10 条批次4/5用例 10-i18n.spec.js（I1–I9、L1），约 3 分钟；自动拉起后端与前端；无 Chrome 自动回退 Edge）
 cd tests/e2e && npm ci && npx playwright test
 ```
 
@@ -309,6 +310,7 @@ git revert <commit-id>
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
+| v1.11 | 2026-12-26 | **B 批次5 合入**：PR #10（`b/batch5-polish`，`fb61e4f`，父 `fa04d92`）经 A 验收通过后以 merge commit `a65a162` 合入 main 并推送；7 文件（`frontend/src/` 6 + `tests/e2e/` 1），+114 / −35，仅 B 边界；内容：B5-1 `#category_*` 只显中文、B5-2 `NumText.vue`（`.num` 无中文单位）、B5-3 芯片中英层级 + 彩芯 `.zh`、B5-4 4 译名、B5-5 `.zh` 2px；附详情页 `similar`/`predict` 异步化；新增 I8/I9；e2e 95 → **97 passed**，pytest 343 passed；实机截图读屏 + 延迟注入（`docs/验收记录_B批次5_2026-12-26.md`） |
 | v1.10 | 2026-12-26 | **B 批次4 合入**：PR #8（`b/i18n-labels`，`fdb24cf`，父 `84142a8`）经 A 验收通过后以 merge commit `81f85fe` 合入 main 并推送；13 文件（`frontend/src/` 9 + `tests/e2e/` 4），+976 / −106，仅 B 边界；内容：标签/品类/类别中英并排（`zh-map.json` 462/27/65 对库全覆盖、`GenreList.vue`、`.zh` 浅色、图表 `rich` 双色）、口碑页 12 列网格、批次3 残余 6 条；新增 `10-i18n.spec.js` I1–I7 + L1；e2e 87 → **95 passed**，pytest 343 passed；实机逐页截图读屏（`docs/验收记录_B批次4_2026-12-26.md`） |
 | v1.9 | 2026-12-26 | **B 批次3 合入**：PR #7（`b/batch3-copy`，`1fae196`，父 `f81a811`）经 A 验收通过后以 merge commit `411ea59` 合入 main 并推送；22 文件（`frontend/index.html` 1 + `frontend/src/` 12 + `tests/e2e/` 9），+383 / −204，仅 B 边界（未动 `src/`、`data/`、`scripts/`、`tests/*.py`、`docs/`）；内容为批次3 修正单 P0 8 条 + P1 六组 + 新增 C1–C7；e2e 80 → **87 passed**，pytest 343 passed；实机逐页截图读屏验收（`docs/验收记录_B批次3_2026-12-26.md`） |
 | v1.8 | 2026-12-26 | **B 批次2 合入**：PR #6（`b/next-batch`，`baa6d23`）经 A 验收通过后以 merge commit `84f53ff` 合入 main 并推送；17 文件（`frontend/src/` 11 文件 + `tests/e2e/` 6 文件），+992 / −181，仅 B 边界（未动 `src/`、`tests/*.py`、`docs/`、`data/`）；内容为交接单 §3.1–3.6 + UX PC 必改 U1/U2/U6/U7/U9/U10/U11/U12/U14 + 可选 U15–U18，新增 `frontend/src/components/CaliberNote.vue`（折叠口径说明）与 `tests/e2e/specs/08-next-batch.spec.js`（18 条，N1–N18）；A 侧复验：`npm run build` ✓ / Playwright e2e **80 passed**（约 1.6–3 分钟 = 35 原有 + 27 批次1验收 + 18 批次2验收）/ `pytest tests -q` **343 passed**（约 52s；含 A 侧同日 `5e6612f` U13 `/api/recommend/similar` 同名同封面去重 + U19 `/api/analytics/reviews/samples` 正文 `html.unescape` 新增 2 条）；前端显示口径：接口 `label` 仍为「高口碑 / 一般」，前端显示名改为「特别好评档（好评率 ≥ 0.8）」/「未达特别好评档」、预测数字标「档位概率」（≠ 预测好评率，基准率 72.3% = 3,614/5,000），样本口径注脚已上总览/游戏库/发行年份卡；§2.2 / §4.4 现状数同步为 343 / 80 |
