@@ -4,7 +4,7 @@
       <div>
         <div class="eyebrow">GAME LIBRARY · 02</div>
         <h1 class="page-title">游戏库</h1>
-        <p class="page-sub">在 5,000 款游戏里按关键词、标签、价格和好评率筛选；点击任意一行进入详情与相似推荐。</p>
+        <p class="page-sub">在 5,000 款游戏里按关键词、标签、价格和好评率筛选；点击任意一行进入详情与相似推荐。样本口径：全市场 156,468 款 → 按评论数取 Top 5,000（入库门槛 1,908 条），非全市场。</p>
       </div>
     </div>
 
@@ -47,6 +47,8 @@
         <span class="faint">按评论总数降序 · 每页 {{ pageSize }} 条</span>
       </div>
 
+      <!-- 150% 页面缩放时允许横向滚动，列内容不被裁半截（U9） -->
+      <div class="table-scroll">
       <el-table
         :data="items"
         class="table"
@@ -75,7 +77,7 @@
           </template>
         </el-table-column>
         <el-table-column label="发行年份" prop="release_year" width="90" align="center" />
-        <el-table-column label="价格" width="90" align="right">
+        <el-table-column label="价格（USD）" width="110" align="right">
           <template #default="{ row }">
             <span class="mono" :class="{ free: row.price === 0 }">{{ usd(row.price) }}</span>
           </template>
@@ -109,6 +111,7 @@
           </template>
         </el-table-column>
       </el-table>
+      </div>
 
       <div class="pager">
         <el-pagination
@@ -123,18 +126,20 @@
     </div>
 
     <div class="note-bar">
+      <span><b>样本口径</b>：全市场 156,468 款 → 按评论数取 Top 5,000（入库门槛 1,908 条），非全市场。</span>
       <span><b>标签</b>：下拉为库内真实标签（共 462 个），无精确「Roguelike」。</span>
-      <span><b>口径</b>：好评率为全量口径；评论总数为 positive + negative。</span>
+      <span><b>口径</b>：好评率为全量口径；评论总数为 positive + negative；价格单位为美元（USD）。</span>
     </div>
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import api from '../api'
 import { compact, num, pct, pctNum, usd } from '../utils/format'
 
+const route = useRoute()
 const router = useRouter()
 
 const loading = ref(false)
@@ -154,9 +159,25 @@ const filters = reactive({
   min_score: '',
 })
 
-const hasFilter = computed(
-  () => !!(filters.q || filters.tag || filters.min_score || filters.min_price !== null || filters.max_price !== null)
-)
+// 3.2：只反映「已实际搜索」的条件，未点搜索前的输入改动不显示「（已应用筛选）」
+const applied = ref({ q: '', tag: '', min_score: '', min_price: null, max_price: null })
+const hasFilter = computed(() => {
+  const a = applied.value
+  return !!(a.q || a.tag || a.min_score !== '' || a.min_price !== null || a.max_price !== null)
+})
+
+function snapshotFilters() {
+  applied.value = {
+    q: filters.q.trim(),
+    tag: filters.tag || '',
+    min_score:
+      filters.min_score === '' || filters.min_score === null || filters.min_score === undefined
+        ? ''
+        : String(filters.min_score),
+    min_price: filters.min_price ?? null,
+    max_price: filters.max_price ?? null,
+  }
+}
 
 function rateColor(rate) {
   if (rate === null || rate === undefined) return '#5f7284'
@@ -166,20 +187,61 @@ function rateColor(rate) {
   return '#f2706a'
 }
 
+// U17：筛选条件与页码写进 URL query（刷新 / 分享可还原）
+function syncQuery(p) {
+  const a = applied.value
+  const q = {}
+  if (a.q) q.q = a.q
+  if (a.tag) q.tag = a.tag
+  if (a.min_score !== '' && a.min_score !== null && a.min_score !== undefined) q.min_score = String(a.min_score)
+  if (a.min_price !== null && a.min_price !== undefined) q.min_price = String(a.min_price)
+  if (a.max_price !== null && a.max_price !== undefined) q.max_price = String(a.max_price)
+  if (p > 1) q.page = String(p)
+  const cur = route.query
+  const keys = new Set([...Object.keys(q), ...Object.keys(cur)])
+  let same = true
+  for (const k of keys) {
+    if (String(q[k] ?? '') !== String(cur[k] ?? '')) {
+      same = false
+      break
+    }
+  }
+  if (!same) router.replace({ path: '/games', query: q })
+}
+
+function parseQueryToState() {
+  const q = route.query
+  const s = (v) => (typeof v === 'string' ? v : Array.isArray(v) ? String(v[0] ?? '') : '')
+  filters.q = s(q.q)
+  filters.tag = s(q.tag)
+  filters.min_score = s(q.min_score)
+  const pmin = s(q.min_price)
+  const pmax = s(q.max_price)
+  filters.min_price = pmin !== '' && Number.isFinite(Number(pmin)) ? Number(pmin) : null
+  filters.max_price = pmax !== '' && Number.isFinite(Number(pmax)) ? Number(pmax) : null
+  snapshotFilters()
+  const pn = Number(s(q.page))
+  return Number.isInteger(pn) && pn > 1 ? pn : 1
+}
+
 let searchSeq = 0
 async function search(p = 1) {
   const my = ++searchSeq
+  // 只有第 1 页（点搜索 / 回车 / 重置）才刷新已应用条件快照；翻页沿用上次快照
+  if (p === 1) snapshotFilters()
+  syncQuery(p)
+  const a = applied.value
   loading.value = true
   error.value = ''
   page.value = p
-  const params = { page: page.value, page_size: pageSize }
-  if (filters.q.trim()) params.q = filters.q.trim()
-  if (filters.tag) params.tag = filters.tag
-  if (filters.min_score !== '' && filters.min_score !== null && filters.min_score !== undefined) {
-    params.min_score = Number(filters.min_score)
+  const params = { page: p, page_size: pageSize }
+  if (a.q) params.q = a.q
+  if (a.tag) params.tag = a.tag
+  if (a.min_score !== '' && a.min_score !== null && a.min_score !== undefined) {
+    params.min_score = Number(a.min_score)
   }
-  if (filters.min_price !== null && filters.min_price !== undefined) params.min_price = filters.min_price
-  if (filters.max_price !== null && filters.max_price !== undefined) params.max_price = filters.max_price
+  if (a.min_price !== null && a.min_price !== undefined) params.min_price = a.min_price
+  if (a.max_price !== null && a.max_price !== undefined) params.max_price = a.max_price
 
   const r = await api.games(params)
   if (my !== searchSeq) return
@@ -214,7 +276,8 @@ async function loadTags() {
 
 onMounted(() => {
   loadTags()
-  search(1)
+  const p = parseQueryToState()
+  search(p)
 })
 </script>
 
@@ -257,7 +320,7 @@ onMounted(() => {
 .table :deep(.el-table__row) { cursor: pointer; }
 
 .name { color: var(--ink); font-weight: 500; }
-.appid { margin-left: 8px; font-size: 11px; }
+.appid { margin-left: 8px; font-size: 12px; }
 .free { color: var(--green); }
 .genres { font-size: 12px; }
 
@@ -284,6 +347,12 @@ onMounted(() => {
 .rate-cell { display: flex; align-items: center; gap: 8px; }
 .rate-cell .el-progress { flex: 1; min-width: 60px; }
 .rate-text { font-size: 13px; color: var(--ink); width: 50px; text-align: right; }
+
+/* U9：150% 缩放下表格横向滚动，列不被裁 */
+.table-scroll { width: 100%; overflow-x: auto; }
+.table { min-width: 1000px; }
+.table :deep(.cell) { white-space: normal; word-break: break-word; }
+.genres { white-space: normal; word-break: break-word; }
 
 .pager { display: flex; justify-content: flex-end; padding-top: 10px; }
 </style>

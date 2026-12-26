@@ -28,7 +28,7 @@
       </nav>
 
       <!-- 页面缩放条（类 Word 缩放）：70%–150%，本地记忆 -->
-      <div class="zoom-ctl" title="页面缩放">
+      <div class="zoom-ctl" title="页面缩放（刷新后记住当前比例）">
         <button class="zoom-btn" type="button" aria-label="缩小" @click="stepZoom(-10)">−</button>
         <input
           class="zoom-range"
@@ -41,8 +41,9 @@
           @input="onRangeInput"
         />
         <button class="zoom-btn" type="button" aria-label="放大" @click="stepZoom(10)">+</button>
+        <span class="zoom-label">缩放</span>
         <span class="zoom-val mono">{{ zoom }}%</span>
-        <button class="zoom-btn zoom-reset" type="button" @click="resetZoom">100%</button>
+        <button class="zoom-btn zoom-reset" type="button" @click="resetZoom">重置</button>
       </div>
     </header>
 
@@ -161,7 +162,7 @@ onMounted(() => {
 .brand-mark { width: 28px; height: 28px; color: var(--cyan); flex: none; }
 .brand-text { display: flex; flex-direction: column; line-height: 1.25; }
 .brand-name { font-size: 16px; font-weight: 600; letter-spacing: 0.02em; }
-.brand-sub { font-size: 11px; color: var(--ink-faint); letter-spacing: 0.04em; }
+.brand-sub { font-size: 12px; color: var(--ink-faint); letter-spacing: 0.04em; }
 
 .nav { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
 .nav-link {
@@ -182,7 +183,7 @@ onMounted(() => {
   background: rgba(91, 200, 245, 0.08);
   border-color: rgba(91, 200, 245, 0.28);
 }
-.nav-idx { font-size: 11px; opacity: 0.7; }
+.nav-idx { font-size: 12px; opacity: 0.7; }
 
 .zoom-ctl { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
 .zoom-btn {
@@ -201,9 +202,10 @@ onMounted(() => {
   padding: 0;
 }
 .zoom-btn:hover { color: var(--cyan); border-color: rgba(91, 200, 245, 0.5); }
-.zoom-reset { width: auto; padding: 0 6px; font-size: 11px; font-family: var(--mono); }
+.zoom-reset { width: auto; padding: 0 6px; font-size: 12px; font-family: var(--mono); }
 .zoom-range { width: 96px; accent-color: var(--cyan); cursor: pointer; }
-.zoom-val { font-size: 12px; color: var(--ink-dim); width: 40px; text-align: right; }
+.zoom-label { font-size: 12px; color: var(--ink-dim); }
+.zoom-val { font-size: 12px; color: var(--ink); width: 40px; text-align: right; }
 
 .main { flex: 1; }
 

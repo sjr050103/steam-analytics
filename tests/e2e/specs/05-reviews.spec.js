@@ -30,15 +30,15 @@ test.describe('P4 口碑与预测', () => {
     // 差评主题图存在（Terraria 有差评主题）
     await expect(page.getByText('差评主题占比')).toBeVisible()
 
-    // trend 空状态
-    await expect(page.getByText('暂无时间维度数据')).toBeVisible()
-    await expect(page.locator('.trend-empty')).toContainText('trend 恒为 []')
+    // 评论量趋势占位块已删除（3.4），不再出现
+    await expect(page.getByText('评论量趋势')).toHaveCount(0)
+    await expect(page.getByText('暂无时间维度数据')).toHaveCount(0)
 
     // 预测：两个卡片（综合 + 发售前），概率 / 档位 / 阈值
     await expect(page.locator('.pred-card')).toHaveCount(2)
     await expect(page.locator('.pred-card').first().locator('.pred-value')).toContainText('%')
-    await expect(page.locator('.pred-card').first().locator('.pred-label')).toContainText('高口碑')
-    await expect(page.locator('.pred-card').first().locator('.pred-threshold')).toContainText('好评率 ≥ 0.8')
+    await expect(page.locator('.pred-card').first().locator('.pred-label')).toContainText('特别好评档')
+    await expect(page.locator('.pred-card').first().locator('.pred-threshold')).toContainText('好评率 ≥ 80%')
     await expect(page.locator('.pred-card').first().locator('.pred-threshold')).toContainText('判定阈值 0.5')
     await expect(page.locator('.pred-card').nth(1)).toContainText('发售前预测')
     await expect(page.locator('.pred-card').nth(1).locator('.pred-value')).toContainText('%')
@@ -69,7 +69,7 @@ test.describe('P4 口碑与预测', () => {
   test('URL 带 appid 直接进入：appid=105600', async ({ page }) => {
     await page.goto('/reviews?appid=105600')
     await expect(page.locator('.picker-select')).toContainText('Terraria')
-    await expect(page.locator('.pred-card').first().locator('.pred-label')).toContainText('高口碑')
+    await expect(page.locator('.pred-card').first().locator('.pred-label')).toContainText('特别好评档')
   })
 
   test('无评论样本的游戏（730，200 空数据）→ 显示空态而不是报错', async ({ page }) => {

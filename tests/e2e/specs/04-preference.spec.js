@@ -61,7 +61,7 @@ test.describe('P3 偏好推荐', () => {
     await page.goto('/preference')
     await page.getByRole('button', { name: 'Rogue 系 · ≤$30 · ≥80%' }).click()
     await expect(page.locator('.rec-card').first()).toBeVisible()
-    await page.getByRole('button', { name: '重置' }).click()
+    await page.locator('.form-actions').getByRole('button', { name: '重置' }).click()
     await expect(page.locator('.rec-card')).toHaveCount(0)
     await expect(page.locator('.result-title')).toContainText('设置条件后点击')
   })

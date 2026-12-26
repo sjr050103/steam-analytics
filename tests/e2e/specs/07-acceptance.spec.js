@@ -118,12 +118,13 @@ test.describe('验收修复 批次1+2', () => {
     const pre = page.locator('.pred-card').nth(1)
     await expect(full.locator('.pred-value')).toContainText('97.0%')
     await expect(pre.locator('.pred-value')).toContainText('63.8%')
-    // 63.8% ≥ 判定阈值 0.5 → 高口碑（不是按 0.8 切的）
-    await expect(pre.locator('.pred-label')).toContainText('高口碑')
-    await expect(full.locator('.pred-threshold')).toContainText('好评率 ≥ 0.8')
+    // 63.8% ≥ 判定阈值 0.5 → 特别好评档（不是按 0.8 切的）
+    await expect(pre.locator('.pred-label')).toContainText('特别好评档')
+    await expect(full.locator('.pred-threshold')).toContainText('好评率 ≥ 80%')
     await expect(full.locator('.pred-threshold')).toContainText('判定阈值 0.5')
     await expect(pre.locator('.pred-threshold')).toContainText('判定阈值 0.5')
     await expect(page.locator('body')).not.toContainText('即好评率 80%')
+    await expect(page.locator('body')).not.toContainText('高口碑')
   })
 
   test('BUG-07 标签下拉取全 462 个（top=500）：Action Roguelike 可选', async ({ page }) => {
@@ -157,7 +158,7 @@ test.describe('验收修复 批次1+2', () => {
     await expect(card).toBeVisible()
     await expect(card).toContainText('89.3%')
     await expect(card).toContainText('96.0%')
-    await expect(card).toContainText('高口碑')
+    await expect(card).toContainText('特别好评档')
     await expect(card).toContainText('判定阈值 0.5')
     await expect(card.locator('a')).toHaveAttribute('href', '/reviews?appid=730')
     // 预测卡和详情内容互不干扰
@@ -291,7 +292,8 @@ test.describe('验收修复 批次3+4', () => {
     await page.locator('.el-table__row').first().click()
     await expect(page).toHaveURL(/\/games\/\d+$/)
     await page.goBack()
-    await expect(page).toHaveURL(/\/games$/)
+    // U17 起筛选条件会写进 URL query（q=hades），后退时 URL 带 query 属预期
+    await expect(page).toHaveURL(/\/games\?q=hades$/)
     await expect(page.getByPlaceholder('搜索游戏名，如 Hades / Terraria')).toHaveValue('hades')
     await expect(page.locator('.result-head')).toContainText('3')
 
