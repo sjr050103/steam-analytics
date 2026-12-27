@@ -60,17 +60,18 @@
         <el-table-column label="游戏" min-width="260">
           <template #default="{ row }">
             <div class="game-cell">
+              <!-- key 绑 appid + 重试次数：翻页/重试都换新 <img> 元素（避免复用旧节点导致新封面不加载）；不用 lazy -->
               <img
                 v-if="row.header_image && !brokenCovers[row.appid]"
-                :src="row.header_image"
+                :key="`cover-${row.appid}-${coverRetry[row.appid] || 0}`"
+                :src="coverSrc(row)"
                 :alt="row.name"
-                loading="lazy"
                 decoding="async"
                 referrerpolicy="no-referrer"
                 class="cover"
-                @error="brokenCovers[row.appid] = true"
+                @error="onCoverError(row)"
               />
-              <span v-else class="cover cover--placeholder" :aria-label="row.name">{{ (row.name || '?').slice(0, 1) }}</span>
+              <span v-else :key="`ph-${row.appid}`" class="cover cover--placeholder" :aria-label="row.name">{{ (row.name || '?').slice(0, 1) }}</span>
               <span class="game-cell-text">
                 <span class="name">{{ row.name }}</span>
                 <span class="appid mono faint">{{ row.appid }}</span>
@@ -155,6 +156,27 @@ const page = ref(1)
 const pageSize = 20
 const tagOptions = ref([])
 const brokenCovers = reactive({})
+// 封面偶发加载失败（Steam CDN 抖动）时自动重试：0 → 1 → 2 次，仍失败才显示占位
+const coverRetry = reactive({})
+
+function coverSrc(row) {
+  const n = coverRetry[row.appid] || 0
+  if (!n || !row.header_image) return row.header_image
+  // 加一个重试参数，避免命中浏览器缓存里的失败结果
+  return `${row.header_image}${row.header_image.includes('?') ? '&' : '?'}_retry=${n}`
+}
+
+function onCoverError(row) {
+  const n = coverRetry[row.appid] || 0
+  if (n < 2) {
+    // 延迟后换 key 重建 <img> 重新请求
+    setTimeout(() => {
+      coverRetry[row.appid] = n + 1
+    }, 600 + n * 800)
+  } else {
+    brokenCovers[row.appid] = true
+  }
+}
 
 const filters = reactive({
   q: '',
@@ -232,6 +254,9 @@ function parseQueryToState() {
 let searchSeq = 0
 async function search(p = 1) {
   const my = ++searchSeq
+  // 每次翻页 / 重新筛选清空封面失败/重试标记，给之前偶发加载失败的图一次重试机会
+  for (const k of Object.keys(brokenCovers)) delete brokenCovers[k]
+  for (const k of Object.keys(coverRetry)) delete coverRetry[k]
   // 只有第 1 页（点搜索 / 回车 / 重置）才刷新已应用条件快照；翻页沿用上次快照
   if (p === 1) snapshotFilters()
   syncQuery(p)
