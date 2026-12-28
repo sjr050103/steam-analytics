@@ -1,7 +1,8 @@
 # Steam 游戏市场分析与智能推荐系统 — 项目总计划
 
-> 版本：v2.3 ｜ 日期：2026-12-26 ｜ 成员：A（数据/算法/接口）、B（页面/部署/测试）
+> 版本：v2.4 ｜ 日期：2026-12-28 ｜ 成员：A（数据/算法/接口）、B（页面/部署/测试）
 > 用途：内部工作底稿，用于对齐流程、分工与时间；不是最终报告。最终先交代码和 PPT，报告周日后再补。
+> v2.4 说明（2026-12-28）：B 封面加载修复合入——PR #11（分支 `b/cover-fix`，提交 `30f84c4`，父 `ebfce81`）经 A 复验通过后以 GitHub merge commit `5f6f3a1` 合入 main 并推送；2 文件（`frontend/src/views/GamesView.vue` +29/−4 + `tests/e2e/specs/02-games.spec.js` +55），+84 / −4，仅 B 边界；内容：游戏库分页封面换 key + 去掉 `loading="lazy"` + 失败后 600ms / 1400ms 自动重试 2 次（`_retry` 参数）、翻页/筛选清空失败与重试标记；新增 2 条 e2e；e2e 97 → **99 passed**，pytest 仍 **343 passed**（详见 `docs/验收记录_B封面修复_2026-12-28.md`）。
 > v2.3 说明（2026-12-26）：B 收尾打磨批次5 合入——PR #10（分支 `b/batch5-polish`，提交 `fb61e4f`，父 `fa04d92`）经 A 验收通过后以 merge commit `a65a162` 合入 main 并推送；7 文件（`frontend/src/` 6 + `tests/e2e/` 1），+114 / −35，仅 B 边界；内容：B5-1~B5-5（`#category_*` 只显中文、`NumText.vue`、芯片配色层级、4 译名、`.zh` 2px）+ 详情页 `similar`/`predict` 异步化；新增 I8/I9；e2e 95 → **97 passed**，pytest 仍 **343 passed**；A 侧实机截图读屏 + 延迟注入（详见 `docs/验收记录_B批次5_2026-12-26.md`）。
 > v2.2 说明（2026-12-26）：B 中英并排批次4 合入——PR #8（分支 `b/i18n-labels`，提交 `fdb24cf`，父 `84142a8`）经 A 验收通过后以 merge commit `81f85fe` 合入 main 并推送；13 文件（`frontend/src/` 9 + `tests/e2e/` 4），+976 / −106，仅 B 边界；内容：标签/品类/类别中英并排（`zh-map.json` 462/27/65 对库全覆盖）、口碑页 12 列网格、批次3 残余 6 条、`10-i18n.spec.js` I1–I7 + L1；e2e 87 → **95 passed**，pytest 仍 **343 passed**；A 侧实机逐页截图读屏（详见 `docs/验收记录_B批次4_2026-12-26.md`）。
 > v2.1 说明（2026-12-26）：B 文案与排版批次3 合入——PR #7（分支 `b/batch3-copy`，提交 `1fae196`，父 `f81a811`）经 A 验收通过后以 merge commit `411ea59` 合入 main 并推送；22 文件（`frontend/index.html` 1 + `frontend/src/` 12 + `tests/e2e/` 9），+383 / −204，仅 B 边界；内容为批次3 修正单 P0 8 条 + P1 六组 + `09-copy.spec.js` C1–C7；e2e 80 → **87 passed**，pytest 仍 **343 passed**；A 侧实机逐页截图读屏验收（详见 `docs/验收记录_B批次3_2026-12-26.md`）。
@@ -140,7 +141,7 @@
 - 模型有 5 折 AUC/F1；评论页能显示情感分布和差评关键词。
 - 周日 18:00 前提交代码和 PPT。
 
-**实际达成核对（2026-12-26 更新）**（`pytest tests -q` → **343 passed**（约 52s；2026-12-26 重跑，含 A 侧 U13/U19 新增 2 条；v1.3 当时为 202，A 侧 v3.6 四条口径 + 代码复核 + v3.7 图片字段共新增 139 条 → 341）；`npx playwright test` → **97 passed**（35 条原有 + 27 条批次1验收 + 18 条批次2验收 + 7 条批次3 C1–C7 + 10 条批次4/5 I1–I9/L1，约 3 分钟；2026-12-26 B 批次5 PR #10 合入 `a65a162` 后复验）；`scripts/validate.py` → 30 项 PASS、warnings=0）：
+**实际达成核对（2026-12-28 更新）**（`pytest tests -q` → **343 passed**（约 93s；2026-12-28 合并后重跑，含 A 侧 U13/U19 新增 2 条；v1.3 当时为 202，A 侧 v3.6 四条口径 + 代码复核 + v3.7 图片字段共新增 139 条 → 341）；`npx playwright test` → **99 passed**（35 条原有 + 27 条批次1验收 + 18 条批次2验收 + 7 条批次3 C1–C7 + 10 条批次4/5 I1–I9/L1 + 2 条封面修复，约 3 分钟；2026-12-28 B 封面修复 PR #11 合入 `5f6f3a1` 后复验）；`scripts/validate.py` → 30 项 PASS、warnings=0）：
 - 数据：`games` 5,000 行 / 31 列、`game_tags` 95,130 行、`reviews` 50,000 行（100 款 × 500 条）、`review_summary` 100 行。
 - 接口：19 条路由，版本 0.3.0，统一返回包 + 404/405/422/500 错误包。
 - 模型：全特征 76 维（5 折 CV AUC 0.8137 / 严格 holdout AUC 0.8247 / Brier 0.1437 / ECE 0.0373）；发售前 90 维（5 折 CV AUC 0.8048 / 时间外 ≤2022→≥2023 AUC 0.7882 / Brier 0.1623）。
@@ -168,6 +169,7 @@
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
+| v2.4 | 2026-12-28 | **B 封面修复合入**：PR #11（`b/cover-fix`，`30f84c4`，父 `ebfce81`）经 A 复验通过后以 GitHub merge commit `5f6f3a1` 合入 main 并推送；2 文件（`frontend/src/views/GamesView.vue` +29/−4 + `tests/e2e/specs/02-games.spec.js` +55），+84 / −4，仅 B 边界；内容：游戏库封面换 key + 去掉 lazy + 失败自动重试 2 次（`_retry`）；新增 2 条 e2e；e2e 97 → **99 passed**，pytest 343 passed（`docs/验收记录_B封面修复_2026-12-28.md`） |
 | v2.3 | 2026-12-26 | **B 批次5 合入**：PR #10（`b/batch5-polish`，`fb61e4f`，父 `fa04d92`）经 A 验收通过后以 merge commit `a65a162` 合入 main 并推送；7 文件（`frontend/src/` 6 + `tests/e2e/` 1），+114 / −35，仅 B 边界；内容：B5-1~B5-5 + 详情页 `similar`/`predict` 异步化；新增 I8/I9；e2e 95 → **97 passed**，pytest 343 passed；实机截图读屏 + 延迟注入（`docs/验收记录_B批次5_2026-12-26.md`） |
 | v2.2 | 2026-12-26 | **B 批次4 合入**：PR #8（`b/i18n-labels`，`fdb24cf`，父 `84142a8`）经 A 验收通过后以 merge commit `81f85fe` 合入 main 并推送；13 文件（`frontend/src/` 9 + `tests/e2e/` 4），+976 / −106，仅 B 边界；内容：标签/品类/类别中英并排（`zh-map.json` 462/27/65 对库全覆盖）、口碑页 12 列网格、批次3 残余 6 条、`10-i18n.spec.js` I1–I7 + L1；e2e 87 → **95 passed**，pytest 343 passed；实机逐页截图读屏（`docs/验收记录_B批次4_2026-12-26.md`） |
 | v2.1 | 2026-12-26 | **B 批次3 合入**：PR #7（`b/batch3-copy`，`1fae196`，父 `f81a811`）经 A 验收通过后以 merge commit `411ea59` 合入 main 并推送；22 文件（`frontend/index.html` 1 + `frontend/src/` 12 + `tests/e2e/` 9），+383 / −204，仅 B 边界；内容为批次3 修正单 P0 8 条 + P1 六组 + C1–C7；e2e 80 → **87 passed**，pytest 343 passed；实机逐页截图读屏验收（`docs/验收记录_B批次3_2026-12-26.md`） |
